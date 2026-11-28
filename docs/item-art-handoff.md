@@ -12,11 +12,13 @@ beyond "Linux, ComfyUI running, RX 6800" is unverified: probe, do not assume.
 1. `CLAUDE.md` (the hard rules apply here too).
 2. `docs/ui-overhaul.md`, section "Item art (phase 8)": where descriptions come from, the house
    style, where images are stored.
-3. `tasks/A-002-item-art-generator.md`: the card for the tool you will build. If it is not in your
-   checkout, `git pull` this branch; if it is still missing, stop and tell John (the cards were
-   being written when this file was committed).
+3. `tasks/A-002-item-art-generator.md`: the card for the tool you will build.
 4. `tasks/A-001-item-descriptions.md` and `tasks/A-003-item-art-serve.md` for what is on either
    side of your work. You do not implement them.
+
+The A- cards were still being written when this file was committed, and may land an hour or more
+later on branch `claude/adoring-noether-lhahcm`. Their absence does not block steps 1 and 2: do
+those now. Step 3 starts with a `git pull`.
 
 ## Ground rules
 
@@ -72,6 +74,10 @@ takes either source; ask John which applies on magi:
 Report how many items exist and how many have a description before generating anything.
 
 ## Step 3: build the tool
+
+First `git pull` branch `claude/adoring-noether-lhahcm` and read the three A- cards. If
+`tasks/A-002-item-art-generator.md` is still missing, stop: tell John what steps 1 and 2 found and
+that you are waiting for the card. Do not build the tool from this document alone.
 
 Implement `tasks/A-002-item-art-generator.md` as written, and run its "Done when" checks. The
 points that matter for the run:
