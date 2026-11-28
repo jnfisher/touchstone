@@ -46,7 +46,9 @@
 	const choices = (def: FilterDef) => [{ value: '', label: 'Any' }, ...(def.options ?? [])];
 </script>
 
-<div class="max-h-[70vh] overflow-y-auto">
+<!-- A scrolling box clips what its children draw outside themselves, and the controls fill its width, so
+	the padding (taken back by the margin) is the room their 3px focus rings need. -->
+<div class="-m-1 max-h-[70vh] overflow-y-auto p-1">
 	<div class="grid gap-2">
 		{#each sections as section (section.heading)}
 			{#if section.heading !== undefined}
