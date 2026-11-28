@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createMenuActions } from './menuactions.svelte';
-import { calcPrefill, combatPrefill, vsMob } from './handoff.svelte';
+import { combatPrefill, vsMob } from './handoff.svelte';
 
 function deps() {
 	const toggles: [string, number][] = [];
@@ -48,15 +48,9 @@ describe('menu actions', () => {
 		expect(x.go).not.toHaveBeenCalled();
 	});
 
-	it('opens the calculators and the combat setup with what MME passes them', async () => {
+	it('opens the combat setup with what MME passes it', async () => {
 		const x = deps();
 		const a = createMenuActions(x.d);
-		await a.run('calcSwings', { list: 'weapons', number: 12 });
-		expect(x.go).toHaveBeenLastCalledWith('/calc/swing');
-		expect(calcPrefill.take('swing')).toEqual({ weapon: 12 });
-		await a.run('calcBackstab', { list: 'weapons', number: 13 });
-		expect(calcPrefill.take('hit')).toBeUndefined();
-		expect(calcPrefill.take('backstab')).toEqual({ weapon: 13 });
 		await a.run('setBackstabWeapon', { list: 'weapons', number: 14 });
 		expect(combatPrefill.take()).toEqual({ backstab: 14 });
 		await a.run('setCombatSpell', { list: 'spells', number: 15 });

@@ -118,7 +118,8 @@ the UI fetches whole tables once and filters and sorts in the browser:
   line up with `columns` (the `#` column first), each `{text, sort, color?}`. A character is used
   when sent with `global_filter: true`; without one, MME's no-character view. Cached per request
   until the data reloads. Monsters (exp/hr, damage) are a later card.
-- `POST /api/calc/{swing,hit,backstab,exp,coin,monster-attack-sim}`: the calculator windows.
+- `POST /api/calc/{exp,hit,monster-sim}` (and `monster-sim/defender`): the three MME calculator windows
+  that are kept.
 - `POST /api/calc/weapon-sim` with `{character, ignore_level, ignore_alignment, include_limited, target, rounds,
   candidates, seed, pinned}`: the Weapon Simulator, touchstone's own (see below).
 - `POST /api/calc/gear-plan` with `{character, goal, ignore_level, ignore_alignment, include_limited,

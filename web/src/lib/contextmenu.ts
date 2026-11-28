@@ -82,8 +82,6 @@ export type ActionId =
 	| 'saveList'
 	| 'copyNames'
 	| 'copyDetails'
-	| 'calcSwings'
-	| 'calcBackstab'
 	| 'setBackstabWeapon'
 	| 'addToItemManager'
 	// the spells menu
@@ -145,13 +143,7 @@ function itemsMenu(list: MenuList): MenuItem[] {
 		{ id: 'copyNames', label: 'Copy Name(s) to Clipboard' },
 		{ id: 'copyDetails', label: 'Copy Details to Clipboard' }
 	];
-	if (weapon) {
-		out.push(
-			{ id: 'calcSwings', label: 'Calculate Swings' },
-			{ id: 'calcBackstab', label: 'Calculate Backstab Damage' },
-			{ id: 'setBackstabWeapon', label: 'Set Combat Backstab Weapon' }
-		);
-	}
+	if (weapon) out.push({ id: 'setBackstabWeapon', label: 'Set Combat Backstab Weapon' });
 	// the Item Manager's own menu has no "Add to Item Manager"
 	if (list !== 'itemManager') out.push({ id: 'addToItemManager', label: 'Add to Item Manager' });
 	return out;

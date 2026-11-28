@@ -4,20 +4,18 @@ import { buildMenu, menuKind, type MenuList } from './contextmenu';
 const labels = (list: MenuList, extra: object = {}) => buildMenu({ list, ...extra }).map((i) => i.label);
 
 describe('items menu (PopUpItemsMenu)', () => {
-	it('weapons get all eight items, in MME order', () => {
+	it('weapons get the weapon items, in MME order', () => {
 		// PopUpItemsMenu case lvWeapons; captions from the menu designer
 		expect(labels('weapons')).toEqual([
 			'Equip / Unequip Item',
 			'Add/Remove Save List',
 			'Copy Name(s) to Clipboard',
 			'Copy Details to Clipboard',
-			'Calculate Swings',
-			'Calculate Backstab Damage',
 			'Set Combat Backstab Weapon',
 			'Add to Item Manager'
 		]);
 	});
-	it('armour has no weapon calculators', () => {
+	it('armour has no weapon items', () => {
 		expect(labels('armour')).toEqual([
 			'Equip / Unequip Item',
 			'Add/Remove Save List',
@@ -29,8 +27,8 @@ describe('items menu (PopUpItemsMenu)', () => {
 	it('compare lists can only remove', () => {
 		expect(labels('weaponCompare')[1]).toBe('Remove From Save List');
 		expect(labels('armourCompare')[1]).toBe('Remove From Save List');
-		expect(labels('weaponCompare')).toContain('Calculate Swings');
-		expect(labels('armourCompare')).not.toContain('Calculate Swings');
+		expect(labels('weaponCompare')).toContain('Set Combat Backstab Weapon');
+		expect(labels('armourCompare')).not.toContain('Set Combat Backstab Weapon');
 	});
 	it("the Item Manager's menu does not offer Add to Item Manager", () => {
 		expect(labels('itemManager')).toEqual([

@@ -1,14 +1,11 @@
-// The six calculator windows (frmExpCalc, frmCoinConvert, frmSwingCalc, frmBSCalc, frmHitCalc,
-// frmMonsterAttackSim): their
-// defaults, the mapping from form state to the `POST /api/calc/*` bodies, and the response shapes.
+// The three MME calculator windows that are kept (frmExpCalc, frmHitCalc, frmMonsterAttackSim):
+// their defaults, the mapping from form state to the `POST /api/calc/*` bodies, and the response
+// shapes.
 import type { ClassRec, Item, Monster } from './api';
 import { WEAPON_SLOT, type CharacterDoc, type EvalState } from './character';
 
 export const CALCULATORS = [
 	{ slug: 'exp', label: 'Exp Calculator' },
-	{ slug: 'coin', label: 'Coin Converter' },
-	{ slug: 'swing', label: 'Swing Calculator' },
-	{ slug: 'backstab', label: 'Backstab Calculator' },
 	{ slug: 'hit', label: 'Hit Calculator' },
 	{ slug: 'monster-sim', label: 'Monster Attack Simulator' },
 	// touchstone's own, not MME windows (lib/weaponsim.ts, lib/gearplan.ts)
@@ -42,106 +39,6 @@ export interface ExpCalcResult extends Failable {
 	from: number;
 	to: number;
 	rows: ExpCalcRow[];
-}
-
-export interface CoinResult {
-	destination: 0 | 1;
-	destination_text: string;
-	/** Copper value of the destination's coin. */
-	current_coin: number;
-	weights: [string, string];
-	charm: CharmButton;
-}
-
-/** `cmdCharm`: its caption (CRLF between lines) and the percent of the amount it leaves. */
-export interface CharmButton {
-	enabled: boolean;
-	caption: string;
-	percent: number | null;
-}
-
-export interface SwingResult extends Failable {
-	qnd: string;
-	energy: string;
-	encum: string;
-	encum_pct: number | null;
-	raw_swing: string;
-	true_avg: string;
-	eu: string[];
-	swings: string[];
-	damage: string;
-	damage_caption: string;
-	speed: string;
-	max_encum: string;
-	/** `txtTrueAVG(7)`; null when a box did not fit a Long. */
-	true_average: string | null;
-	true_average_error: string | null;
-}
-
-export interface BackstabResult extends Failable {
-	damage: string;
-	min_dmg: number;
-	max_dmg: number;
-	max_adj: string;
-	bs_min_adj: string;
-	bs_max_adj: string;
-	stealth_adj: string;
-	bs_min: string;
-	bs_max: string;
-	level: string;
-	stealth: string;
-	max_dmg_box: string;
-}
-
-// ---------- coins ----------
-
-export const COINS = [
-	{ name: 'Copper', copper: 1 },
-	{ name: 'Silver', copper: 10 },
-	{ name: 'Gold', copper: 100 },
-	{ name: 'Platinum', copper: 10_000 },
-	{ name: 'Runic', copper: 1_000_000 }
-] as const;
-
-/** The coin button index for a copper value (`eCoins`); copper when it is not a coin. */
-export function coinIndex(copper: number): number {
-	const i = COINS.findIndex((c) => c.copper === copper);
-	return i < 0 ? 0 : i;
-}
-
-export interface CoinForm {
-	/** Amounts as typed, top box then bottom box. */
-	text: [string, string];
-	/** Selected coin button of each row. */
-	coin: [number, number];
-}
-
-/** Form_Load: one gold on top, copper below. */
-export const COIN_DEFAULTS: CoinForm = { text: ['1', '100'], coin: [2, 0] };
-
-/** Typing in a box converts into the other one. */
-export function coinTypedRequest(form: CoinForm, box: 0 | 1) {
-	return {
-		source: box,
-		text: form.text[box],
-		top: form.coin[0],
-		bottom: form.coin[1]
-	};
-}
-
-/**
- * Clicking a coin button converts that row's amount from the coin it was in (`eCurrentCoin`) to
- * the new one, in the same box.
- */
-export function coinButtonRequest(form: CoinForm, box: 0 | 1, previousCoin: number) {
-	return {
-		source: box,
-		destination: box,
-		text: form.text[box],
-		top: form.coin[0],
-		bottom: form.coin[1],
-		force_source: COINS[previousCoin]?.copper ?? 1
-	};
 }
 
 // ---------- exp ----------
@@ -224,163 +121,6 @@ export function filterWeapons(list: WeaponChoice[], query: string): WeaponChoice
 		const l = w.label.toLowerCase();
 		return words.every((x) => l.includes(x));
 	});
-}
-
-// ---------- swing ----------
-
-export const COMBAT_LEVELS = [
-	{ value: 1, label: '1 (Poor)' },
-	{ value: 2, label: '2 (Fair)' },
-	{ value: 3, label: '3 (Average)' },
-	{ value: 4, label: '4 (Good)' },
-	{ value: 5, label: '5 (Excellent)' }
-] as const;
-
-export const SPEED_OPTIONS = [
-	{ value: 0, label: 'Fast (85)' },
-	{ value: 1, label: 'Normal (100)' },
-	{ value: 2, label: 'Slow (125)' },
-	{ value: 3, label: 'Custom' }
-] as const;
-
-export interface SwingForm {
-	weapon: number | null;
-	combat: number;
-	slowness: boolean;
-	bashing: boolean;
-	level: string;
-	agility: string;
-	strength: string;
-	encum: string;
-	maxEncum: string;
-	/** Max Enc. follows strength, as MME's strength box rewrites it on every change. */
-	maxEncumAuto: boolean;
-	speed: string;
-	speedOption: number;
-	/** `txtTrueAVG(0..5)`: the MegaMUD Hit, Extra and Crit percentages and averages. */
-	mega: MegaBoxes;
-}
-
-export interface MegaBoxes {
-	hitPct: string;
-	hitAvg: string;
-	extraPct: string;
-	extraAvg: string;
-	critPct: string;
-	critAvg: string;
-}
-
-export const MEGA_EMPTY: MegaBoxes = {
-	hitPct: '',
-	hitAvg: '',
-	extraPct: '',
-	extraAvg: '',
-	critPct: '',
-	critAvg: ''
-};
-
-/** The six strings `cmdPasteMega_Click` writes, in box order, as the form's boxes. */
-export function megaFromFields(f: readonly string[]): MegaBoxes {
-	return {
-		hitPct: f[0] ?? '',
-		hitAvg: f[1] ?? '',
-		extraPct: f[2] ?? '',
-		extraAvg: f[3] ?? '',
-		critPct: f[4] ?? '',
-		critAvg: f[5] ?? ''
-	};
-}
-
-export interface MegaResult {
-	ok: boolean;
-	fields: string[] | null;
-	/** The message box MME would show. */
-	message: string | null;
-	error: number | null;
-}
-
-/** frmSwingCalc's design-time values; Max Enc. is 100 strength's capacity. */
-export const SWING_DEFAULTS: SwingForm = {
-	weapon: null,
-	combat: 3,
-	slowness: false,
-	bashing: false,
-	level: '60',
-	agility: '100',
-	strength: '100',
-	encum: '1000',
-	maxEncum: '4800',
-	maxEncumAuto: true,
-	speed: '100',
-	speedOption: 1,
-	mega: MEGA_EMPTY
-};
-
-export function swingRequest(f: SwingForm) {
-	return {
-		weapon: f.weapon,
-		combat: f.combat,
-		// optSpeed(2) ticks the Slowness box and every other speed option clears it.
-		slowness: f.slowness,
-		bashing: f.bashing,
-		level: f.level,
-		agility: f.agility,
-		strength: f.strength,
-		encum: f.encum,
-		max_encum: f.maxEncum,
-		max_encum_auto: f.maxEncumAuto,
-		speed: f.speed,
-		speed_option: f.speedOption,
-		hit_pct: f.mega.hitPct,
-		hit_avg: f.mega.hitAvg,
-		extra_pct: f.mega.extraPct,
-		extra_avg: f.mega.extraAvg,
-		crit_pct: f.mega.critPct,
-		crit_avg: f.mega.critAvg
-	};
-}
-
-/** Choosing a speed option sets Slowness the way `optSpeed_Click` does. */
-export function withSpeedOption(f: SwingForm, option: number): SwingForm {
-	return { ...f, speedOption: option, slowness: option === 2 };
-}
-
-// ---------- backstab ----------
-
-export interface BackstabForm {
-	weapon: number | null;
-	level: string;
-	stealth: string;
-	strength: string;
-	bsMin: string;
-	bsMax: string;
-	maxDmg: string;
-	classStealth: boolean;
-}
-
-/** frmBSCalc's design-time values. */
-export const BACKSTAB_DEFAULTS: BackstabForm = {
-	weapon: null,
-	level: '50',
-	stealth: '100',
-	strength: '100',
-	bsMin: '0',
-	bsMax: '0',
-	maxDmg: '0',
-	classStealth: false
-};
-
-export function backstabRequest(f: BackstabForm) {
-	return {
-		weapon: f.weapon,
-		level: f.level,
-		stealth: f.stealth,
-		strength: f.strength,
-		bs_min: f.bsMin,
-		bs_max: f.bsMax,
-		max_dmg: f.maxDmg,
-		class_stealth: f.classStealth
-	};
 }
 
 // ---------- hit ----------
@@ -764,41 +504,6 @@ export function calcCharacter(
 	};
 }
 
-/** A box MME only overwrites when the character's value is above 0; otherwise it keeps its text. */
-const positive = (value: string, keep: string) => (captionNumber(value) > 0 ? value : keep);
-
-/** frmSwingCalc `Form_Load`: combat from the class, the stat boxes and the equipped weapon. */
-export function swingFromCharacter(c: CalcCharacter, f: SwingForm): SwingForm {
-	return {
-		...f,
-		combat: c.combat,
-		agility: positive(c.agility, f.agility),
-		level: positive(c.level, f.level),
-		strength: positive(c.strength, f.strength),
-		encum: positive(c.encum, f.encum),
-		// The strength box rewrites Max Enc. first and the character's own value follows it.
-		maxEncum: positive(c.maxEncum, f.maxEncum),
-		maxEncumAuto: captionNumber(c.maxEncum) > 0 ? false : f.maxEncumAuto,
-		weapon: c.weapon ?? f.weapon
-	};
-}
-
-/** frmBSCalc `Form_Load`. */
-export function backstabFromCharacter(c: CalcCharacter, f: BackstabForm): BackstabForm {
-	const nonZero = (value: string, keep: string) => (captionNumber(value) !== 0 ? value : keep);
-	return {
-		...f,
-		strength: positive(c.strength, f.strength),
-		level: positive(c.level, f.level),
-		maxDmg: nonZero(c.maxDamage, f.maxDmg),
-		stealth: nonZero(c.stealth, f.stealth),
-		classStealth: c.classStealth,
-		bsMin: nonZero(c.bsMin, f.bsMin),
-		bsMax: nonZero(c.bsMax, f.bsMax),
-		weapon: c.weapon ?? f.weapon
-	};
-}
-
 /** The Hit Calculator's character section (SetHitCalcVals reads these from the main form). */
 export function hitFromCharacter(c: CalcCharacter, f: HitCharacter): HitCharacter {
 	return {
@@ -825,11 +530,6 @@ export function hitFromCharacter(c: CalcCharacter, f: HitCharacter): HitCharacte
 		weaponAccy: String(c.weaponAccy),
 		weaponBsAccy: String(c.weaponBsAccy)
 	};
-}
-
-/** The charm number the coin window sends: only while the global filter is on, as MME checks. */
-export function coinCharm(c: CalcCharacter | undefined): number | undefined {
-	return c && c.globalFilter ? c.charm : undefined;
 }
 
 // ---------- Monster Attack Simulator (frmMonsterAttackSim) ----------
@@ -989,7 +689,7 @@ export class CalcError extends Error {
 
 /** `POST /api/calc/<name>`; a 400 carries the server's reason as the error message. */
 export function createCalcClient(fetchFn: FetchFn = (...a) => fetch(...a)) {
-	async function post<T>(name: Exclude<CalcSlug, 'weapon-sim' | 'gear-plan'> | 'mega-stat' | 'monster-sim/defender', body: unknown): Promise<T> {
+	async function post<T>(name: Exclude<CalcSlug, 'weapon-sim' | 'gear-plan'> | 'monster-sim/defender', body: unknown): Promise<T> {
 		const res = await fetchFn(`/api/calc/${name}`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
@@ -1003,10 +703,6 @@ export function createCalcClient(fetchFn: FetchFn = (...a) => fetch(...a)) {
 	}
 	return {
 		exp: (body: ReturnType<typeof expRequest>) => post<ExpCalcResult>('exp', body),
-		coin: (body: object) => post<CoinResult>('coin', body),
-		swing: (body: ReturnType<typeof swingRequest>) => post<SwingResult>('swing', body),
-		megaStat: (text: string) => post<MegaResult>('mega-stat', { text }),
-		backstab: (body: ReturnType<typeof backstabRequest>) => post<BackstabResult>('backstab', body),
 		hit: (body: ReturnType<typeof hitRequest>) => post<HitResult>('hit', body),
 		monsterSim: (body: ReturnType<typeof simRequest>) => post<SimResult>('monster-sim', body),
 		monsterSimDefender: (character: object) =>
@@ -1015,9 +711,3 @@ export function createCalcClient(fetchFn: FetchFn = (...a) => fetch(...a)) {
 }
 
 export const calcClient = createCalcClient();
-
-/** "Energy per swing: 58" -> "58": the part of a result caption after its label. */
-export function afterLabel(caption: string): string {
-	const i = caption.indexOf(': ');
-	return i < 0 ? caption : caption.slice(i + 2);
-}

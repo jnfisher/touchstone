@@ -47,6 +47,6 @@ describe('navigation history', () => {
 
 	it('reads a section out of a path', () => {
 		expect(slugOfPath('/monsters')).toBe('monsters');
-		expect(slugOfPath('/calc/swing')).toBeUndefined();
+		expect(slugOfPath('/calc/hit')).toBeUndefined();
 	});
 });

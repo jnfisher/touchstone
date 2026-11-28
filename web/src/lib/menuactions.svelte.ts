@@ -1,7 +1,7 @@
 // What each context-menu item does (frmMain `mnuItemsPopUpItem_Click`, `mnuSpellsPopUpItem_Click`,
 // `mnuAuxPopUpItem_Click`), wired to the page's stores. Every rule runs on the server; this file
 // only routes: the compare lists, the character, the Item Manager, the clipboard texts, and the
-// pages the calculators and combat setup open on.
+// pages the hit calculator and combat setup open on.
 import { goto } from '$app/navigation';
 import { characterClient, BLESS_SLOT_COUNT } from './character';
 import { getCharacterStore, type CharacterStore } from './character.svelte';
@@ -277,14 +277,6 @@ export function createMenuActions(deps: Deps = {}) {
 					}
 					return copy(await linesFor(t, nameOnly));
 				}
-				case 'calcSwings':
-					calcPrefill.set('swing', { weapon: n });
-					await go('/calc/swing');
-					return undefined;
-				case 'calcBackstab':
-					calcPrefill.set('backstab', { weapon: n });
-					await go('/calc/backstab');
-					return undefined;
 				case 'setBackstabWeapon':
 					combatPrefill.set({ backstab: n });
 					await go('/character');
