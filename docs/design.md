@@ -148,10 +148,27 @@ link target (the list the record is shown in), and for items an `item` object (t
 stats, abilities, casts, requirements marked met or unmet for the filter's character, the weapon
 damage as numbers, each "Compared to" block as a table). A typed field comes from the record or
 from a value the rules crate works out on its way to the text (`ItemDetail::facts`); nothing is
-calculated a second time. Two things are read back from the text because the rules crate words
+calculated a second time. Two of these are read back from the text because the rules crate words
 them in many places: `sources` (from `references`) and `compare[].changes` (from `compare[].text`).
+The other five kinds have an object each. A `monster` has the record's attributes (hit points,
+defences, type, alignment, drops, guards, cash in copper), its abilities, its attacks (kind,
+chance, damage range or the spell cast, energy and how often it fits in a round, hit spell), the
+spells it casts between rounds and the stored damage per round; what MME rounds or words on the
+way to a line (experience, the chances, a spell's effect) is read from that line. A `spell` has
+the record's numbers, what `CalculateSpellCast` answered for the pane (`SpellDetail::cast`: level,
+minimum, average and maximum, casts per round, mana, chance to cast), whether the filter's
+character can use it, and the effect, resistance and class list the rows word. A `shop` has its
+type, level range, markup and class, and each stock line (item, how it restocks, the price beside
+its copper value) or, for a trainer, each level's cost. A `class` has its experience percent,
+combat level, hit point range, weapon, armour and magery; a `race` its experience percent and the
+range of each stat; both list their abilities with MME's text. Every line of the monster pane has
+a `section` (`attributes`, `drops`, `attacks`, `damage`, `scripting`, `lair`, `reach`, `spawns`,
+found from the headings MME prints its blocks under) and, like each of its cells, a `tone` for the
+VB colour MME gave it (`positive`, `destructive`, `info`, `warning`, `violet`, `muted`), so a page
+groups and colours from its theme; the computed blocks (damage against the monster, the scripting
+estimate, lair statistics, reachability) stay lines. A monster has no reference rows: its
+`sources` are the lines under "Spawns via ...".
 `bin/touchstone/tests/all/structured.rs` pins every typed field to the text of the same response.
-The monster, spell, shop, class and race objects are U-004b.
 
 Config: `touchstone.toml` (data source, bind address, default `0.0.0.0:8370`, data dir). No
 authentication: it is meant for a LAN or Tailscale.

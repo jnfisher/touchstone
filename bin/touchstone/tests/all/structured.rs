@@ -1,13 +1,14 @@
 //! The typed fields of `/api/detail/{kind}/{n}` against the MME text of the same response. The text
 //! is pinned to the oracle in `panes.rs`; here every typed field is pinned to that text (or to the
-//! record), so the two cannot drift apart. Fixtures: fixtures/rules/item_detail.json (PullItemDetail)
-//! and misc_detail.json (spell and shop detail).
+//! record), so the two cannot drift apart. Fixtures: fixtures/rules/item_detail.json (PullItemDetail),
+//! misc_detail.json (spell, shop, class and race detail) and monster_detail.json (PullMonsterDetail).
 
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 use touchstone_model::{Item, World};
 use touchstone_rules::detail::item::{compare_armour, compare_weapons};
 
+use crate::monsters as mon;
 use crate::panes::{call, case, character, fixture, fixture_world, misc_app, router};
 
 fn arr(v: &Value) -> &Vec<Value> {
@@ -766,4 +767,904 @@ async fn item_keys_are_the_contract() {
         }
     }
     assert!(sources > 100, "{sources}");
+}
+
+// ---------- monsters ----------
+
+/// The monster panes the tests below walk: every monster of case `nochar` of monster_detail.json
+/// (no character) and of `warrior-notcalc` (a character, by lair), each asked for as monsters.rs
+/// asks when it pins the lines to the oracle.
+struct MonsterPanes {
+    /// The records the panes were built from.
+    world: World,
+    panes: Vec<(String, Value)>,
+}
+
+async fn monster_panes() -> MonsterPanes {
+    let fx = mon::fixture("monster_detail");
+    let mut panes = Vec::new();
+    // the request of `monster_panes_match_the_oracle_without_a_character`
+    let c = mon::case(&fx, "nochar");
+    let step = arr(&c["inputs"]["steps"])
+        .iter()
+        .find(|s| s["call"] == "PullMonsterDetail")
+        .unwrap();
+    let body = json!({
+        "character": mon::character(&fx, c),
+        "global_filter": {"use_character": false},
+        "lookup_limit": step["args"][2],
+    });
+    let app = mon::router(mon::detail_world(true));
+    let numbers: Vec<i64> = arr(&step["rows"]["keys"]).iter().map(int).collect();
+    let (seeded, seeded_body, seeded_numbers) = mon::character_setup("warrior-notcalc");
+    for (id, app, body, numbers) in [
+        ("nochar", &app, &body, numbers),
+        ("warrior-notcalc", &seeded, &seeded_body, seeded_numbers),
+    ] {
+        for n in numbers {
+            let (status, got) =
+                mon::call(app, &format!("/api/detail/monsters/{n}"), Some(body)).await;
+            assert_eq!(status, StatusCode::OK, "{id} monster {n}: {got}");
+            panes.push((format!("{id} monster {n}"), got));
+        }
+    }
+    MonsterPanes {
+        world: mon::detail_world(true),
+        panes,
+    }
+}
+
+/// The text of a line's value cell ('' for a line without one).
+fn cell(line: &Value) -> &str {
+    line["cells"][0]["text"].as_str().unwrap_or("")
+}
+
+/// The value cell of the first line with a label.
+fn line_cell<'a>(pane: &'a Value, label: &str) -> Option<&'a str> {
+    arr(&pane["lines"])
+        .iter()
+        .find(|l| l["label"] == label)
+        .map(cell)
+}
+
+/// The lines that head an attack, by index: `PullMonsterDetail` labels them "(p%) name" (data
+/// before 1.8: "Attack n (p%)") inside the attacks block.
+fn attack_lines(lines: &[Value]) -> Vec<usize> {
+    lines
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| {
+            let label = text(&l["label"]);
+            l["section"] == "attacks" && (label.starts_with('(') || label.starts_with("Attack "))
+        })
+        .map(|(k, _)| k)
+        .collect()
+}
+
+#[derive(Default)]
+struct SeenMonsters {
+    drops: usize,
+    abilities: usize,
+    physical: usize,
+    spells: usize,
+    hit_spells: usize,
+    between: usize,
+    damage: usize,
+    cash: usize,
+    not_hostile: usize,
+}
+
+fn check_monster(what: &str, world: &World, pane: &Value, seen: &mut SeenMonsters) {
+    let m = &pane["monster"];
+    let number = int(&pane["number"]) as i32;
+    let record = world.get_monster(number).unwrap();
+    let lines = arr(&pane["lines"]);
+    let value = |label: &str| line_cell(pane, label).unwrap_or_else(|| panic!("{what}: {label}"));
+
+    assert_eq!(pane["header"]["number"], number, "{what}");
+    assert_eq!(
+        pane["header"]["name"],
+        record.name.clone().unwrap_or_default(),
+        "{what}"
+    );
+    assert_eq!(
+        value("Name"),
+        format!("{} ({number})", text(&pane["header"]["name"])),
+        "{what}"
+    );
+
+    assert!(
+        value("HPs").starts_with(&format!("{} (Regens: {} ", m["hp"], m["hp_regen"])),
+        "{what}"
+    );
+    assert_eq!(value("AC/DR"), format!("{}/{}", m["ac"], m["dr"]), "{what}");
+    for (label, field) in [
+        ("MR", "mr"),
+        ("Follow %", "follow_pct"),
+        ("Charm LVL", "charm_level"),
+    ] {
+        assert_eq!(value(label), m[field].to_string(), "{what}: {label}");
+    }
+    assert_eq!(value("Type"), text(&m["type"]["label"]), "{what}");
+    assert_eq!(pane["header"]["badges"][0]["label"], m["type"]["label"]);
+    let align = value("Alignment");
+    assert!(
+        align.starts_with(text(&m["alignment"]["label"])),
+        "{what}: {align}"
+    );
+    let hostile = match text(&m["hostile"]) {
+        "no" => "[Not-Hostile]",
+        "not_to_evil" => "[Not-Hostile to EVIL]",
+        "yes" => "[Hostile]",
+        other => panic!("{what}: hostile {other}"),
+    };
+    assert!(align.ends_with(&format!(" {hostile}")), "{what}: {align}");
+    seen.not_hostile += usize::from(m["hostile"] == "no");
+    assert_eq!(
+        line_cell(pane, "Undead").is_some(),
+        m["undead"] == true,
+        "{what}"
+    );
+    // MME rounds the product to a whole number on its way to the line
+    let exp = record.exp * record.exp_multi;
+    assert!((num(&m["exp"]) - exp).abs() <= 1.0, "{what}: {exp}");
+    assert_eq!(
+        value("Experience").replace(',', ""),
+        m["exp"].to_string(),
+        "{what}"
+    );
+    match line_cell(pane, "Cash (up to)") {
+        Some(cash) => {
+            seen.cash += 1;
+            assert_eq!(m["cash"]["text"], cash, "{what}");
+            assert!(int(&m["cash"]["copper"]) > 0, "{what}");
+        }
+        None => assert!(m["cash"].is_null(), "{what}"),
+    }
+    match line_cell(pane, "Weapon") {
+        Some(weapon) => assert!(
+            weapon.starts_with(text(&m["weapon"]["name"])),
+            "{what}: {weapon}"
+        ),
+        None => assert!(m["weapon"].is_null(), "{what}"),
+    }
+    for (label, field) in [
+        ("Create Spell:", "create_spell"),
+        ("Death Spell", "death_spell"),
+    ] {
+        match line_cell(pane, label) {
+            Some(shown) => {
+                assert!(
+                    shown.starts_with(&format!("[{}", text(&m[field]["spell"]["name"]))),
+                    "{what}: {shown}"
+                );
+                assert!(
+                    shown.ends_with(&format!(", {}]", text(&m[field]["effect"]))),
+                    "{what}: {shown}"
+                );
+            }
+            None => assert!(m[field].is_null(), "{what}: {label}"),
+        }
+    }
+
+    // the drops, numbered as the lines number them
+    let drop_lines: Vec<&str> = lines
+        .iter()
+        .filter(|l| l["section"] == "drops" && l["kind"] == "item")
+        .map(cell)
+        .collect();
+    let drops = arr(&m["drops"]);
+    assert_eq!(drops.len(), drop_lines.len(), "{what}");
+    for (k, (d, shown)) in drops.iter().zip(&drop_lines).enumerate() {
+        seen.drops += 1;
+        let what = format!("{what}: {shown}");
+        assert!(shown.starts_with(&format!("{}. ", k + 1)), "{what}");
+        assert!(shown.contains(text(&d["item"]["name"])), "{what}");
+        assert!(shown.ends_with(&format!("({}%)", d["chance"])), "{what}");
+    }
+
+    // every ability, in order, in the one line that joins them
+    let joined = line_cell(pane, "Abilities: ").unwrap_or("");
+    let mut rest = joined;
+    for a in arr(&m["abilities"]) {
+        seen.abilities += 1;
+        let at = rest
+            .find(text(&a["text"]))
+            .unwrap_or_else(|| panic!("{what}: {a} not in {joined:?}"));
+        rest = &rest[at + text(&a["text"]).len()..];
+    }
+    assert_eq!(arr(&m["abilities"]).is_empty(), joined.is_empty(), "{what}");
+
+    // the attacks: one heading line each, with its figures on the lines under it
+    let heads = attack_lines(lines);
+    let attacks = arr(&m["attacks"]);
+    assert_eq!(attacks.len(), heads.len(), "{what}");
+    for (k, (a, at)) in attacks.iter().zip(&heads).enumerate() {
+        let head = &lines[*at];
+        let end = heads.get(k + 1).copied().unwrap_or(lines.len());
+        let under: Vec<&str> = lines[at + 1..end]
+            .iter()
+            .take_while(|l| l["section"] == "attacks")
+            .map(cell)
+            .collect();
+        let what = format!("{what}: attack {head} {a}");
+        let label = text(&head["label"]);
+        assert!(label.contains(&format!("({}%)", a["chance"])), "{what}");
+        assert!(label.contains(text(&a["name"])), "{what}");
+        let energy = match a["max_per_round"].as_i64() {
+            Some(times) => format!("Energy: {} (Max {times}x/round)", a["energy"]),
+            None => format!("Energy: {}", a["energy"]),
+        };
+        assert!(under.contains(&energy.as_str()), "{what}: {energy}");
+        if a["kind"] == "spell" {
+            seen.spells += 1;
+            let sp = &a["spell"];
+            assert!(
+                cell(head).starts_with(&format!("Spell: [{}", text(&sp["spell"]["name"]))),
+                "{what}"
+            );
+            assert!(
+                cell(head).ends_with(&format!(", {}]", text(&sp["effect"]))),
+                "{what}"
+            );
+            assert!(
+                under.contains(&format!("Success %: {}", sp["success"]).as_str()),
+                "{what}"
+            );
+            assert_eq!(
+                head["cells"][0]["tag"],
+                format!("{}@{}", sp["spell"]["number"], sp["level"]),
+                "{what}"
+            );
+            assert!(a["min"].is_null() && a["max"].is_null() && a["accuracy"].is_null());
+        } else {
+            seen.physical += 1;
+            assert_eq!(
+                cell(head),
+                format!("Min-Max: {}-{}", a["min"], a["max"]),
+                "{what}"
+            );
+            assert!(
+                under.contains(&format!("Accuracy: {}", a["accuracy"]).as_str()),
+                "{what}"
+            );
+            assert!(a["spell"].is_null(), "{what}");
+        }
+        let hit = under.iter().find(|c| c.starts_with("Hit Spell: ["));
+        match (hit, a["hit_spell"].as_object()) {
+            (Some(shown), Some(h)) => {
+                seen.hit_spells += 1;
+                assert!(
+                    shown.ends_with(&format!(", {}]", text(&h["effect"]))),
+                    "{what}"
+                );
+                assert!(shown.contains(text(&h["spell"]["name"])), "{what}: {shown}");
+            }
+            (None, None) => {}
+            _ => panic!("{what}: hit spell {hit:?} vs {}", a["hit_spell"]),
+        }
+    }
+
+    // the spells between rounds: the heading line and the unlabelled ones that follow it
+    let between: Vec<&str> = lines
+        .iter()
+        .skip_while(|l| l["label"] != "Between Rounds")
+        .enumerate()
+        .take_while(|(k, l)| *k == 0 || (l["label"] == "" && cell(l).starts_with('(')))
+        .map(|(_, l)| cell(l))
+        .collect();
+    let spells = arr(&m["between_rounds"]);
+    assert_eq!(spells.len(), between.len(), "{what}");
+    for (b, shown) in spells.iter().zip(&between) {
+        seen.between += 1;
+        let what = format!("{what}: {shown} {b}");
+        assert!(
+            shown.starts_with(&format!(
+                "({}%) [{}",
+                b["chance"],
+                text(&b["spell"]["name"])
+            )),
+            "{what}"
+        );
+        assert!(
+            shown.ends_with(&format!(", {}]", text(&b["effect"]))),
+            "{what}"
+        );
+    }
+
+    let stored: Vec<&Value> = lines
+        .iter()
+        .filter(|l| l["label"] == "Dmg/Round *")
+        .collect();
+    let damage = arr(&m["damage"]);
+    assert_eq!(damage.len(), stored.len(), "{what}");
+    for (d, line) in damage.iter().zip(&stored) {
+        seen.damage += 1;
+        let shown = cell(line);
+        let what = format!("{what}: {shown} {d}");
+        assert!(
+            shown.starts_with(&format!("AVG: {}", vb(num(&d["avg"])))),
+            "{what}"
+        );
+        if let Some(max) = d["max"].as_f64() {
+            assert!(shown.contains(&format!(": {}   * ", vb(max))), "{what}");
+        } else {
+            assert!(!shown.contains("Max"), "{what}");
+        }
+        assert!(
+            shown.ends_with(&format!("   * {}", text(&d["note"]))),
+            "{what}"
+        );
+        let versus = match text(&d["versus"]) {
+            "none" => "before character defenses",
+            "character" => "versus current character defenses",
+            "party" => "versus current PARTY defenses",
+            other => panic!("{what}: versus {other}"),
+        };
+        assert!(text(&d["note"]).starts_with(versus), "{what}");
+    }
+}
+
+// Expected: the pane's own `lines`, which monsters.rs pins to fixtures/rules/monster_detail.json
+// (cases nochar and warrior-notcalc); the wording of each line is PullMonsterDetail's.
+#[tokio::test]
+async fn monster_facts_mirror_the_lines() {
+    let p = monster_panes().await;
+    let mut seen = SeenMonsters::default();
+    for (what, pane) in &p.panes {
+        check_monster(what, &p.world, pane, &mut seen);
+    }
+    assert!(p.panes.len() > 50, "{}", p.panes.len());
+    // every part was seen at least once
+    assert!(
+        seen.drops > 10
+            && seen.abilities > 10
+            && seen.physical > 50
+            && seen.spells > 5
+            && seen.hit_spells > 0
+            && seen.between > 0
+            && seen.damage > 40
+            && seen.cash > 0
+            && seen.not_hostile > 0,
+        "{} drops, {} abilities, {} physical, {} spells, {} hit spells, {} between rounds, \
+         {} damage, {} cash, {} not hostile",
+        seen.drops,
+        seen.abilities,
+        seen.physical,
+        seen.spells,
+        seen.hit_spells,
+        seen.between,
+        seen.damage,
+        seen.cash,
+        seen.not_hostile
+    );
+}
+
+/// The tone of each VB colour the monster pane uses: the table of `structured::tone_of`, which
+/// mirrors `COLOR_CLASS` in web/src/lib/monsters.ts. A negative colour is a system colour.
+fn tone_for(color: i64) -> Option<&'static str> {
+    let rgb = |r: i64, g: i64, b: i64| r + g * 256 + b * 65_536;
+    Some(match color {
+        204 | 0xC0 | 0xFF => "destructive",
+        0x8000 => "positive",
+        0xCC_6600 => "info",
+        0x80FF | 0x40C0 => "warning",
+        0x80_0080 => "violet",
+        c if c == rgb(144, 4, 214) || c == rgb(193, 0, 232) => "violet",
+        c if c == rgb(192, 192, 192) || c < 0 => "muted",
+        _ => return None,
+    })
+}
+
+// Expected: the headings PullMonsterDetail prints its blocks under (detail/monster.rs), and the
+// colour table above.
+#[tokio::test]
+async fn monster_lines_have_sections_and_tones() {
+    let p = monster_panes().await;
+    let mut toned = std::collections::BTreeSet::new();
+    let mut sections = std::collections::BTreeSet::new();
+    let mut sources = 0;
+    for (what, pane) in &p.panes {
+        let lines = arr(&pane["lines"]);
+        assert_eq!(lines[0]["section"], "attributes", "{what}");
+        let mut left_attributes = false;
+        for l in lines {
+            let section = text(&l["section"]);
+            sections.insert(section);
+            let heading = match text(&l["label"]) {
+                "Item Drops" => Some("drops"),
+                "Mob's Attacks" => Some("attacks"),
+                "Lair Stats" => Some("lair"),
+                "Spawns via ..." => Some("spawns"),
+                label if label.starts_with("Damage vs ") => Some("damage"),
+                label if label.starts_with("Scripting") => Some("scripting"),
+                "Reachable" => Some("reach"),
+                _ => None,
+            };
+            if let Some(want) = heading {
+                assert_eq!(section, want, "{what}: {l}");
+            }
+            left_attributes |= section != "attributes";
+            assert!(!(left_attributes && section == "attributes"), "{what}: {l}");
+
+            for part in std::iter::once(l).chain(arr(&l["cells"])) {
+                let want = part["color"].as_i64().and_then(tone_for);
+                assert_eq!(part["tone"].as_str(), want, "{what}: {part}");
+                toned.extend(want);
+            }
+        }
+
+        // where it spawns: a source for every line under the heading, naming what the line names
+        let spawn: Vec<&Value> = lines
+            .iter()
+            .skip_while(|l| l["label"] != "Spawns via ...")
+            .skip(1)
+            .collect();
+        let got = arr(&pane["sources"]);
+        assert_eq!(got.len(), spawn.len(), "{what}");
+        assert!(arr(&pane["references"]).is_empty(), "{what}");
+        for (s, l) in got.iter().zip(&spawn) {
+            sources += 1;
+            let what = format!("{what}: {l} -> {s}");
+            assert_eq!(s["label"], cell(l), "{what}");
+            assert_eq!(s["target"], l["target"], "{what}");
+            assert!(
+                text(&l["label"]).starts_with(s["note"].as_str().unwrap_or("")),
+                "{what}"
+            );
+            let group = match text(&l["kind"]) {
+                "room" => "rooms",
+                "monster" => "monsters",
+                "textblock" => "scripts",
+                "item" => "items",
+                "spell" => "spells",
+                _ => "other",
+            };
+            assert_eq!(s["group"], group, "{what}");
+        }
+    }
+    assert!(sources > 50, "{sources}");
+    for section in [
+        "attributes",
+        "drops",
+        "attacks",
+        "damage",
+        "scripting",
+        "lair",
+        "reach",
+        "spawns",
+    ] {
+        assert!(sections.contains(section), "no line in {section}");
+    }
+    for tone in ["destructive", "positive", "info", "violet", "muted"] {
+        assert!(toned.contains(tone), "no line toned {tone}");
+    }
+}
+
+// ---------- spells, shops, classes, races ----------
+
+/// The panes of the misc_detail.json cases `select` keeps: it answers the pane kind and the
+/// request, as panes.rs asks when it pins the text to the oracle.
+async fn misc_panes(
+    select: impl Fn(&[&str], &Value) -> Option<(&'static str, Value)>,
+) -> Vec<(String, Value)> {
+    let fx = fixture("misc_detail");
+    let app = misc_app(&fx);
+    let mut panes = Vec::new();
+    for c in arr(&fx["cases"]) {
+        let id = text(&c["id"]);
+        let parts: Vec<&str> = id.split('-').collect();
+        if !parts.get(1).is_some_and(|p| p.parse::<u32>().is_ok()) {
+            continue;
+        }
+        let Some((kind, body)) = select(&parts, c) else {
+            continue;
+        };
+        let uri = format!("/api/detail/{kind}/{}", c["inputs"]["steps"][0]["args"][0]);
+        let (status, got) = call(&app, &uri, Some(&body)).await;
+        assert_eq!(status, StatusCode::OK, "{id}: {got}");
+        assert_eq!(got["text"], c["outputs"]["text"], "{id}");
+        panes.push((id.to_owned(), got));
+    }
+    panes
+}
+
+async fn spell_panes() -> Vec<(String, Value)> {
+    misc_panes(|parts, c| {
+        let hide = c["inputs"]["globals"]["bHideRecordNumbers"] == true;
+        (parts.len() == 2 && parts[0] == "spell")
+            .then(|| ("spells", json!({"hide_record_numbers": hide})))
+    })
+    .await
+}
+
+async fn shop_panes() -> Vec<(String, Value)> {
+    misc_panes(|parts, c| {
+        let args = &c["inputs"]["steps"][0]["args"];
+        let hide = c["inputs"]["globals"]["bHideRecordNumbers"] == true;
+        (parts.len() == 3 && parts[0] == "shop").then(|| {
+            (
+                "shops",
+                json!({"charm": args[4], "show_sell": args[5], "hide_record_numbers": hide}),
+            )
+        })
+    })
+    .await
+}
+
+async fn class_and_race_panes() -> Vec<(String, Value)> {
+    misc_panes(|parts, _| match (parts[0], parts.len()) {
+        ("class", 2) => Some(("classes", json!({}))),
+        ("race", 2) => Some(("races", json!({}))),
+        _ => None,
+    })
+    .await
+}
+
+/// The value of the row with a label.
+fn labelled<'a>(pane: &'a Value, label: &str) -> Option<&'a str> {
+    arr(&pane["rows"])
+        .iter()
+        .find(|r| r["label"] == label)
+        .map(|r| text(&r["value"]))
+}
+
+// Expected: the pane's own rows, which PullSpellDetail's text is joined from (panes.rs pins the
+// text to fixtures/rules/misc_detail.json, cases spell-N).
+#[tokio::test]
+async fn spell_facts_mirror_the_rows() {
+    let panes = spell_panes().await;
+    let (mut casts, mut resists, mut classes, mut ranges, mut each) = (0, 0, 0, 0, 0);
+    for (id, pane) in &panes {
+        let sp = &pane["spell"];
+        assert_eq!(pane["header"]["number"], pane["number"], "{id}");
+        if pane["text"] == "" {
+            assert!(arr(&pane["rows"]).is_empty(), "{id}");
+        } else {
+            casts += 1;
+            assert!(sp["cast"].is_object(), "{id}");
+            assert_eq!(sp["cast"]["uses_character"], false, "{id}");
+            assert_eq!(
+                labelled(pane, "Target"),
+                Some(text(&sp["target"]["label"])),
+                "{id}"
+            );
+            assert_eq!(
+                labelled(pane, "Attack Type"),
+                Some(text(&sp["attack_type"]["label"])),
+                "{id}"
+            );
+        }
+        // no character asked: nothing to judge
+        assert!(sp["usable"].is_null(), "{id}");
+        assert_eq!(
+            labelled(pane, "Resist"),
+            sp["resist"]["label"].as_str(),
+            "{id}"
+        );
+        if let Some(r) = sp["resist"].as_object() {
+            resists += 1;
+            match r["chance"].as_i64() {
+                Some(chance) => assert!(text(&r["label"]).ends_with(&format!(" ({chance}%)"))),
+                None => assert!(!text(&r["label"]).ends_with("%)"), "{id}"),
+            }
+        }
+        assert_eq!(labelled(pane, "Effect").unwrap_or(""), sp["effect"], "{id}");
+        assert_eq!(
+            labelled(pane, "Removes").unwrap_or(""),
+            sp["removes"],
+            "{id}"
+        );
+        if let Some(difficulty) = labelled(pane, "Difficulty") {
+            assert_eq!(difficulty, sp["difficulty"].to_string(), "{id}");
+        }
+        match labelled(pane, "Classes") {
+            Some(row) => {
+                classes += 1;
+                let shown: Vec<&str> = row.split(", ").collect();
+                let list = arr(&sp["classes"]);
+                assert_eq!(shown.len(), list.len(), "{id}: {row}");
+                for (name, class) in shown.iter().zip(list) {
+                    assert!(name.starts_with(text(&class["name"])), "{id}: {row}");
+                }
+            }
+            None => assert!(arr(&sp["classes"]).is_empty(), "{id}"),
+        }
+        // the row's own average can differ from `cast.avg`, which MME scales for some casters
+        if let Some(range) = labelled(pane, "Min/Avg/Max") {
+            ranges += 1;
+            let cast = &sp["cast"];
+            assert!(
+                range.contains(&format!(": {}/", cast["min"])),
+                "{id}: {range}"
+            );
+            assert!(
+                range.contains(&format!("/{}", cast["max"])),
+                "{id}: {range}"
+            );
+        }
+        if let Some(mana) = labelled(pane, "Mana each") {
+            each += 1;
+            let cast = &sp["cast"];
+            let whole = (num(&cast["mana_cost"]) / num(&cast["casts"])).trunc();
+            assert_eq!(mana, vb(whole), "{id}");
+        }
+        // the magery badge is the record's, worded once
+        match pane["header"]["badges"].as_array().unwrap().first() {
+            Some(b) => assert_eq!(
+                b["label"],
+                format!("{} {}", text(&sp["magery"]["label"]), sp["magery_level"]),
+                "{id}"
+            ),
+            None => assert_eq!(sp["magery"]["code"], 0, "{id}"),
+        }
+    }
+    assert!(panes.len() > 20, "{}", panes.len());
+    assert!(
+        casts > 20 && resists > 20 && classes > 0 && ranges > 0 && each > 0,
+        "{casts} casts, {resists} resists, {classes} class lists, {ranges} ranges, {each} mana each"
+    );
+}
+
+// Expected: PullSpellDetail (ported in touchstone-rules detail/spell.rs) casts as the loaded
+// character only when SpellIsUsable lets its class use the spell; for any other spell the
+// maximum-level stand-in casts, as it does with no character at all.
+#[tokio::test]
+async fn spell_usable_follows_the_character() {
+    let fx = fixture("item_detail");
+    let dat = fx["header"]["setup"]["forms"]["frmMain"]["lblDatVer"]["Caption"]
+        .as_str()
+        .unwrap_or("")
+        .to_owned();
+    let world = fixture_world(&fx["header"]["data"], &dat);
+    let numbers: Vec<i32> = world.spells.iter().map(|s| s.number).collect();
+    let app = router(world);
+    let (mut usable, mut unusable) = (0, 0);
+    for id in ["warrior-full", "mage-full"] {
+        let body = json!({
+            "character": character(&fx, case(&fx, id)),
+            "global_filter": {"use_character": true, "min_item_level": 0},
+        });
+        for n in &numbers {
+            let uri = format!("/api/detail/spells/{n}");
+            let (status, got) = call(&app, &uri, Some(&body)).await;
+            assert_eq!(status, StatusCode::OK, "{id} spell {n}: {got}");
+            let (_, plain) = call(&app, &uri, None).await;
+            assert!(plain["spell"]["usable"].is_null(), "spell {n}");
+            let sp = &got["spell"];
+            let can = sp["usable"]
+                .as_bool()
+                .unwrap_or_else(|| panic!("{id} spell {n}: {sp}"));
+            if sp["cast"].is_object() {
+                assert_eq!(sp["cast"]["uses_character"], can, "{id} spell {n}");
+            }
+            if can {
+                usable += 1;
+            } else {
+                unusable += 1;
+                assert_eq!(sp["cast"], plain["spell"]["cast"], "{id} spell {n}");
+            }
+        }
+    }
+    assert!(
+        usable > 0 && unusable > 0,
+        "{usable} usable, {unusable} not"
+    );
+}
+
+// Expected: the pane's own rows and text (PullShopDetail; panes.rs pins the text to
+// fixtures/rules/misc_detail.json, cases shop-N-0 and shop-N-1).
+#[tokio::test]
+async fn shop_facts_mirror_the_rows() {
+    let panes = shop_panes().await;
+    let (mut stock, mut training, mut classes, mut restocks) = (0, 0, 0, 0);
+    for (id, pane) in &panes {
+        let sh = &pane["shop"];
+        let lines: Vec<&Value> = arr(&pane["rows"])
+            .iter()
+            .filter(|r| r["kind"] == "shop_line")
+            .collect();
+        let (list, other) = if sh["type"]["code"] == 8 {
+            (arr(&sh["training"]), arr(&sh["stock"]))
+        } else {
+            (arr(&sh["stock"]), arr(&sh["training"]))
+        };
+        assert!(other.is_empty(), "{id}");
+        assert_eq!(list.len(), lines.len(), "{id}");
+        for (entry, line) in list.iter().zip(&lines) {
+            let what = format!("{id}: {line} -> {entry}");
+            assert_eq!(entry["price"], line["value"], "{what}");
+            if let Some(level) = entry["level"].as_i64() {
+                training += 1;
+                assert_eq!(line["label"], format!("Level {level}"), "{what}");
+                continue;
+            }
+            stock += 1;
+            let name = text(&entry["item"]["name"]);
+            if !name.is_empty() {
+                assert_eq!(line["label"], name, "{what}");
+            }
+            let regen = &entry["regen"];
+            if regen.is_null() {
+                assert_eq!(entry["regen_text"], "no regen", "{what}");
+            } else {
+                restocks += 1;
+                assert!(
+                    text(&entry["regen_text"])
+                        .starts_with(&format!("{}% for {} per ", regen["pct"], regen["amount"])),
+                    "{what}"
+                );
+            }
+        }
+        let summary = format!(
+            "Levels: {} to {} -- Markup: {}%",
+            sh["min_level"], sh["max_level"], sh["markup_pct"]
+        );
+        let rest = text(&pane["text"])
+            .strip_prefix(&summary)
+            .unwrap_or_else(|| panic!("{id}: {}", pane["text"]));
+        match sh["class"].as_object() {
+            Some(class) => {
+                classes += 1;
+                let named = rest
+                    .strip_prefix(" -- Class: ")
+                    .unwrap_or_else(|| panic!("{id}: {rest}"));
+                assert!(named.contains(text(&class["name"])), "{id}: {rest}");
+            }
+            None => assert_eq!(rest, "", "{id}"),
+        }
+        assert_eq!(sh["charm"], pane["charm"], "{id}");
+        assert_eq!(sh["charm_label"], pane["charm_label"], "{id}");
+        assert_eq!(
+            pane["header"]["badges"][0]["label"], sh["type"]["label"],
+            "{id}"
+        );
+    }
+    assert!(panes.len() > 100, "{}", panes.len());
+    assert!(
+        stock > 100 && training > 0 && classes > 0 && restocks > 0,
+        "{stock} stock lines, {training} training lines, {classes} class shops, {restocks} restocks"
+    );
+}
+
+// Expected: the pane's own text (PullClassDetail, PullRaceDetail; panes.rs pins it to
+// fixtures/rules/misc_detail.json, cases class-N and race-N).
+#[tokio::test]
+async fn class_and_race_facts_mirror_the_text() {
+    let panes = class_and_race_panes().await;
+    let mut abilities = 0;
+    for (id, pane) in &panes {
+        let facts = if pane["kind"] == "classes" {
+            assert!(pane["race"].is_null(), "{id}");
+            &pane["class"]
+        } else {
+            assert!(pane["class"].is_null(), "{id}");
+            assert_eq!(arr(&pane["race"]["stats"]).len(), 6, "{id}");
+            &pane["race"]
+        };
+        let texts: Vec<&str> = arr(&facts["abilities"])
+            .iter()
+            .map(|a| text(&a["text"]))
+            .collect();
+        assert!(texts.iter().all(|t| !t.is_empty()), "{id}");
+        abilities += texts.len();
+        assert_eq!(texts.join(", "), text(&pane["text"]), "{id}");
+        assert!(arr(&pane["header"]["badges"]).is_empty(), "{id}");
+    }
+    assert!(panes.len() >= 28, "{}", panes.len());
+    assert!(abilities > 50, "{abilities}");
+}
+
+// Expected: tasks/U-004a "Response shape" (the monster, spell, shop, class and race objects);
+// web/src/lib/detail.test.ts holds the same five lists.
+#[tokio::test]
+async fn kind_keys_are_the_contract() {
+    for (what, pane) in &monster_panes().await.panes {
+        assert_eq!(
+            keys(&pane["monster"]),
+            [
+                "abilities",
+                "ac",
+                "alignment",
+                "attacks",
+                "between_rounds",
+                "bs_defense",
+                "cash",
+                "charm_level",
+                "create_spell",
+                "damage",
+                "death_spell",
+                "dr",
+                "drops",
+                "energy",
+                "exp",
+                "follow_pct",
+                "game_limit",
+                "greet_textblock",
+                "guards",
+                "hostile",
+                "hp",
+                "hp_regen",
+                "mr",
+                "regen_hours",
+                "type",
+                "undead",
+                "weapon"
+            ],
+            "{what}"
+        );
+        for kind in ["item", "spell", "shop", "class", "race"] {
+            assert!(pane[kind].is_null(), "{what}: {kind}");
+        }
+    }
+    for (id, pane) in &spell_panes().await {
+        assert_eq!(
+            keys(&pane["spell"]),
+            [
+                "abilities",
+                "attack_type",
+                "cap",
+                "cast",
+                "classes",
+                "difficulty",
+                "effect",
+                "energy",
+                "learnable",
+                "magery",
+                "magery_level",
+                "mana",
+                "removes",
+                "req_level",
+                "resist",
+                "short",
+                "target",
+                "usable"
+            ],
+            "{id}"
+        );
+        assert!(pane["lines"].is_null() && pane["monster"].is_null(), "{id}");
+    }
+    for (id, pane) in &shop_panes().await {
+        assert_eq!(
+            keys(&pane["shop"]),
+            [
+                "charm",
+                "charm_label",
+                "class",
+                "markup_pct",
+                "max_level",
+                "min_level",
+                "show_sell",
+                "stock",
+                "training",
+                "type"
+            ],
+            "{id}"
+        );
+    }
+    for (id, pane) in &class_and_race_panes().await {
+        if pane["kind"] == "classes" {
+            assert_eq!(
+                keys(&pane["class"]),
+                [
+                    "abilities",
+                    "armour",
+                    "combat",
+                    "exp_pct",
+                    "hp_max",
+                    "hp_min",
+                    "magery",
+                    "magery_level",
+                    "weapon"
+                ],
+                "{id}"
+            );
+        } else {
+            assert_eq!(
+                keys(&pane["race"]),
+                ["abilities", "cp", "exp_pct", "hp_bonus", "stats"],
+                "{id}"
+            );
+        }
+    }
 }

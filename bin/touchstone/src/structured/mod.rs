@@ -4,15 +4,19 @@
 //! details" yields them). A page that shows tiles, tables and links needs the same facts as
 //! values, so this module builds them: from the record, from values the rules crate works out on
 //! its way to the text, and, where the rules crate only has text ([`sources`], the compare
-//! changes), by reading that text back. `tests/all/structured.rs` pins each field to the text it
-//! mirrors.
+//! changes, the figures MME rounds or words on the way to a monster line), by reading that text
+//! back. `tests/all/structured.rs` pins each field to the text it mirrors.
 
+pub(crate) mod class_race;
 pub(crate) mod item;
+pub(crate) mod monster;
+pub(crate) mod shop;
+pub(crate) mod spell;
 
 use serde::Serialize;
-use touchstone_model::World;
+use touchstone_model::{AbilitySlot, World};
 use touchstone_rules::Profile;
-use touchstone_rules::ability_text::get_ability_name;
+use touchstone_rules::ability_text::{AbilityEnv, get_ability_name};
 use touchstone_vb6::val;
 
 use crate::panes::{RefJson, Target};
@@ -20,8 +24,6 @@ use crate::panes::{RefJson, Target};
 /// The semantic colour a page gives a badge or a line; the theme decides the actual colour.
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-// the item pane only needs `Muted`; the monster pane's line colours map to the others
-#[allow(dead_code)]
 pub(crate) enum Tone {
     Positive,
     Destructive,
@@ -108,6 +110,98 @@ pub(crate) fn code_label(code: i32, label: Option<&'static str>) -> CodeLabel {
         code,
         label: label.map_or_else(|| format!("Unknown ({code})"), str::to_owned),
     }
+}
+
+/// What a VB `ForeColor` of the monster pane means. MME colours by hand: reds for the stored
+/// damage and warnings, green for good news, blue for abilities, orange and brown for scripting
+/// figures, purples for what was worked out against this character or party, greys (a system
+/// colour is negative) for what does not apply. The table is `COLOR_CLASS` of the web's
+/// `monsters.ts`; a colour MME does not use has no tone.
+pub(crate) fn tone_of(color: i32) -> Option<Tone> {
+    const fn rgb(r: i32, g: i32, b: i32) -> i32 {
+        r + g * 256 + b * 65_536
+    }
+    const VS_CHARACTER: i32 = rgb(144, 4, 214);
+    const VS_PARTY_LIST: i32 = rgb(193, 0, 232);
+    const GREY: i32 = rgb(192, 192, 192);
+    Some(match color {
+        204 | 0xC0 | 0xFF => Tone::Destructive,
+        0x8000 => Tone::Positive,
+        0xCC_6600 => Tone::Info,
+        0x80FF | 0x40C0 => Tone::Warning,
+        0x80_0080 | VS_CHARACTER | VS_PARTY_LIST => Tone::Violet,
+        GREY => Tone::Muted,
+        c if c < 0 => Tone::Muted,
+        _ => return None,
+    })
+}
+
+pub(crate) fn class_ref(world: &World, number: i32) -> NamedRef {
+    NamedRef {
+        number,
+        name: world
+            .get_class(number)
+            .map_or_else(String::new, |c| c.name.clone()),
+    }
+}
+
+pub(crate) fn race_ref(world: &World, number: i32) -> NamedRef {
+    NamedRef {
+        number,
+        name: world
+            .get_race(number)
+            .map_or_else(String::new, |r| r.name.clone()),
+    }
+}
+
+pub(crate) fn spell_ref(world: &World, number: i32) -> NamedRef {
+    NamedRef {
+        number,
+        name: world
+            .get_spell(number)
+            .and_then(|s| s.name.clone())
+            .unwrap_or_default(),
+    }
+}
+
+pub(crate) fn item_ref(world: &World, number: i32) -> NamedRef {
+    NamedRef {
+        number,
+        name: world
+            .get_item(number)
+            .map_or_else(String::new, |i| i.name.clone()),
+    }
+}
+
+pub(crate) fn monster_ref(world: &World, number: i32) -> NamedRef {
+    NamedRef {
+        number,
+        name: world
+            .get_monster(number)
+            .and_then(|m| m.name.clone())
+            .unwrap_or_default(),
+    }
+}
+
+/// The slots a pane lists, each with the text `GetAbilityStats` gives it there; a slot MME words
+/// with nothing is left out.
+pub(crate) fn abilities(
+    env: &AbilityEnv,
+    slots: &[AbilitySlot],
+    keep: impl Fn(&AbilitySlot) -> bool,
+) -> Vec<AbilityJson> {
+    slots
+        .iter()
+        .filter(|s| keep(s))
+        .filter_map(|s| {
+            ability(
+                env.profile,
+                s.ability,
+                s.value,
+                crate::detail::stats(env, *s, false),
+            )
+        })
+        .collect()
 }
 
 /// `GetAbilityName` for an ability number; '' for one that does not fit MME's Integer.
@@ -513,6 +607,33 @@ mod tests {
         assert!(!a.name.is_empty());
         // a number MME's Integer cannot hold has no name
         assert_eq!(ability_name(Profile::Stock, 70_000), "");
+    }
+
+    // The colours: the constants at the top of detail/monster.rs, and `COLOR_CLASS` in the web's
+    // monsters.ts for the two the list view adds (RGB(193, 0, 232) and the grey).
+    #[test]
+    fn every_colour_mme_uses_has_a_tone() {
+        let rgb = |r: i32, g: i32, b: i32| r + g * 256 + b * 65_536;
+        for (color, tone) in [
+            (204, Tone::Destructive),
+            (0xC0, Tone::Destructive),
+            (0xFF, Tone::Destructive),
+            (0x8000, Tone::Positive),
+            (0xCC_6600, Tone::Info),
+            (0x80FF, Tone::Warning),
+            (0x40C0, Tone::Warning),
+            (0x80_0080, Tone::Violet),
+            (rgb(144, 4, 214), Tone::Violet),
+            (rgb(193, 0, 232), Tone::Violet),
+            (rgb(192, 192, 192), Tone::Muted),
+            // `&H80000015`, the system colour of the "double-click to compute" row
+            (-2_147_483_627, Tone::Muted),
+        ] {
+            assert_eq!(tone_of(color), Some(tone), "{color}");
+        }
+        // black, and a colour MME gives no line
+        assert_eq!(tone_of(0), None);
+        assert_eq!(tone_of(0x12_3456), None);
     }
 
     fn badge_ids(it: &Item) -> Vec<(&'static str, String)> {

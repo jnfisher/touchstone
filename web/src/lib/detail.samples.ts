@@ -1,7 +1,7 @@
 // Sample detail panes with the typed fields the server sends beside MME's text. The records are
 // invented (no game data): they exist so components and tests have a complete pane to render before
 // a server is there, and so the web's idea of the contract is checked against the server's key lists.
-import type { ItemFacts, Pane, RefTarget, Source } from './detail';
+import type { ItemFacts, LineCell, Pane, PaneLine, RefTarget, Source } from './detail';
 
 const source = (s: Partial<Source> & Pick<Source, 'group' | 'label'>): Source => ({
 	relation: null,
@@ -208,5 +208,403 @@ export const SAMPLE_ARMOUR_PANE: Pane = {
 		usable: null,
 		damage: null,
 		compare: []
+	}
+};
+
+// ---------- the other five kinds ----------
+
+const BLADE_LINK: RefTarget = { table: 'items', number: 9001, section: 'weapons' };
+const HELM_LINK: RefTarget = { table: 'items', number: 9003, section: 'armour' };
+const SPARK: RefTarget = { table: 'spells', number: 9101, section: 'spells' };
+const MEND: RefTarget = { table: 'spells', number: 9102, section: 'spells' };
+const YARD: RefTarget = { table: 'rooms', number: 0, key: '9/3', section: 'rooms' };
+
+/** A monster pane line as the server sends it: a label, one value cell, and where it belongs. */
+const line = (
+	section: NonNullable<PaneLine['section']>,
+	label: string,
+	text?: string,
+	more: Partial<PaneLine> & { cell?: Partial<LineCell> } = {}
+): PaneLine => {
+	const { cell, ...rest } = more;
+	return {
+		label,
+		kind: 'plain',
+		cells: text === undefined ? [] : [{ text, ...cell }],
+		target: null,
+		section,
+		...rest
+	};
+};
+
+const DUMMY_STORED = 'AVG: 6.5, Max: 18   * before character defenses, calculated when DB created';
+const DUMMY_VS_CHAR = 'AVG: 4.2   * versus current character defenses, 500 round sim';
+const DUMMY_LAIR = 'Trial Hall (9/2), Exp: 2500, Dmg In: 13';
+const VS_CHARACTER = 144 + 4 * 256 + 214 * 65536;
+
+/** A made-up monster: every block of the pane, with the facts its lines word. */
+export const SAMPLE_MONSTER_PANE: Pane = {
+	kind: 'monsters',
+	number: 9201,
+	text: '',
+	rows: [],
+	references: [],
+	lines: [
+		line('attributes', 'Name', 'practice dummy (9201)', { bold: true, cell: { bold: true } }),
+		line('attributes', 'Experience', '1,250'),
+		line('attributes', 'Type', 'Solo'),
+		line('attributes', 'Alignment', 'Neutral [Not-Hostile]'),
+		line('attributes', 'HPs', '120 (Regens: 10 HPs every 90 seconds [18 rounds])'),
+		line('attributes', 'AC/DR', '20/2'),
+		line('attributes', 'MR', '40'),
+		line('attributes', 'Follow %', '0'),
+		line('attributes', 'Charm LVL', '12'),
+		line('attributes', 'Cash (up to)', '2.5 Gold (2G/5S)'),
+		line('attributes', 'Abilities: ', 'Dodge +10', {
+			color: 0xcc6600,
+			tone: 'info',
+			cell: { color: 0xcc6600, tone: 'info' }
+		}),
+		line('attributes', ''),
+		line('drops', 'Item Drops', '1. Test Blade(9001) (10%)', {
+			kind: 'item',
+			bold: true,
+			target: BLADE_LINK,
+			cell: { tag: '9001' }
+		}),
+		line('drops', '', '2. Test Helm(9003) (5%)', { kind: 'item', target: HELM_LINK, cell: { tag: '9003' } }),
+		line('drops', ''),
+		line('attacks', "Mob's Attacks", '1000 energy/round', { bold: true }),
+		line('attacks', ''),
+		line('attacks', 'Dmg/Round *', DUMMY_STORED, {
+			color: 204,
+			tone: 'destructive',
+			cell: { color: 204, tone: 'destructive' }
+		}),
+		line('attacks', 'Dmg/Round *', DUMMY_VS_CHAR, {
+			color: VS_CHARACTER,
+			tone: 'violet',
+			cell: { color: VS_CHARACTER, tone: 'violet' }
+		}),
+		line('attacks', ''),
+		line('attacks', 'Between Rounds', '(10%) [test mend(9102), Heal 5 to 10]', {
+			kind: 'spell',
+			target: MEND,
+			cell: { tag: '9102@5' }
+		}),
+		line('attacks', ''),
+		line('attacks', '(70%) swings at you', 'Min-Max: 2-9'),
+		line('attacks', '', 'Accuracy: 60'),
+		line('attacks', '', 'Energy: 500 (Max 2x/round)'),
+		line('attacks', ''),
+		line('attacks', '(30%) test spark', 'Spell: [test spark(9101), Damage 2 to 6]', {
+			kind: 'spell',
+			target: SPARK,
+			cell: { tag: '9101@8' }
+		}),
+		line('attacks', '', 'Success %: 90'),
+		line('attacks', '', 'Energy: 1000 (Max 1x/round)'),
+		line('attacks', ''),
+		line('damage', 'Damage vs Mob', '14/round (Punch)', { bold: true }),
+		line('damage', '', '9 RTK vs 28.6 RTD - 97% chance of success', { cell: { color: 0x8000, tone: 'positive' } }),
+		line('damage', ''),
+		line('spawns', 'Spawns via ...', undefined, { bold: true }),
+		line('spawns', 'Lair 2 (50%) - 3m', DUMMY_LAIR, { kind: 'room', target: HALL, cell: { tag: '9/2' } }),
+		line('spawns', 'Room: ', 'Sample Yard (9/3)', { kind: 'room', target: YARD, cell: { tag: '9/3' } })
+	],
+	compare: [],
+	errors: [],
+	header: {
+		name: 'practice dummy',
+		number: 9201,
+		badges: [
+			{ id: 'type', label: 'Solo' },
+			{ id: 'alignment', label: 'Neutral' }
+		]
+	},
+	sources: [
+		source({ group: 'rooms', label: DUMMY_LAIR, note: 'Lair 2 (50%) - 3m', target: HALL }),
+		source({ group: 'rooms', label: 'Sample Yard (9/3)', note: 'Room', target: YARD })
+	],
+	monster: {
+		exp: 1250,
+		hp: 120,
+		hp_regen: 10,
+		ac: 20,
+		dr: 2,
+		mr: 40,
+		type: { code: 0, label: 'Solo' },
+		alignment: { code: 3, label: 'Neutral' },
+		hostile: 'no',
+		undead: false,
+		regen_hours: 0,
+		game_limit: 0,
+		follow_pct: 0,
+		charm_level: 12,
+		bs_defense: 0,
+		energy: 1000,
+		cash: { copper: 250, text: '2.5 Gold (2G/5S)' },
+		weapon: null,
+		create_spell: null,
+		death_spell: null,
+		greet_textblock: null,
+		abilities: [{ ability: 34, value: 10, name: 'Dodge', text: 'Dodge +10' }],
+		guards: [],
+		drops: [
+			{ item: { number: 9001, name: 'Test Blade' }, chance: 10 },
+			{ item: { number: 9003, name: 'Test Helm' }, chance: 5 }
+		],
+		between_rounds: [{ spell: { number: 9102, name: 'test mend' }, effect: 'Heal 5 to 10', level: 5, chance: 10 }],
+		attacks: [
+			{
+				name: 'swings at you',
+				kind: 'physical',
+				chance: 70,
+				min: 2,
+				max: 9,
+				accuracy: 60,
+				spell: null,
+				energy: 500,
+				max_per_round: 2,
+				hit_spell: null
+			},
+			{
+				name: 'test spark',
+				kind: 'spell',
+				chance: 30,
+				min: null,
+				max: null,
+				accuracy: null,
+				spell: { spell: { number: 9101, name: 'test spark' }, effect: 'Damage 2 to 6', level: 8, success: 90 },
+				energy: 1000,
+				max_per_round: 1,
+				hit_spell: null
+			}
+		],
+		damage: [
+			{ versus: 'none', avg: 6.5, max: 18, note: 'before character defenses, calculated when DB created' },
+			{ versus: 'character', avg: 4.2, max: null, note: 'versus current character defenses, 500 round sim' }
+		]
+	}
+};
+
+const SPARK_RANGE = 'Min/Avg/Max Cast (@lvl 20): 2/4/6';
+const SPARK_EFFECT = 'LVL Cap: 20 (@lvl 20): Damage 2 to 6';
+const SPARK_RESIST = 'Fully-Resistable by Anti-Magic Only';
+
+/** A made-up damage spell, as the pane shows it with no character. */
+export const SAMPLE_SPELL_PANE: Pane = {
+	kind: 'spells',
+	number: 9101,
+	text:
+		`${SPARK_RANGE}\r\n\r\n${SPARK_EFFECT}\r\n\r\n` +
+		`Target: Monster or User, Difficulty: 10, Attack Type: Fire, ${SPARK_RESIST}` +
+		'\r\nClass Restricted (via learning method): Sample Class',
+	rows: [
+		{ label: 'Min/Avg/Max', value: SPARK_RANGE, kind: 'cost' },
+		{ label: 'Effect', value: SPARK_EFFECT, kind: 'fact' },
+		{ label: 'Target', value: 'Monster or User', kind: 'fact' },
+		{ label: 'Difficulty', value: '10', kind: 'fact' },
+		{ label: 'Attack Type', value: 'Fire', kind: 'fact' },
+		{ label: 'Resist', value: SPARK_RESIST, kind: 'fact' },
+		{ label: 'Classes', value: 'Sample Class', kind: 'fact' }
+	],
+	references: [
+		{ kind: 'item', text: 'Item: (learn) Test Blade(9001)', tag: '9001', cells: [], target: BLADE_LINK },
+		{ kind: 'monster', text: 'Monster: practice dummy(9201)', tag: '9201', cells: [], target: DUMMY }
+	],
+	compare: [],
+	errors: [],
+	header: { name: 'test spark', number: 9101, badges: [{ id: 'magery', label: 'Mage 1' }] },
+	sources: [
+		source({ group: 'items', relation: 'learn', label: 'Test Blade(9001)', target: BLADE_LINK }),
+		source({ group: 'monsters', label: 'practice dummy(9201)', target: DUMMY })
+	],
+	spell: {
+		short: 'tspk',
+		req_level: 5,
+		cap: 20,
+		mana: 4,
+		energy: 1000,
+		difficulty: 10,
+		magery: { code: 1, label: 'Mage' },
+		magery_level: 1,
+		target: { code: 8, label: 'Monster or User' },
+		attack_type: { code: 1, label: 'Fire' },
+		resist: { code: 1, label: SPARK_RESIST, chance: null },
+		learnable: true,
+		effect: SPARK_EFFECT,
+		cast: {
+			level: 20,
+			min: 2,
+			avg: 4,
+			max: 6,
+			casts: 1,
+			duration: 0,
+			mana_cost: 4,
+			chance: 100,
+			oom_rounds: 0,
+			does_damage: true,
+			does_heal: false,
+			round_damage: 4,
+			round_heal: 0,
+			uses_character: false
+		},
+		abilities: [{ ability: 1, value: 0, name: 'Damage', text: 'Damage' }],
+		classes: [{ number: 91, name: 'Sample Class' }],
+		removes: '',
+		usable: null
+	}
+};
+
+/** A made-up shop with three stocked items: one restocks, one does not, one is no longer in the data. */
+export const SAMPLE_SHOP_PANE: Pane = {
+	kind: 'shops',
+	number: 9301,
+	text: 'Levels: 0 to 0 -- Markup: 150% -- Class: Sample Class',
+	rows: [
+		{ label: 'Test Blade', value: '37 gold, 5 silver', kind: 'shop_line' },
+		{ label: 'Test Helm', value: '12 gold', kind: 'shop_line' },
+		{ label: '9004', value: 'Free', kind: 'shop_line' },
+		{ label: 'Charm', value: 'Retail Value', kind: 'cost' },
+		{ label: 'Shop', value: 'Levels: 0 to 0 -- Markup: 150% -- Class: Sample Class', kind: 'fact' }
+	],
+	references: [
+		{ kind: 'room', text: 'Room: Trial Hall (9/2)', tag: '9/2', cells: [], target: HALL },
+		{ kind: 'monster', text: 'Monster: sample ogre(9202)', tag: '9202', cells: [], target: OGRE }
+	],
+	compare: [],
+	charm: 50,
+	charm_label: 'Retail Value',
+	errors: [],
+	header: { name: 'Example Smithy', number: 9301, badges: [{ id: 'type', label: 'Weapons' }] },
+	sources: [
+		source({ group: 'rooms', label: 'Trial Hall (9/2)', target: HALL }),
+		source({ group: 'monsters', label: 'sample ogre(9202)', target: OGRE })
+	],
+	shop: {
+		type: { code: 1, label: 'Weapons' },
+		min_level: 0,
+		max_level: 0,
+		markup_pct: 150,
+		class: { number: 91, name: 'Sample Class' },
+		charm: 50,
+		charm_label: 'Retail Value',
+		show_sell: false,
+		stock: [
+			{
+				item: { number: 9001, name: 'Test Blade' },
+				max: 5,
+				regen: { minutes: 90, pct: 50, amount: 1 },
+				regen_text: '50% for 1 per 1h30m',
+				copper: 3750,
+				price: '37 gold, 5 silver'
+			},
+			{
+				item: { number: 9003, name: 'Test Helm' },
+				max: 1,
+				regen: null,
+				regen_text: 'no regen',
+				copper: 1200,
+				price: '12 gold'
+			},
+			{ item: { number: 9004, name: '' }, max: 0, regen: null, regen_text: 'no regen', copper: 0, price: 'Free' }
+		],
+		training: []
+	}
+};
+
+const TRAINER_SUMMARY = 'Levels: 2 to 4 -- Markup: 100%';
+
+/** A made-up trainer: a shop of type 8 lists what each level costs instead of stock. */
+export const SAMPLE_TRAINER_PANE: Pane = {
+	kind: 'shops',
+	number: 9302,
+	text: TRAINER_SUMMARY,
+	rows: [
+		{ label: 'Level 2', value: 'Free', kind: 'shop_line' },
+		{ label: 'Level 3', value: '60 Copper', kind: 'shop_line' },
+		{ label: 'Level 4', value: '250 copper (25 Silver)', kind: 'shop_line' },
+		{ label: 'Shop', value: TRAINER_SUMMARY, kind: 'fact' }
+	],
+	references: [],
+	compare: [],
+	charm: 0,
+	charm_label: '',
+	errors: [],
+	header: { name: 'Example Trainer', number: 9302, badges: [{ id: 'type', label: 'Training' }] },
+	sources: [],
+	shop: {
+		type: { code: 8, label: 'Training' },
+		min_level: 2,
+		max_level: 4,
+		markup_pct: 100,
+		class: null,
+		charm: 0,
+		charm_label: '',
+		show_sell: false,
+		stock: [],
+		training: [
+			{ level: 2, copper: 0, price: 'Free' },
+			{ level: 3, copper: 60, price: '60 Copper' },
+			{ level: 4, copper: 250, price: '250 copper (25 Silver)' }
+		]
+	}
+};
+
+/** A made-up class. */
+export const SAMPLE_CLASS_PANE: Pane = {
+	kind: 'classes',
+	number: 91,
+	text: 'Accuracy +5, Dodge +10',
+	rows: [
+		{ label: 'Ability', value: 'Accuracy +5', kind: 'ability' },
+		{ label: 'Ability', value: 'Dodge +10', kind: 'ability' }
+	],
+	references: [],
+	compare: [],
+	errors: [],
+	header: { name: 'Sample Class', number: 91, badges: [] },
+	sources: [],
+	class: {
+		exp_pct: 120,
+		combat: 3,
+		hp_min: 4,
+		hp_max: 8,
+		weapon: { code: 8, label: 'Any Weapon' },
+		armour: { code: 7, label: 'Chainmail' },
+		magery: { code: 1, label: 'Mage' },
+		magery_level: 1,
+		abilities: [
+			{ ability: 22, value: 5, name: 'Accuracy', text: 'Accuracy +5' },
+			{ ability: 34, value: 10, name: 'Dodge', text: 'Dodge +10' }
+		]
+	}
+};
+
+/** A made-up race. */
+export const SAMPLE_RACE_PANE: Pane = {
+	kind: 'races',
+	number: 92,
+	text: 'Perception +10',
+	rows: [{ label: 'Ability', value: 'Perception +10', kind: 'ability' }],
+	references: [],
+	compare: [],
+	errors: [],
+	header: { name: 'Sample Race', number: 92, badges: [] },
+	sources: [],
+	race: {
+		exp_pct: 20,
+		hp_bonus: 1,
+		cp: 100,
+		stats: [
+			{ id: 'str', label: 'Strength', min: 40, max: 100 },
+			{ id: 'int', label: 'Intellect', min: 40, max: 110 },
+			{ id: 'wil', label: 'Willpower', min: 40, max: 100 },
+			{ id: 'agl', label: 'Agility', min: 50, max: 120 },
+			{ id: 'hea', label: 'Health', min: 30, max: 90 },
+			{ id: 'chm', label: 'Charm', min: 40, max: 100 }
+		],
+		abilities: [{ ability: 77, value: 10, name: 'Perception', text: 'Perception +10' }]
 	}
 };

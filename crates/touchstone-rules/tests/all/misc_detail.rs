@@ -652,6 +652,11 @@ fn spell_detail_matches_the_oracle() {
             if loc != want["loc"] {
                 why.push(format!("loc {loc} vs {}", want["loc"]));
             }
+            // a text was only written after the cast was worked out; an error before it, or a
+            // missing spell, leaves none to keep
+            if !got.text.is_empty() && got.text != "spell not found" && got.cast.is_none() {
+                why.push("a text but no cast".to_owned());
+            }
             if !why.is_empty() {
                 bad.push(format!("{id} spell {num}: {}", why.join("; ")));
             }

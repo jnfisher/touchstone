@@ -111,7 +111,7 @@ fn line(env: &AbilityEnv, slot: AbilitySlot, text: String) -> Option<AbilityLine
 
 /// `GetAbilityStats` for a slot whose numbers fit MME's Integers; a slot outside that range is a
 /// run-time error in MME and prints nothing past the name.
-fn stats(env: &AbilityEnv, s: AbilitySlot, percent_column: bool) -> String {
+pub(crate) fn stats(env: &AbilityEnv, s: AbilitySlot, percent_column: bool) -> String {
     match (i16::try_from(s.ability), i16::try_from(s.value)) {
         (Ok(a), Ok(v)) => env.get_ability_stats(a, v, true, percent_column),
         (Ok(a), Err(_)) => get_ability_name(env.profile, a, false),

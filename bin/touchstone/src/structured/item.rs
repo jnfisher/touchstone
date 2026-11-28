@@ -11,7 +11,8 @@ use touchstone_rules::gear::item_is_usable_by_char;
 use touchstone_vb6::{cstr, fix, val};
 
 use super::{
-    AbilityJson, Badge, CodeLabel, HeaderJson, NamedRef, Tone, ability, ability_name, code_label,
+    AbilityJson, Badge, CodeLabel, HeaderJson, NamedRef, Tone, ability, ability_name, class_ref,
+    code_label, race_ref, spell_ref,
 };
 use crate::evaluate::Ctx;
 use crate::panes::CompareJson;
@@ -232,34 +233,6 @@ pub(crate) struct ItemInputs<'a> {
     pub ctx: &'a Ctx<'a>,
     /// `txtCharStats(0).Tag`, the strength the pane's notice compares.
     pub strength_tag: &'a str,
-}
-
-fn class_ref(world: &World, number: i32) -> NamedRef {
-    NamedRef {
-        number,
-        name: world
-            .get_class(number)
-            .map_or_else(String::new, |c| c.name.clone()),
-    }
-}
-
-fn race_ref(world: &World, number: i32) -> NamedRef {
-    NamedRef {
-        number,
-        name: world
-            .get_race(number)
-            .map_or_else(String::new, |r| r.name.clone()),
-    }
-}
-
-fn spell_ref(world: &World, number: i32) -> NamedRef {
-    NamedRef {
-        number,
-        name: world
-            .get_spell(number)
-            .and_then(|s| s.name.clone())
-            .unwrap_or_default(),
-    }
 }
 
 fn names(list: &[NamedRef]) -> String {

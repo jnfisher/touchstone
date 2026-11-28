@@ -4,14 +4,15 @@
 //! The text and rows come from `touchstone_rules::detail`; this module resolves the character and
 //! global filter as `/api/evaluate` does, fills the frmMain controls those procedures read, puts
 //! the reference rows in the order MME's ListView sorts leave them, and shapes the JSON. The typed
-//! fields beside the text (`header`, `sources`, `item`) are built in `crate::structured`.
+//! fields beside the text (`header`, `sources`, the object of each kind, a line's `section` and
+//! `tone`) are built in `crate::structured`.
 
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
-use touchstone_model::{Item, Monster, Shop, Spell, World};
+use touchstone_model::{Class, Item, Monster, Race, Shop, Spell, World};
 use touchstone_rules::Profile;
 use touchstone_rules::ability_text::AbilityEnv;
 use touchstone_rules::detail::class_race::{pull_class_detail, pull_race_detail};
@@ -39,7 +40,12 @@ use crate::evaluate::{
 };
 use crate::monster_damage::{Snapshot, char_defense_description};
 use crate::state::AppState;
-use crate::structured::{self, HeaderJson, SourceJson, item::ItemJson};
+use crate::structured::class_race::{ClassJson, RaceJson};
+use crate::structured::item::ItemJson;
+use crate::structured::monster::MonsterJson;
+use crate::structured::shop::ShopJson;
+use crate::structured::spell::SpellJson;
+use crate::structured::{self, HeaderJson, SourceJson, Tone};
 
 /// The panes this endpoint serves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -162,6 +168,9 @@ pub struct LineCellJson {
     pub color: Option<i32>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub bold: bool,
+    /// What `color` means, for a page that colours from its theme.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) tone: Option<Tone>,
 }
 
 /// A line of the monster pane: MME's `lvMonsterDetail` item with its label, colour, bold flag and cells.
@@ -177,6 +186,12 @@ pub struct LineJson {
     pub cells: Vec<LineCellJson>,
     /// The record the line stands for, so the page can link to it.
     pub target: Option<Target>,
+    /// The part of the pane the line belongs to: `attributes`, `drops`, `attacks`, `damage`,
+    /// `scripting`, `lair`, `reach` or `spawns`.
+    pub section: &'static str,
+    /// What `color` means, for a page that colours from its theme.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) tone: Option<Tone>,
 }
 
 #[derive(Debug, Serialize)]
@@ -202,11 +217,22 @@ struct PaneJson {
     errors: Vec<i32>,
     /// The record's name, number and kind badges.
     header: HeaderJson,
-    /// `references` row by row as typed fields: same length, same order.
+    /// `references` row by row as typed fields: same length, same order. A monster has no
+    /// references: its sources are the lines under "Spawns via ...".
     sources: Vec<SourceJson>,
-    /// Items: the record's stats and what the text says, as values.
+    /// The record's stats and what the text says, as values: one object, by the pane's kind.
     #[serde(skip_serializing_if = "Option::is_none")]
     item: Option<ItemJson>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    monster: Option<MonsterJson>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    spell: Option<SpellJson>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shop: Option<ShopJson>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    class: Option<ClassJson>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    race: Option<RaceJson>,
 }
 
 fn kind_name(k: DetailKind) -> &'static str {
@@ -449,6 +475,11 @@ fn empty(kind: &'static str, number: i32, header: HeaderJson) -> PaneJson {
         header,
         sources: Vec::new(),
         item: None,
+        monster: None,
+        spell: None,
+        shop: None,
+        class: None,
+        race: None,
     }
 }
 
@@ -562,13 +593,23 @@ fn spell_pane(
         locations: sh.location_options(&sh.charm_tag),
     };
     let d = pull_spell_detail(profile, world, lairs, ctx.state.as_ref(), number, &opts);
-    let name = spell.name.clone().unwrap_or_default();
-    let mut out = empty("spells", number, HeaderJson::plain(name, number));
+    let mut out = empty("spells", number, structured::spell::header(spell));
     out.text = d.text;
     out.rows = d.rows.iter().map(row_json).collect();
     let (refs, errors) = references(d.locations, None);
     out.references = refs;
     out.errors = errors;
+    out.spell = Some(structured::spell::spell(&structured::spell::SpellInputs {
+        profile,
+        world,
+        spell,
+        cast: d.cast.as_ref(),
+        used_character: d.used_character,
+        usable: d.usable,
+        rows: &out.rows,
+        hide_record_numbers: sh.hide,
+        avg_level_max_all_stats: ctx.avg,
+    }));
     out
 }
 
@@ -597,8 +638,16 @@ fn shop_pane(
         locations: sh.location_options(&sh.charm_tag),
     };
     let d = pull_shop_detail(profile, world, lairs, number, &opts);
-    let mut out = empty("shops", number, HeaderJson::plain(&shop.name, number));
+    let mut out = empty("shops", number, structured::shop::header(shop));
     out.rows = d.detail_rows().iter().map(row_json).collect();
+    out.shop = Some(structured::shop::shop(
+        world,
+        shop,
+        &d.lines,
+        i32::from(charm16),
+        &d.charm_label,
+        body.show_sell,
+    ));
     out.text = d.text;
     out.charm = Some(i32::from(charm16));
     out.charm_label = Some(d.charm_label);
@@ -608,14 +657,14 @@ fn shop_pane(
     out
 }
 
-fn class_race_pane(
-    profile: Profile,
-    world: &World,
-    ctx: &Ctx,
-    pane: Pane,
-    number: i32,
-    name: &str,
-) -> PaneJson {
+/// The record of the class or race pane.
+#[derive(Clone, Copy)]
+enum ClassOrRace<'a> {
+    Class(&'a Class),
+    Race(&'a Race),
+}
+
+fn class_race_pane(profile: Profile, world: &World, ctx: &Ctx, record: ClassOrRace) -> PaneJson {
     let names = WorldNames(world);
     let env = AbilityEnv {
         profile,
@@ -628,12 +677,22 @@ fn class_race_pane(
         avg_level_max_all_stats: ctx.avg,
         nest: std::cell::Cell::new(0),
     };
-    let (kind, d) = if pane == Pane::Classes {
-        ("classes", pull_class_detail(&env, world, number, false))
-    } else {
-        ("races", pull_race_detail(&env, world, number, false))
+    let (mut out, d) = match record {
+        ClassOrRace::Class(c) => (
+            empty("classes", c.number, HeaderJson::plain(&c.name, c.number)),
+            pull_class_detail(&env, world, c.number, false),
+        ),
+        ClassOrRace::Race(r) => (
+            empty("races", r.number, HeaderJson::plain(&r.name, r.number)),
+            pull_race_detail(&env, world, r.number, false),
+        ),
     };
-    let mut out = empty(kind, number, HeaderJson::plain(name, number));
+    // an Integer conversion error ends MME's procedure with the box empty: no abilities to list
+    let listed = !d.text.is_empty();
+    match record {
+        ClassOrRace::Class(c) => out.class = Some(structured::class_race::class(&env, c, listed)),
+        ClassOrRace::Race(r) => out.race = Some(structured::class_race::race(&env, r, listed)),
+    }
     out.text = d.text;
     out.rows = d.rows.iter().map(row_json).collect();
     out
@@ -685,7 +744,7 @@ fn line_target(world: &World, row: &MonsterRow) -> Option<Target> {
     }
 }
 
-fn line_json(world: &World, r: &MonsterRow) -> LineJson {
+fn line_json(world: &World, r: &MonsterRow, section: &'static str) -> LineJson {
     LineJson {
         label: r.label.clone(),
         kind: r
@@ -702,9 +761,12 @@ fn line_json(world: &World, r: &MonsterRow) -> LineJson {
                 tag: c.tag.clone(),
                 color: c.fore_color,
                 bold: c.bold,
+                tone: c.fore_color.and_then(structured::tone_of),
             })
             .collect(),
         target: line_target(world, r),
+        section,
+        tone: r.fore_color.and_then(structured::tone_of),
     }
 }
 
@@ -783,9 +845,23 @@ fn monster_pane(
         *sh.written.borrow_mut() = Some(caches);
         rows
     })?;
-    let name = monster.name.clone().unwrap_or_default();
-    let mut out = empty("monsters", number, HeaderJson::plain(name, number));
-    out.lines = rows.iter().map(|r| line_json(world, r)).collect();
+    let sections = structured::monster::sections(&rows);
+    let mut out = empty("monsters", number, structured::monster::header(monster));
+    out.lines = rows
+        .iter()
+        .zip(&sections)
+        .map(|(r, section)| line_json(world, r, section))
+        .collect();
+    out.monster = Some(structured::monster::monster(
+        &structured::monster::MonsterInputs {
+            world,
+            monster,
+            env: &ab,
+            nmr: ctx.nmr,
+            rows: &rows,
+            sections: &sections,
+        },
+    ));
     Ok(out)
 }
 
@@ -847,11 +923,11 @@ fn build(
         }
         Pane::Classes => {
             let class = world.get_class(number).ok_or_else(|| missing("class"))?;
-            class_race_pane(profile, world, &ctx, pane, number, &class.name)
+            class_race_pane(profile, world, &ctx, ClassOrRace::Class(class))
         }
         Pane::Races => {
             let race = world.get_race(number).ok_or_else(|| missing("race"))?;
-            class_race_pane(profile, world, &ctx, pane, number, &race.name)
+            class_race_pane(profile, world, &ctx, ClassOrRace::Race(race))
         }
         Pane::Monsters => {
             let monster = world
@@ -877,7 +953,11 @@ fn build(
         with_section(world, t);
     }
     // after the sections: a source carries its row's target
-    out.sources = structured::sources(&out.references);
+    out.sources = if pane == Pane::Monsters {
+        structured::monster::sources(&out.lines)
+    } else {
+        structured::sources(&out.references)
+    };
     Ok((out, sh.written.take()))
 }
 
