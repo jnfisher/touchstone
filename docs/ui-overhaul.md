@@ -118,6 +118,16 @@ F-key bindings; the keyboard shortcuts are Ctrl K (search), `/` (focus the list 
 - **Usable by** replaces the global filter bar: a pill on each item and spell list, defaulting to
   the active character, with the old class, race, level, alignment and minimum item level inside
   its popover.
+- **Levels ahead** (John, 2026-11-28): inside the Usable by popover, a number X (0 by default,
+  quick picks +5 and +10, any value typed) widens the list to what the character can use at its
+  level plus X. The pill then reads "Usable by Tester +5 levels" and X is in the query string
+  (`ahead=5`). Only the level test moves: class, race, alignment and every other restriction stay
+  the character's, and every calculated cell is still worked out for the character as it is now.
+  A row that is only there because of X shows the level it unlocks at ("at 35") in a muted badge,
+  and that level is sortable, so "what do I get in the next five levels" is one click. On the
+  server this is one additive field, `level_ahead`, on the evaluate request's global filter
+  (which is `deny_unknown_fields` today), used only when `use_character` is on; the level tested
+  is the character's level plus `level_ahead`, capped at the maximum level. U-020 owns it.
 - **Slot chips** on Armour (All, Head, Ears, Neck, Back, Torso, Arms, Wrist, Hands, Finger, Waist,
   Legs, Feet, Off-hand, Worn, Eyes, Face) with counts; **type chips** on Weapons (1H blunt, 2H
   blunt, 1H sharp, 2H sharp, staff where the data has it). They drive the ported filters (F3).
@@ -220,7 +230,7 @@ Cards in a wave can run in parallel; a card starts when the cards it depends on 
 | 2 | U-011 | Record URLs and query-string state | U-010 |
 | 2 | U-012 | Grid restyle | U-001 |
 | 2 | U-013 | Filter bar component | U-001 |
-| 3 | U-020 | Slot and type filters, Usable by, vs worn | U-011, U-012, U-013 |
+| 3 | U-020 | Slot and type filters, Usable by with levels ahead, vs worn | U-011, U-012, U-013 |
 | 3 | U-021 | Monster and spell filters | U-011, U-013 |
 | 3 | U-022 | Search everything | U-011 |
 | 4 | U-030 | Detail framework | U-004, U-011 |
