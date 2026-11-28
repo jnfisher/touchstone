@@ -157,6 +157,11 @@ describe('theme tokens', () => {
 		}
 		// A colour defined for one theme only would fall through to the other theme's value.
 		expect(colourTokens('dark').sort()).toEqual(colourTokens('light').sort());
+		// colourTokens() sees only oklch(): a token written as rgb(), hsl() or a name would skip every case here.
+		const others = (theme: ThemeName) =>
+			[...themes[theme].keys()].filter((n) => !colourTokens(theme).includes(n));
+		expect(others('light')).toEqual(['--radius']);
+		expect(others('dark')).toEqual([]);
 	});
 
 	it('matches the reference palette', () => {
@@ -223,6 +228,8 @@ describe('theme tokens', () => {
 		// Nothing outside the two theme blocks defines a colour of its own.
 		const total = themeNames.reduce((n, theme) => n + colourTokens(theme).length, 0);
 		expect(plain.match(/oklch\(/g)).toHaveLength(total);
+		// A grey written as hex or rgb() is zero chroma too, and the count above would not see it.
+		expect(plain).not.toMatch(/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|color)\(/i);
 	});
 
 	it('every colour token has a Tailwind colour', () => {
