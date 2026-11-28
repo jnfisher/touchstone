@@ -128,6 +128,7 @@ F-key bindings; the keyboard shortcuts are Ctrl K (search), `/` (focus the list 
   server this is one additive field, `level_ahead`, on the evaluate request's global filter
   (which is `deny_unknown_fields` today), used only when `use_character` is on; the level tested
   is the character's level plus `level_ahead`, capped at the maximum level. U-020 owns it.
+  The Gear Planner gets the same option in place of its "Ignore level" tick (U-044).
 - **Slot chips** on Armour (All, Head, Ears, Neck, Back, Torso, Arms, Wrist, Hands, Finger, Waist,
   Legs, Feet, Off-hand, Worn, Eyes, Face) with counts; **type chips** on Weapons (1H blunt, 2H
   blunt, 1H sharp, 2H sharp, staff where the data has it). They drive the ported filters (F3).
@@ -242,6 +243,7 @@ Cards in a wave can run in parallel; a card starts when the cards it depends on 
 | 5 | U-041 | Tools hub and one calculator layout | U-010 |
 | 5 | U-042 | Rooms and map | U-011 |
 | 5 | U-043 | Settings | U-010, U-012 |
+| 5 | U-044 | Gear Planner: levels ahead | U-020, U-040, U-041 |
 | 6 | U-050 | Empty, loading and error states | U-002, U-030 |
 | 6 | U-051 | Phone pass | U-040, U-041, U-042 |
 | 6 | U-052 | Wording and accessibility | U-033, U-040, U-041, U-042, U-043 |
