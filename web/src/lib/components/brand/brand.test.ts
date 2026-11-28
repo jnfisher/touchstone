@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { render } from 'svelte/server';
 import { BRAND, BRAND_HEX, FEET, POSES, POSE_PARTS, STONE_PATH, STREAK_PATH } from './basil';
-// Vitest runs in Node with no DOM, so the components and the standalone files are checked as text.
+import { Basil, Mark, Wordmark } from './index';
+// Vitest runs in Node with no DOM: the standalone files and the "no literal colour" rule are checked as
+// text, and what the props do is checked on the server-rendered markup.
 import markSource from './Mark.svelte?raw';
 import basilSource from './Basil.svelte?raw';
 import wordmarkSource from './Wordmark.svelte?raw';
@@ -87,5 +90,61 @@ describe('brand', () => {
 		// The app's first paint and the installed app's splash use the dark page colour.
 		expect(appHtml).toContain(`content="${BRAND_HEX.ground}"`);
 		expect(manifest.theme_color).toBe(BRAND_HEX.ground);
+	});
+
+	it('components render the drawing', () => {
+		const mark = render(Mark, { props: {} }).body;
+		expect(mark).toContain('data-slot="mark"');
+		expect(mark).toContain('width="24" height="24"');
+		// Decorative unless it is given a name.
+		expect(mark).toContain('aria-hidden="true"');
+		expect(mark).not.toContain('role=');
+		expect(mark).not.toContain('<title>');
+		const named = render(Mark, { props: { title: 'touchstone', size: '2rem' } }).body;
+		expect(named).toContain('role="img"');
+		expect(named).toContain('<title>touchstone</title>');
+		expect(named).toContain('width="2rem" height="2rem"');
+		expect(named).not.toContain('aria-hidden');
+
+		expect(render(Basil, { props: {} }).body).toContain('data-pose="assaying"');
+		expect(render(Basil, { props: {} }).body).toContain('width="96" height="96"');
+		expect(render(Basil, { props: { title: 'Basil' } }).body).toContain('<title>Basil</title>');
+		for (const pose of POSES) {
+			const out = render(Basil, { props: { pose } }).body;
+			expect(out, pose).toContain(`data-pose="${pose}"`);
+			// Later shapes paint over earlier ones: feet under the stone, the face and the loupe on top.
+			const order = [
+				...FEET.map(([cx, cy, rx, ry]) => `cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"`),
+				`d="${STONE_PATH}"`,
+				`d="${STREAK_PATH}"`,
+				...POSE_PARTS[pose].map((part) =>
+					part.tag === 'circle' ? `cx="${part.cx}" cy="${part.cy}" r="${part.r}"` : `d="${part.d}"`
+				)
+			];
+			let at = 0;
+			for (const shape of order) {
+				at = out.indexOf(shape, at);
+				expect(at, `${pose}: ${shape}`).toBeGreaterThan(-1);
+				at += shape.length;
+			}
+			expect(out.match(/<(ellipse|path|circle)\b/g), pose).toHaveLength(order.length);
+			const paints = [...out.matchAll(/\b(?:fill|stroke)="([^"]*)"/g)].map((m) => m[1]);
+			expect(paints.length, pose).toBeGreaterThan(0);
+			for (const paint of paints) expect(['none', ...Object.values(BRAND)], pose).toContain(paint);
+			// Only the working pose moves.
+			expect(out.includes('basil-streak'), pose).toBe(pose === 'working');
+		}
+
+		const md = render(Wordmark, { props: {} }).body;
+		expect(md).toContain('data-slot="wordmark"');
+		expect(md).toContain('touchstone');
+		expect(md).toContain('width="22" height="22"');
+		expect(md).toContain('text-lg');
+		// The mark beside the word is decorative; the word is the name.
+		expect(md).toContain('aria-hidden="true"');
+		const sm = render(Wordmark, { props: { size: 'sm' } }).body;
+		expect(sm).toContain('width="18" height="18"');
+		expect(sm).toContain('text-base');
+		expect(sm).not.toContain('text-lg');
 	});
 });
