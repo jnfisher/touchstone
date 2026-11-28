@@ -190,10 +190,15 @@ rules modules stay.
   `items.desc0..desc5` (and monsters in `monsters.desc0..desc3`). MME's `.mdb` has none, and
   touchstone's `Item` does not carry it today. A-001 adds it for live sources.
 - **Generation** happens off the server, on a machine with a GPU, by `tools/item-art/`: a
-  stdlib Python script that reads items from a touchstone server's API, builds one prompt per item
-  from its name, description, type and slot, queues it on ComfyUI's HTTP API, and collects small
-  WebP files. It is resumable and deterministic (the seed is the item number), and by default
-  covers only items that have a description. Nothing leaves the LAN.
+  stdlib Python script that reads items either from a touchstone server's API
+  (`--touchstone <url>`, needs A-001 deployed there) or straight from a live database file or a
+  copy of one (`--db <path>`, opened read-only, works before A-001 is released), builds one prompt
+  per item from its name, description, type and slot, queues it on ComfyUI's HTTP API, and
+  collects small WebP files. It is resumable and deterministic (the seed is the item number), and
+  by default covers only items that have a description. Nothing leaves the LAN.
+- **Where it runs.** On magi, John's Linux machine (ComfyUI, Radeon RX 6800), by a Claude Code
+  session there. `docs/item-art-handoff.md` is that session's run book; the A-002 card and the
+  run book must agree.
 - **One house style**, so 2,000 images look like one set: a single object, centred, on dark slate,
   painterly, no text, no hands, no figures.
 - **Storage.** Images are never committed. They live in the server's `art_dir` (default
@@ -232,5 +237,5 @@ Cards in a wave can run in parallel; a card starts when the cards it depends on 
 | 6 | U-052 | Wording and accessibility | U-033, U-040, U-041, U-042, U-043 |
 | 6 | U-053 | Screenshot check | U-051 |
 | art | A-001 | Item descriptions from live sources | — |
-| art | A-002 | Item art generator (ComfyUI) | A-001 |
+| art | A-002 | Item art generator (ComfyUI) | — |
 | art | A-003 | Serve and show item art | A-001, U-031 |
