@@ -8,10 +8,10 @@
 		type ColGroupDef,
 		type GridApi
 	} from 'ag-grid-community';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { filterReset } from '$lib/explorer-state.svelte';
 	import { getViewStore } from '$lib/view.svelte';
-	import { MIN_WIDTH, findNext, fitWidth, loadWidths, saveWidths, toTsv, type Measure, type Widths } from './helpers';
+	import { findNext, fitWidth, isRightAligned, loadWidths, saveWidths, toTsv, type Measure, type Widths } from './helpers';
 	import { PADS, gridThemeParams } from './theme';
 
 	ModuleRegistry.registerModules([AllCommunityModule]);
@@ -74,6 +74,11 @@
 
 	let host: HTMLDivElement;
 	let api: GridApi<T> | undefined;
+	// The columns the last sizing covered (ids joined with `|`); unset until the first sizing.
+	let sizedIds: string | undefined;
+
+	const displayedIds = () =>
+		(api?.getAllDisplayedColumns() ?? []).map((c) => c.getColId()).join('|');
 
 	const stored = () => (typeof localStorage === 'undefined' ? undefined : localStorage);
 
@@ -86,8 +91,7 @@
 		if (!api) return;
 		const ctx = document.createElement('canvas').getContext('2d');
 		const fonts: string[] = [];
-		const measureAs = (el: Element | null): Measure => {
-			const font = getComputedStyle(el ?? host).font || '13px sans-serif';
+		const measureIn = (font: string): Measure => {
 			fonts.push(font);
 			if (!ctx) return (t) => t.length * 8;
 			return (t) => {
@@ -95,9 +99,19 @@
 				return ctx.measureText(t).width;
 			};
 		};
-		const text = measureAs(host.querySelector('.ag-cell:not(.ag-right-aligned-cell)'));
-		const numeric = measureAs(host.querySelector('.ag-cell.ag-right-aligned-cell'));
-		const head = measureAs(host.querySelector('.ag-header-cell-text'));
+		// A face is put together from its parts: the computed `font` shorthand is empty on an element
+		// with `font-variant-numeric` set, which every number cell has. With no row on screen the
+		// grid's own element still carries the theme's size, which the host does not.
+		const face = (cs: CSSStyleDeclaration, family = cs.fontFamily) =>
+			`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${family}`;
+		const root = host.querySelector('.ag-root-wrapper') ?? host;
+		const cs = getComputedStyle(host.querySelector('.ag-cell:not(.ag-right-aligned-cell)') ?? root);
+		const text = measureIn(face(cs));
+		// Number cells differ from text cells in the family alone. It is read from the token and not
+		// from a cell, because the first number column may be scrolled out of view and not drawn.
+		const family = getComputedStyle(host).getPropertyValue('--font-mono').trim();
+		const mono = family ? measureIn(face(cs, family)) : text;
+		const head = measureIn(face(getComputedStyle(host.querySelector('.ag-header-cell-text') ?? root)));
 		const saved = loadWidths(stored(), storageKey);
 		const nodes: NonNullable<ReturnType<GridApi<T>['getRowNode']>>[] = [];
 		api.forEachNode((n) => nodes.push(n));
@@ -107,13 +121,22 @@
 			const def = col.getColDef();
 			const header = def.headerName ?? key;
 			const values = nodes.map((n) => String(api!.getCellValue({ rowNode: n, colKey: key, useFormatter: true }) ?? ''));
-			const measure = [def.type].flat().includes('rightAligned') ? numeric : text;
+			const measure = isRightAligned(def.type) ? mono : text;
 			return { key, newWidth: fitWidth(header, values, measure, PADS[density], head) };
 		});
 		api.setColumnWidths(widths, true, 'api');
+		sizedIds = widths.map((w) => w.key).join('|');
 		onWidth?.(widths.reduce((a, w) => a + w.newWidth, 0) + 20);
 		// A face that has not loaded yet was measured as its fallback; fit once more when it is in.
-		const late = refit && document.fonts ? fonts.filter((f) => !document.fonts.check(f)) : [];
+		// `check` throws on a font it cannot parse; such a face counts as loaded, the widths above stand.
+		const pending = (f: string) => {
+			try {
+				return !document.fonts.check(f);
+			} catch {
+				return false;
+			}
+		};
+		const late = refit && document.fonts ? fonts.filter(pending) : [];
 		if (late.length) {
 			void Promise.all(late.map((f) => document.fonts.load(f)))
 				.then(() => {
@@ -214,7 +237,8 @@
 			columnDefs,
 			rowData: rows,
 			getRowId: getRowId ? (p) => getRowId(p.data) : undefined,
-			defaultColDef: { sortable: true, filter: true, resizable: true, minWidth: MIN_WIDTH },
+			// the floor of fitWidth (MIN_WIDTH in helpers.ts); a higher one here would widen a fitted column
+			defaultColDef: { sortable: true, filter: true, resizable: true, minWidth: 40 },
 			tooltipShowDelay: 400,
 			getRowClass: (p) => {
 				const st = p.data && rowState?.(p.data);
@@ -278,7 +302,8 @@
 		if (!api || next === applied) return;
 		applied = next;
 		api.setGridOption('theme', themeQuartz.withParams(gridThemeParams(next)));
-		sizeColumns();
+		// Before the first sizing there is nothing to fit again; the data's arrival does it.
+		if (sizedIds !== undefined) untrack(() => sizeColumns());
 	});
 	$effect(() => {
 		void filterReset.epoch;
@@ -301,6 +326,9 @@
 	});
 	$effect(() => {
 		api?.setGridOption('columnDefs', columnDefs);
+		// Columns that arrive after the first sizing would keep AG Grid's default width. Untracked,
+		// so what sizing reads (the density, the props) does not make this effect set the columns again.
+		if (sizedIds !== undefined && sizedIds !== displayedIds()) untrack(() => sizeColumns());
 	});
 </script>
 

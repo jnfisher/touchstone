@@ -29,6 +29,15 @@ export function fitWidth(
   return Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.ceil(w)));
 }
 
+/** Whether a column's `type` (one name or a list of them) makes it right-aligned. */
+export function isRightAligned(
+  type: string | readonly string[] | undefined,
+): boolean {
+  return typeof type === "string"
+    ? type === "rightAligned"
+    : (type?.includes("rightAligned") ?? false);
+}
+
 export type Widths = Record<string, number>;
 
 export function widthsKey(section: string): string {

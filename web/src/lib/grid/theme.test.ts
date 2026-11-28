@@ -6,6 +6,7 @@ import {
   gridThemeParams,
 } from "./theme";
 import type { Density } from "../view";
+import { MIN_WIDTH } from "./helpers";
 // Source text, not the compiled module: vite-plugin-svelte leaves `?raw` requests to Vite.
 import wrapper from "./DataGrid.svelte?raw";
 
@@ -73,9 +74,17 @@ describe("grid theme", () => {
       "ag-header-cell-filtered",
       "getViewStore",
       "tooltipShowDelay",
+      "isRightAligned",
+      "--font-mono",
     ])
       expect(wrapper).toContain(needle);
     for (const re of literalColours) expect(wrapper).not.toMatch(re);
+  });
+
+  it("the grid's narrowest column is the narrowest fitted one", () => {
+    // A higher floor in the grid would widen a column fitWidth made narrower, and the width the
+    // wrapper reports for the pane would come out short.
+    expect(wrapper).toContain(`minWidth: ${MIN_WIDTH}`);
   });
 
   it("the wrapper fetches the view store outside its derived", () => {

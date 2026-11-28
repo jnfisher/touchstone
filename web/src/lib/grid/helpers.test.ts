@@ -3,6 +3,7 @@ import {
   MIN_WIDTH,
   findNext,
   fitWidth,
+  isRightAligned,
   loadWidths,
   saveWidths,
   toTsv,
@@ -32,6 +33,13 @@ describe("fitWidth", () => {
       i === 0 ? "123456789" : "1",
     );
     expect(fitWidth("a", vals, measure)).toBe(63 + 20);
+  });
+  it("knows a right-aligned column by its type", () => {
+    expect(isRightAligned("rightAligned")).toBe(true);
+    expect(isRightAligned(["x", "rightAligned"])).toBe(true);
+    expect(isRightAligned(undefined)).toBe(false);
+    expect(isRightAligned("x")).toBe(false);
+    expect(isRightAligned([])).toBe(false);
   });
   it("measures the header in its own face when given one", () => {
     const narrow = (s: string) => s.length * 5;
