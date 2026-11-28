@@ -63,6 +63,11 @@ runes, TypeScript strict. Every colour from a theme token (`bg-muted`, `text-mut
 `border`); no hex, no `rgb(`, no palette classes. No raw `<button>`, `<input>`, `<select>` and no
 `border-input`. An image is decoration beside a name that is already text: it has `alt=""`. No
 image is requested unless the index lists it. No image file is added to the repository.
+This card may merge before or after the sweeps of phase 7 (U-050, U-051, U-052a, U-052b). If
+their lints are there (`components/state/sweep.test.ts`, `phone.test.ts`, `wording.test.ts`,
+`a11y.test.ts`), the markup written here must pass them as it stands: no `title=` attribute, no
+`role="alert"`, no hand-written "Loading" text, no fixed width above the phone's, and `npm run
+check` without warnings.
 
 1. **`web/src/lib/api.ts`.** `export interface ArtIndexJson { items: [number, number][] }` (item
    number, version) and, in `createApi`, `async artIndex(): Promise<ArtIndexJson> { return

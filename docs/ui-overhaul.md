@@ -235,35 +235,151 @@ rules modules stay.
 
 ## Cards and waves
 
-Cards in a wave can run in parallel; a card starts when the cards it depends on are merged.
+A card starts when the cards it depends on are merged; the Depends column is what orders the
+work. The wave is only the brief's grouping of the work. Cards with no path between them in the
+Depends column may run in parallel; the files such cards share are listed under "Shared files"
+below. Several cards of the first plan were split when they were written; a part keeps its
+parent's number and slug (`tasks/U-001a-theme-tokens.md`), and "U-020" in running text means all
+of its parts.
 
-| Wave | Card | Title | Depends |
-|---|---|---|---|
-| 1 | U-001 | Theme tokens, type and shared controls | — |
-| 1 | U-002 | Mascot and brand assets | — |
-| 1 | U-003 | Remove legacy tools | — |
-| 1 | U-004 | Structured detail API | — |
-| 2 | U-010 | App shell: rail, top bar, status control | U-001, U-002, U-003 |
-| 2 | U-011 | Record URLs and query-string state | U-010 |
-| 2 | U-012 | Grid restyle | U-001 |
-| 2 | U-013 | Filter bar component | U-001 |
-| 3 | U-020 | Slot and type filters, Usable by with levels ahead, vs worn | U-011, U-012, U-013 |
-| 3 | U-021 | Monster and spell filters | U-011, U-013 |
-| 3 | U-022 | Search everything | U-011 |
-| 4 | U-030 | Detail framework | U-004, U-011 |
-| 4 | U-031 | Item detail | U-030 |
-| 4 | U-032 | Monster detail | U-030 |
-| 4 | U-033 | Spell, shop, class and race detail | U-030 |
-| 4 | U-034 | Compare: pins and side-by-side | U-031 |
-| 5 | U-040 | Character sheet | U-020, U-031 |
-| 5 | U-041 | Tools hub and one calculator layout | U-010 |
-| 5 | U-042 | Rooms and map | U-011 |
-| 5 | U-043 | Settings | U-010, U-012 |
-| 5 | U-044 | Gear Planner: levels ahead | U-020, U-040, U-041 |
-| 6 | U-050 | Empty, loading and error states | U-002, U-030 |
-| 6 | U-051 | Phone pass | U-040, U-041, U-042 |
-| 6 | U-052 | Wording and accessibility | U-033, U-040, U-041, U-042, U-043 |
-| 6 | U-053 | Screenshot check | U-051 |
-| art | A-001 | Item descriptions from live sources | — |
-| art | A-002 | Item art generator (ComfyUI) | — |
-| art | A-003 | Serve and show item art | A-001, U-031 |
+| Wave | Card | Title | Model | Depends |
+|---|---|---|---|---|
+| 1 | U-001a | Theme tokens and type | sonnet | — |
+| 1 | U-001b | Shared form controls and the control lint | sonnet | U-001a |
+| 1 | U-001c | Shared overlay controls (popover, sheet, toasts, command) | sonnet | U-001a |
+| 1 | U-002 | Mascot and brand assets | sonnet | — |
+| 1 | U-003a | Remove the Coin, Swing and Backstab calculators | sonnet | — |
+| 1 | U-003b | Remove the route waypoint interval setting | sonnet | — |
+| 1 | U-003c | Remove .mmec import and export | sonnet | — |
+| 1 | U-003d | Remove the Item Manager | sonnet | U-003a, U-003c |
+| 1 | U-003e | Remove Paste Party; the paste dialog becomes Import from game text | sonnet | U-003d |
+| 1 | U-004a | Structured detail API (envelope, sources, items) | opus | — |
+| 1 | U-004b | Structured detail API (monsters, spells, shops, classes, races) | sonnet | U-004a |
+| 2 | U-010a | Retire the Options and Tools menus | sonnet | U-003b, U-003d, U-003e |
+| 2 | U-010b | App shell: rail, top bar, status control | opus | U-001b, U-001c, U-002, U-010a |
+| 2 | U-011a | Record URLs | opus | U-010b |
+| 2 | U-012 | Grid restyle | sonnet | U-001a |
+| 2 | U-011b | Query-string state; browser history replaces Back and Forward | opus | U-011a, U-012 |
+| 2 | U-013 | Filter bar component | sonnet | U-001b, U-001c |
+| 3 | U-020a | List filter inputs, facet counts, levels ahead and vs worn on the evaluate API | opus | — |
+| 3 | U-020b | Filter bar on the lists, slot and type chips, Usable by with levels ahead | opus | U-011b, U-012, U-013, U-020a |
+| 3 | U-020c | vs worn columns and Upgrades only | sonnet | U-020b |
+| 3 | U-021 | Monster and spell filters | opus | U-011b, U-013, U-020b, U-020c |
+| 3 | U-022 | Search everything | sonnet | U-011b |
+| 3 | U-043 | Settings page | sonnet | U-010b, U-012 |
+| 4 | U-030a | Detail framework (the view and its parts) | opus | U-004a, U-004b, U-001b, U-011a |
+| 4 | U-030b | Detail framework (mount it, retire the old pane) | sonnet | U-030a, U-011b, U-021 |
+| 4 | U-031 | Item detail | sonnet | U-030b |
+| 4 | U-032 | Monster detail | sonnet | U-030b |
+| 4 | U-033a | Spell and shop detail | sonnet | U-030b |
+| 4 | U-033b | Class and race detail | sonnet | U-030b, U-033a |
+| 4 | U-034a | Compare: pins replace the saved lists | sonnet | U-031, U-032, U-043 |
+| 4 | U-034b | Compare: the side-by-side table | sonnet | U-034a, U-033b |
+| 5 | U-041a | Tools hub, /tools routes and one tool frame | sonnet | U-010b, U-011a |
+| 5 | U-041b | Shared controls in the tools | sonnet | U-041a |
+| 5 | U-042 | Rooms and map | sonnet | U-011b, U-030a, U-041a |
+| 5 | U-040a | Character sheet layout, slot grid and slot candidates | opus | U-020c, U-031, U-034a |
+| 5 | U-040b | Characters list and an address for each sheet | sonnet | U-040a |
+| 5 | U-040c | Gear Planner on the character sheet in place of Find Best | sonnet | U-040b, U-041a, U-041b |
+| 5 | U-040d | Spells section on the character sheet in place of the Spell Book | sonnet | U-040c, U-021, U-033b |
+| 5 | U-044 | Gear Planner: levels ahead | sonnet | U-020b, U-040c, U-041b |
+| 6 | U-050 | Empty, loading and error states | sonnet | U-001b, U-001c, U-002, U-021, U-022, U-030b, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044 |
+| 6 | U-051 | Phone pass | sonnet | U-050, U-021, U-022, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044 |
+| 6 | U-052a | Words for columns and labels | sonnet | U-051, U-021, U-022, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044 |
+| 6 | U-052b | Accessibility pass and the last hand-written controls | sonnet | U-052a, U-021, U-022, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044 |
+| 6 | U-053 | Screenshot check | sonnet | U-051, U-052b |
+| art | A-001a | Item description field (model field, None everywhere) | haiku | — |
+| art | A-001b | Item descriptions from live sources | sonnet | A-001a |
+| art | A-002 | Item art generator (ComfyUI) | sonnet | — |
+| art | A-003a | Serve item art (art_dir, image and index endpoints) | sonnet | — |
+| art | A-003b | Show item art (ItemArt, detail header, item popover) | sonnet | A-001b, A-003a, U-031 |
+| art | A-003c | Item art in the character's slot grid | sonnet | A-003b, U-040a |
+
+**Splits.** Where an older text says "depends on U-0NN", read the last part or parts: U-001 is
+U-001b and U-001c; U-003 is U-003e and U-003b; U-004 is U-004b; U-010 is U-010b; U-011 is
+U-011b; U-020 is U-020c (U-020b where only the filter bar is meant); U-030 is U-030b; U-033 is
+U-033b; U-034 is U-034b; U-040 is U-040d and U-040b; U-041 is U-041b; U-052 is U-052b; A-001 is
+A-001b; A-003 is A-003c.
+
+**Edges the first plan did not have**, each because two cards edit the same file or one reads
+what the other writes:
+
+- U-011b after U-012 (`grid/DataGrid.svelte`, `evaluate.ts`).
+- U-021 after U-020c (`listfilters.ts`).
+- U-030a after U-011a (`links.ts` uses `recordPath`), and U-030b after U-021
+  (`ExplorerView.svelte`: the toolbar and the monster and spell blocks are settled before the
+  pane is swapped).
+- U-034a after U-043 (the settings files) and U-032 (`RecordView.svelte`); U-034b after U-033b
+  (`ExplorerView.svelte`). U-043 sits in wave 3 for that reason.
+- U-040a after U-034a (the "Pin what is worn" button); U-040c after U-041a and U-041b
+  (`GearPlanCalc.svelte`); U-040d after U-021 and U-033b; U-044 after U-040c and U-041b.
+- U-041a after U-011a (`GearPlanCalc.svelte`, `WeaponSimCalc.svelte`,
+  `menuactions.svelte.ts`); U-042 after U-041a (`nav.ts`) and U-030a (its parts, and
+  `Target.section` from U-004a).
+- Wave 6 is one chain, U-050, U-051, U-052a, U-052b, U-053: the four sweeps edit the same
+  components, and their lints are absolute, so each waits for every card that writes UI.
+
+**The cut list after the splits.** The card that carries out each row:
+
+| Cut-list row | Card |
+|---|---|
+| F1 to F11 section keys and the MME key table | U-010b |
+| In-app Back and Forward, the nav history store | U-011b |
+| Tools menu, Options menu | U-010a (U-010b then replaces the tab strip and the Calculators dropdown) |
+| "Calculate monster damage first?" question | U-021 |
+| Pop-out External Map button; Redraw, Show Blocks, Allow Dupes, Allow Overwrite | U-042 |
+| Paste Party | U-003e |
+| `.mmec` import and export | U-003c |
+| Item Manager | U-003d (what a character carries is listed, with a Clear, on the Sandbox sheet: U-040a) |
+| MegaMUD route export and the waypoint interval setting | U-003b |
+| Coin Converter, Swing Calculator, Backstab Calculator | U-003a; the converted price inline is U-033a's shop view |
+| Find Best, Next Best, Hold, Exclude | U-040c (U-040a takes the old equipment panel away) |
+| Global filter bar | U-020b |
+| Compare tab's saved lists | U-034a (pins), U-034b (side-by-side table) |
+| Spell Book dialog | U-040d |
+| Exp/hr models A to D and the knobs | U-043 |
+| Paste Character | U-003d and U-003e (the button and the dialog); U-040a keeps the button on the sheet |
+| Hit Calculator, Exp Calculator, Monster Attack Simulator | U-041a (frame), U-041b (controls) |
+
+**Building.**
+
+- The U- and A- cards are built one after another on one branch, so `main` lags behind the
+  merged cards. A "Done when" check that compares with the start of the card uses `BASE`, the
+  commit the card started from (`BASE=$(git rev-parse HEAD)` before the first edit), never
+  `main`.
+- A-001a adds `description: Option<String>` as the last field of `touchstone_model::Item`.
+  From the moment it is merged, every card that writes an `Item { .. }` literal (in a test or
+  elsewhere) sets `description: None`; A-001a itself is merged in one go between two other
+  cards.
+- A lint that names files to skip (`web/src/lib/controls-legacy.ts`) is never edited by a card
+  that deletes or cleans one of those files; U-052b empties the list.
+
+**Shared files.** Cards that the Depends column does not order and that touch the same file.
+Each pair edits different lines; merge them one at a time.
+
+- `docs/design.md` and `docs/differences.md`: most cards add a sentence or a bullet of their
+  own. U-031, U-032, U-033a and U-033b each add a sentence to the same "Detail views"
+  paragraph.
+- `web/src/routes/+layout.svelte`: U-011b (history), U-020b (the global filter bar), U-022 (the
+  palette), U-040d (the Spell Book dialog), U-042 (the bare `/map` branch), U-043 (the settings
+  dialog and the stores), each its own lines.
+- `web/src/lib/components/ExplorerView.svelte`: U-031 (the chest button) beside U-033a and
+  U-033b (the spell, shop, class and race children); U-034b (the list mode) beside U-040d (the
+  Spell book button).
+- `web/src/lib/components/calc/WeaponSimCalc.svelte`: U-030b (the detail block) beside U-041a
+  and U-041b (the frame and the controls).
+- `web/src/lib/menuactions.svelte.ts` and its test, `web/src/routes/[section=section]/+page.svelte`:
+  U-034b (the compare lists, the Compare branch) beside U-040b (the two combat cases, the
+  Characters branch); `menuactions.svelte.ts` also U-041a (`hitCalc`) beside U-034a.
+- `web/src/lib/nav.ts` and its test: U-020b (deletes `showsGlobalFilter`) beside U-041a and
+  U-042 (`isActive`).
+- `web/src/lib/options.svelte.ts` and its test: U-020b and U-021 (`removeAllFilters`, the spell
+  stores) beside U-043 (`settingsOpen`).
+- `bin/touchstone/src/api.rs`, `lib.rs` and `tests/all/main.rs`: A-003a, U-004a, U-020a, U-034a,
+  U-040c and U-040d each add or remove their own route or module line.
+- `bin/touchstone/src/panes.rs`, `web/src/lib/detail.ts`, `web/src/lib/api.ts`: A-001b (the
+  `description` field) beside U-004a, U-004b, U-030b, U-033b and U-040d.
+- The files A-003b and A-003c edit (`detail/DetailView.svelte`, `detail/item/ItemDetail.svelte`,
+  `ItemHover.svelte`, `character/SlotGrid.svelte`) are also swept by U-050 to U-052b; whichever
+  merges later is held to the sweeps' lints.
+- `web/scripts/*.cjs` are local helpers outside CI that many cards touch; U-053 deletes them.

@@ -141,6 +141,11 @@ separate PRs. Done so far (no PR numbers; see the branch log):
 | U-003c | Remove .mmec import and export |
 | U-003d | Remove the Item Manager |
 | U-003e | Remove Paste Party; the paste dialog becomes Import from game text |
+| U-004a | Structured detail API (envelope, sources, items) |
+| U-004b | Structured detail API (monsters, spells, shops, classes, races) |
+| U-010a | Retire the Options and Tools menus |
+| U-012 | Grid restyle |
+| U-013 | Filter bar component |
 
 A-002 (the item-art generator) is built by the Claude Code session on magi, per
 `docs/item-art-handoff.md`.

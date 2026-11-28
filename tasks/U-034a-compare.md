@@ -1,6 +1,6 @@
 ---
 id: U-034a
-title: Compare: pins replace the saved lists
+title: "Compare: pins replace the saved lists"
 model: sonnet
 phase: 7
 depends: [U-031, U-032, U-043]

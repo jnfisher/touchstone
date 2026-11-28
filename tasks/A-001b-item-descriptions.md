@@ -158,7 +158,9 @@ Decisions
 - The hidden description (shown in the game only with a detect power) is left out, so art and
   the item view show what a player sees at a glance.
 - The pane's field is top-level and optional rather than part of the typed `item` object, so
-  this card does not depend on U-004a and does not move its key contract.
+  this card does not depend on U-004a and does not move its key contract (U-004a's "Response
+  shape" notes the field as this card's). U-004a, U-004b and this card each add lines to
+  `PaneJson` and to `web/src/lib/detail.ts`; step 3 already allows for either order.
 - `/api/items` grows by the description text (about 1,900 short paragraphs on a live realm);
   the table is already compressed and fetched once, so no separate endpoint.
 - Monster descriptions are not read (the brief leaves portraits for later).

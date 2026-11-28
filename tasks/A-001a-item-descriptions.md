@@ -68,6 +68,11 @@ Decisions
   follow it.
 - The live loader sets `None` here; A-001b replaces that one line.
 - The field is last so the diff of every literal is one added line after `references`.
+- This card touches test files that server cards also edit (`bin/touchstone/tests/all/`,
+  `bin/touchstone/src/structured/`). It adds one line per literal and removes none, so it is
+  merged in one go between two other cards; a card that writes a new `Item { .. }` literal
+  after it adds `description: None` there (the brief's "Cards and waves" says so, and the
+  compiler names the place).
 
 ## Done when
 - `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`,

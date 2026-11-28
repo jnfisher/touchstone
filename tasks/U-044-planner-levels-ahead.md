@@ -1,6 +1,6 @@
 ---
 id: U-044
-title: Gear Planner: levels ahead
+title: "Gear Planner: levels ahead"
 model: sonnet
 phase: 7
 depends: [U-020b, U-040c, U-041b]

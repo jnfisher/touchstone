@@ -1,6 +1,6 @@
 ---
 id: U-034b
-title: Compare: the side-by-side table
+title: "Compare: the side-by-side table"
 model: sonnet
 phase: 7
 depends: [U-034a, U-033b]

@@ -30,7 +30,9 @@ Constraints that bite here: web only; one component changes. Svelte 5 runes, Typ
 colours from theme tokens, no raw control and no `border-input` (`controls.test.ts`). The tile
 keeps its size: `ItemArt` at `sm` is the same 36 px square as the placeholder. The tile's
 `data-testid="slot-{index}"`, its `data-item` (the item popover answers to it) and
-`data-flagged` are not touched.
+`data-flagged` are not touched. If the sweeps of phase 7 have merged (U-050 to U-052b), their
+source lints cover `SlotGrid.svelte` too; the one element added here has no `title` and no
+control.
 
 1. In `SlotGrid.svelte`, replace the placeholder
    `<span data-slot="slot-art" aria-hidden="true" class="bg-muted size-9 shrink-0 rounded-md"></span>`
