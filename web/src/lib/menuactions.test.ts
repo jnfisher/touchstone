@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createMenuActions } from './menuactions.svelte';
-import { combatPrefill, vsMob } from './handoff.svelte';
+import { dialogs } from './dialogs.svelte';
+import { calcPrefill, combatPrefill, vsMob } from './handoff.svelte';
 
 function deps() {
 	const toggles: [string, number][] = [];
@@ -56,6 +57,27 @@ describe('menu actions', () => {
 		await a.run('setCombatSpell', { list: 'spells', number: 15 });
 		expect(x.go).toHaveBeenLastCalledWith('/character');
 		expect(combatPrefill.take()).toEqual({ spell: 15 });
+	});
+
+	it('opens the hit calculator with the monster and the side that was answered', async () => {
+		const x = deps();
+		const a = createMenuActions(x.d);
+		// mnuAuxPopUpItem_Click "Hit Calc vs Mob": MME asks "attacker [yes] or defender [no]" first
+		const ran = a.run('hitCalc', { list: 'monsters', number: 7 });
+		expect(dialogs.question?.choices.map((c) => c.value)).toEqual(['attacker', 'defender']);
+		dialogs.question?.resolve('defender');
+		await ran;
+		expect(x.go).toHaveBeenLastCalledWith('/calc/hit');
+		// the page takes the hand-off once
+		expect(calcPrefill.take('hit')).toEqual({ monster: 7, side: 'defender' });
+		expect(calcPrefill.take('hit')).toBeUndefined();
+		// Cancel opens nothing and hands nothing over
+		x.go.mockClear();
+		const cancelled = a.run('hitCalc', { list: 'monsters', number: 7 });
+		dialogs.question?.resolve(undefined);
+		await cancelled;
+		expect(x.go).not.toHaveBeenCalled();
+		expect(calcPrefill.take('hit')).toBeUndefined();
 	});
 
 	it('marks a spell learned or not, and takes the first open bless slot once', async () => {

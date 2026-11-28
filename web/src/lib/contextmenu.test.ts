@@ -5,7 +5,8 @@ const labels = (list: MenuList, extra: object = {}) => buildMenu({ list, ...extr
 
 describe('items menu (PopUpItemsMenu)', () => {
 	it('weapons get the weapon items, in MME order', () => {
-		// PopUpItemsMenu case lvWeapons; captions from the menu designer
+		// PopUpItemsMenu case lvWeapons, less its two calculator items (those windows are cut, U-003a);
+		// captions from the menu designer
 		expect(labels('weapons')).toEqual([
 			'Equip / Unequip Item',
 			'Add/Remove Save List',

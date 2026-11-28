@@ -170,7 +170,7 @@ Questions go through the same stateless prompt loop as the paste dialog. The cha
 ## Context menus and clipboard (P4-15)
 
 `contextmenu.ts` decides which items MME's PopUp menus show per list (pure, tested); `menuactions.svelte.ts` runs them against
-the stores; `RowContextMenu.svelte` renders them. Calculators and the combat setup open prefilled through `handoff.svelte.ts`.
+the stores; `RowContextMenu.svelte` renders them. The Hit Calculator and the combat setup open prefilled through `handoff.svelte.ts`.
 `POST /api/clipboard/{character,monster,shop,lines}` answer `{text, error}` from `touchstone_rules::clipboard`; the page copies with
 `navigator.clipboard` and falls back to a selectable dialog.
 
