@@ -178,7 +178,7 @@ export interface Draft {
   simRounds: string;
   autoLoad: boolean;
   hideNumbers: boolean;
-  /** Not on the Settings window (they are Options menu items); carried so a save keeps them. */
+  /** MME's two checked Options menu items; here they are ticks of the Settings dialog. */
   jumpToCompare: boolean;
   shopsFirst: boolean;
 }

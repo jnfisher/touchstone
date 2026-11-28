@@ -53,6 +53,11 @@
 	// is active; with one active they would clear its copy and leave the sandbox as it is.
 	const realmActive = $derived(active.choice.kind === 'realm');
 	const RESET_BLOCKED = 'Make the sandbox the active character first';
+	// a reset leaves a blank, unsaved character as New does; the picker must stop naming the one that was open,
+	// or picking that name again would not fire a change and could not load it
+	async function resetCharacter() {
+		if (await options.resetAllCharacterFields()) picked = '';
+	}
 	let combat = $state(false);
 	let combatGoto = $state<{ backstab?: number; spell?: number }>();
 	// a menu's "Set Combat Backstab Weapon" / "Set as Combat Attack/Heal Spell" opens the setup on that choice
@@ -133,20 +138,13 @@
 			data-testid="char-combat"
 			>Combat{store.evaluated?.attack_name ? `: ${store.evaluated.attack_name}` : ''}</button
 		>
-		<Button
-			variant="outline"
-			disabled={realmActive}
-			title={realmActive ? RESET_BLOCKED : undefined}
-			onclick={() => void options.clearLearnedSpells()}
-			data-testid="char-clear-spells">Clear learned spells</Button
-		>
-		<Button
-			variant="outline"
-			disabled={realmActive}
-			title={realmActive ? RESET_BLOCKED : undefined}
-			onclick={() => void options.resetAllCharacterFields()}
-			data-testid="char-reset">Reset character</Button
-		>
+		<!-- a disabled Button takes no pointer events, so the reason is the wrapper's title -->
+		<span class="inline-flex gap-2" title={realmActive ? RESET_BLOCKED : undefined}>
+			<Button variant="outline" disabled={realmActive} onclick={() => void options.clearLearnedSpells()} data-testid="char-clear-spells"
+				>Clear learned spells</Button
+			>
+			<Button variant="outline" disabled={realmActive} onclick={() => void resetCharacter()} data-testid="char-reset">Reset character</Button>
+		</span>
 		<span class="text-muted-foreground ml-auto text-xs" data-testid="char-status">{statusText}</span>
 	</div>
 

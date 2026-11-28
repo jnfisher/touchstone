@@ -145,7 +145,7 @@ export type DamageStore = ReturnType<typeof createDamageStore>;
 
 let shared: DamageStore | undefined;
 
-/** One store for the page: the Monsters list, its pane and the Options menu read it. */
+/** One store for the page: the Monsters list, its pane and its Calculate menu read it. */
 export function getDamageStore(): DamageStore {
 	return (shared ??= createDamageStore());
 }
