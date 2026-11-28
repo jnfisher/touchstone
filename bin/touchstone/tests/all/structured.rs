@@ -43,6 +43,11 @@ struct Panes {
 }
 
 async fn item_panes(id: &str, with_character: bool) -> Panes {
+    item_panes_filtered(id, with_character, None).await
+}
+
+/// As [`item_panes`]; `filter` is the filter bar's own values, sent in place of the character's.
+async fn item_panes_filtered(id: &str, with_character: bool, filter: Option<Value>) -> Panes {
     let fx = fixture("item_detail");
     let dat = fx["header"]["setup"]["forms"]["frmMain"]["lblDatVer"]["Caption"]
         .as_str()
@@ -61,6 +66,9 @@ async fn item_panes(id: &str, with_character: bool) -> Panes {
     if with_character {
         body["character"] = character(&fx, c);
         body["global_filter"] = json!({"use_character": true, "min_item_level": 0});
+    }
+    if let Some(filter) = filter {
+        body["global_filter"] = filter;
     }
     let mut panes = Vec::new();
     for key in arr(&step["rows"]["keys"]) {
@@ -490,6 +498,46 @@ async fn requirements_follow_the_character() {
     assert!(listed > 20, "{listed}");
 }
 
+// Expected: ItemIsUsableByChar (touchstone-rules gear.rs) answers true at once for level 999 with
+// any class and any alignment, the filter bar's untouched state; with a level it compares the
+// item's ability 135 to it.
+#[tokio::test]
+async fn the_untouched_filter_judges_nothing() {
+    let bar = |level: i32| {
+        json!({"use_character": false, "class": 0, "race": 0, "level": level, "alignment": 0,
+               "min_item_level": 0})
+    };
+    let p = item_panes_filtered("nochar-full", false, Some(bar(999))).await;
+    let mut listed = 0;
+    for (n, pane) in &p.panes {
+        assert_eq!(pane["item"]["usable"], true, "item {n}");
+        for r in arr(&pane["item"]["requirements"]) {
+            listed += 1;
+            assert!(r["met"].is_null() && r["have"].is_null(), "item {n}: {r}");
+        }
+    }
+    assert!(listed > 20, "{listed}");
+
+    // a bar that names a level is judged by it
+    let p = item_panes_filtered("nochar-full", false, Some(bar(1))).await;
+    let (mut met, mut unmet) = (0, 0);
+    for (n, pane) in &p.panes {
+        let Some(r) = requirement(pane, "level") else {
+            continue;
+        };
+        assert_eq!(r["have"], "1", "item {n}");
+        let need: i64 = text(&r["need"]).parse().unwrap();
+        assert_eq!(r["met"], need <= 1, "item {n}: {r}");
+        if need <= 1 {
+            met += 1;
+        } else {
+            unmet += 1;
+            assert_eq!(pane["item"]["usable"], false, "item {n}");
+        }
+    }
+    assert!(unmet > 0, "{met} met, {unmet} unmet");
+}
+
 /// The text a source is read from: the first cell's, or the row's own when that is blank.
 fn display(r: &Value) -> &str {
     match arr(&r["cells"]).first().map(|c| text(&c["text"])) {
@@ -503,6 +551,7 @@ struct Seen {
     rows: usize,
     chances: usize,
     values: usize,
+    buys: usize,
     via: usize,
     learn: usize,
     shops: usize,
@@ -526,7 +575,12 @@ fn check_sources(what: &str, pane: &Value, seen: &mut Seen) {
 
         // a percent row: the chance, written with its percent sign, is the row's first column
         let tag = r["tag"].as_str().unwrap_or("");
-        let percent_row = !arr(&r["cells"]).is_empty() && tag.parse::<f64>().is_ok_and(|p| p > 0.0);
+        let has_percent_column = !arr(&r["cells"]).is_empty() && tag.parse::<f64>().is_ok();
+        let percent_row = has_percent_column && tag.parse::<f64>().is_ok_and(|p| p > 0.0);
+        if has_percent_column && r["kind"] != "room_cmd" && s["chance"].is_null() {
+            // no chance to tell: the percent column is blank
+            assert_eq!(text(&r["text"]).trim(), "", "{what}");
+        }
         if percent_row && r["kind"] != "room_cmd" {
             seen.chances += 1;
             assert_eq!(
@@ -546,6 +600,7 @@ fn check_sources(what: &str, pane: &Value, seen: &mut Seen) {
             (None, None) => assert!(!shown.contains(" - Value: "), "{what}"),
             (buy, Some(sell)) => {
                 seen.values += 1;
+                seen.buys += usize::from(buy.is_some());
                 let value = match buy {
                     Some(b) => format!(" - Value: {b}/{sell}"),
                     None => format!(" - Value: {sell}"),
@@ -630,14 +685,16 @@ async fn sources_describe_the_references() {
         seen.rows > 500
             && seen.chances > 50
             && seen.values > 0
+            && seen.buys > 0
             && seen.via > 0
             && seen.learn > 0
             && seen.shops > 0
             && seen.linked > 100,
-        "{} rows, {} chances, {} values, {} via, {} learn, {} shops, {} linked",
+        "{} rows, {} chances, {} values, {} buys, {} via, {} learn, {} shops, {} linked",
         seen.rows,
         seen.chances,
         seen.values,
+        seen.buys,
         seen.via,
         seen.learn,
         seen.shops,

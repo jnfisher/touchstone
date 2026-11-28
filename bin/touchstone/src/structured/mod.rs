@@ -11,7 +11,8 @@ pub(crate) mod item;
 
 use serde::Serialize;
 use touchstone_model::World;
-use touchstone_rules::ability_text::{AbilityEnv, get_ability_name};
+use touchstone_rules::Profile;
+use touchstone_rules::ability_text::get_ability_name;
 use touchstone_vb6::val;
 
 use crate::panes::{RefJson, Target};
@@ -109,17 +110,30 @@ pub(crate) fn code_label(code: i32, label: Option<&'static str>) -> CodeLabel {
     }
 }
 
-/// An ability slot with the text a detail procedure printed for it.
-pub(crate) fn ability(env: &AbilityEnv, ability: i32, value: i32, text: String) -> AbilityJson {
-    let name = i16::try_from(ability)
-        .map(|n| get_ability_name(env.profile, n, false))
-        .unwrap_or_default();
-    AbilityJson {
+/// `GetAbilityName` for an ability number; '' for one that does not fit MME's Integer.
+pub(crate) fn ability_name(profile: Profile, ability: i32) -> String {
+    i16::try_from(ability)
+        .map(|n| get_ability_name(profile, n, false))
+        .unwrap_or_default()
+}
+
+/// An ability slot with the text a detail procedure printed for it. `None` for an empty text: a
+/// slot MME prints nothing for is not listed, for any kind of record.
+pub(crate) fn ability(
+    profile: Profile,
+    ability: i32,
+    value: i32,
+    text: String,
+) -> Option<AbilityJson> {
+    if text.is_empty() {
+        return None;
+    }
+    Some(AbilityJson {
         ability,
         value,
-        name,
+        name: ability_name(profile, ability),
         text,
-    }
+    })
 }
 
 /// The list an item is shown in: MME lists weapons, worn armour and everything else apart. The
@@ -169,7 +183,11 @@ fn source(r: &RefJson) -> SourceJson {
     // a percent-column row keeps its percent as a number in the tag; a two-column row a word
     let percent_row = tag.trim().parse::<f64>().is_ok();
     let has_cells = !r.cells.is_empty();
-    let note = (has_cells && !r.text.trim().is_empty() && !percent_row).then(|| r.text.clone());
+    // the left cell is a heading such as "Monster: ": its trailing blanks and colon are layout
+    let note = (has_cells && !r.text.trim().is_empty() && !percent_row).then(|| {
+        let t = r.text.trim_end();
+        t.strip_suffix(':').unwrap_or(t).to_owned()
+    });
     let mut chance = (has_cells && val(tag) > 0.0).then(|| val(tag));
 
     let mut rest = display;
@@ -188,7 +206,7 @@ fn source(r: &RefJson) -> SourceJson {
     let mut via = None;
     if let Some(at) = rest.rfind(" -> ") {
         // a percent row moves the chest's chance into the percent column and leaves a space behind
-        via = Some(rest[at + " -> ".len()..].trim_end().to_owned());
+        via = Some(rest[at + " -> ".len()..].trim().to_owned());
         rest = &rest[..at];
     }
     let mut relation = None;
@@ -203,10 +221,11 @@ fn source(r: &RefJson) -> SourceJson {
         rest = tail;
         relation = Some("learn");
     }
+    rest = rest.trim();
     if chance.is_none()
         && let Some((head, n)) = trailing_percent(rest)
     {
-        rest = head;
+        rest = head.trim_end();
         chance = Some(n);
     }
 
@@ -372,6 +391,17 @@ mod tests {
             (s.note.as_deref(), s.chance),
             (Some("Lair 3 (50%) - 5m"), None)
         );
+        // a heading cell loses its trailing blank and colon; the name stands alone in the label
+        let s = source(&row(
+            "monster",
+            "Monster: ",
+            Some("monster"),
+            Some("orc(7) (5%)"),
+        ));
+        assert_eq!(
+            (s.note.as_deref(), s.label.as_str(), s.chance),
+            (Some("Monster"), "orc(7)", Some(5.0))
+        );
         // one column: no known prefix, so nothing is cut off the front
         let s = source(&row("lair", "Lair 3: Cave (2/9) (20%)", Some("2/9"), None));
         assert_eq!(
@@ -386,6 +416,9 @@ mod tests {
         let s = source(&row("more", "", Some("0"), Some("... plus more.")));
         assert_eq!((s.group, s.label.as_str()), ("other", "... plus more."));
         assert_eq!((s.note, s.chance, s.relation), (None, None, None));
+        // a percent row whose footer held only a chance keeps the blank the chance left behind
+        let s = source(&row("monster", "5%", Some("5"), Some("Monster: orc(7) ")));
+        assert_eq!((s.label.as_str(), s.chance), ("orc(7)", Some(5.0)));
         // "(?%)" is not a chance
         let s = source(&row(
             "room_cmd",
@@ -466,6 +499,20 @@ mod tests {
         .unwrap();
         let got: Vec<&str> = (1..=5).map(|n| section_of_item(&world, n)).collect();
         assert_eq!(got, ["weapons", "armour", "items", "items", "items"]);
+    }
+
+    // Names: ability_text.rs `get_ability_name` (135 is the level an item needs).
+    #[test]
+    fn an_ability_mme_prints_nothing_for_is_not_listed() {
+        assert_eq!(ability(Profile::Stock, 135, 10, String::new()), None);
+        let a = ability(Profile::Stock, 135, 10, "MinLevel 10".to_owned()).unwrap();
+        assert_eq!(
+            (a.ability, a.value, a.text.as_str()),
+            (135, 10, "MinLevel 10")
+        );
+        assert!(!a.name.is_empty());
+        // a number MME's Integer cannot hold has no name
+        assert_eq!(ability_name(Profile::Stock, 70_000), "");
     }
 
     fn badge_ids(it: &Item) -> Vec<(&'static str, String)> {

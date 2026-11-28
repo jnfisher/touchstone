@@ -5,13 +5,14 @@
 use serde::Serialize;
 use touchstone_model::{ArmourType, Currency, Item, ItemType, WeaponType, World, WornSlot};
 use touchstone_rules::Profile;
-use touchstone_rules::ability_text::AbilityEnv;
 use touchstone_rules::attack::AttackDamage;
 use touchstone_rules::detail::item::{ItemFacts, compare_armour, compare_weapons};
 use touchstone_rules::gear::item_is_usable_by_char;
 use touchstone_vb6::{cstr, fix, val};
 
-use super::{AbilityJson, Badge, CodeLabel, HeaderJson, NamedRef, Tone, ability, code_label};
+use super::{
+    AbilityJson, Badge, CodeLabel, HeaderJson, NamedRef, Tone, ability, ability_name, code_label,
+};
 use crate::evaluate::Ctx;
 use crate::panes::CompareJson;
 
@@ -231,7 +232,6 @@ pub(crate) struct ItemInputs<'a> {
     pub ctx: &'a Ctx<'a>,
     /// `txtCharStats(0).Tag`, the strength the pane's notice compares.
     pub strength_tag: &'a str,
-    pub abilities: &'a AbilityEnv<'a>,
 }
 
 fn class_ref(world: &World, number: i32) -> NamedRef {
@@ -289,6 +289,7 @@ fn requirements(
     races: &[NamedRef],
 ) -> Vec<RequirementJson> {
     let ItemInputs {
+        profile,
         world,
         item,
         facts,
@@ -296,7 +297,10 @@ fn requirements(
         ..
     } = *inp;
     let who = &ctx.who;
-    let judge = ctx.filter_on;
+    // `ItemIsUsableByChar` lets the filter bar's untouched state (level 999, any class, any
+    // alignment) use every item, so nothing is judged against it
+    let anyone = who.level >= 999 && who.class < 1 && who.alignment == 0;
+    let judge = ctx.filter_on && !anyone;
     let mut out = Vec::new();
 
     let level = judge.then(|| who.level.to_string());
@@ -373,10 +377,7 @@ fn requirements(
             .abilities
             .iter()
             .find(|a| a.ability == slot.ability && a.value == slot.value)
-            .map_or_else(
-                || ability(inp.abilities, slot.ability, slot.value, String::new()).name,
-                |a| a.text.clone(),
-            );
+            .map_or_else(|| ability_name(profile, slot.ability), |a| a.text.clone());
         out.push(RequirementJson {
             id: "alignment",
             label: "Alignment",
@@ -651,7 +652,7 @@ pub(crate) fn item(inp: &ItemInputs) -> ItemJson {
         abilities: facts
             .abilities
             .iter()
-            .map(|a| ability(inp.abilities, a.ability, a.value, a.text.clone()))
+            .filter_map(|a| ability(profile, a.ability, a.value, a.text.clone()))
             .collect(),
         casts: facts
             .casts

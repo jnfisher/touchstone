@@ -533,7 +533,6 @@ fn item_pane(
         compare: &out.compare,
         ctx,
         strength_tag: &sh.strength_tag,
-        abilities: &AbilityEnv::for_world(world, profile),
     }));
     out
 }
