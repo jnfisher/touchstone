@@ -35,8 +35,9 @@ the "question and message box" leftovers of F10.
   `size`, `type Pose`).
 - `web/src/lib/components/ui/skeleton/`, `ui/sonner/` (`Toaster`, `toast`), `ui/dialog/`,
   `ui/button/` (U-001b, U-001c).
-- `web/src/lib/components/detail/` (U-030: the detail framework; find where it shows "loading",
-  "nothing selected" and a failed request).
+- `web/src/lib/components/detail/` (U-030a, U-030b: the detail framework; `DetailView.svelte`
+  has the `pane-loading` paragraph and a `role="alert"` paragraph, `RecordView.svelte` the
+  `not-found` line).
 - `web/src/routes/+layout.svelte` (the theme store `theme`, where dialogs are mounted, and, if it
   is still there, the `options.notice` box with `data-testid="options-notice"`).
 - `web/src/lib/info.svelte.ts` (`createInfoStore`: `current`, `error`, `refresh`; the layout
@@ -45,14 +46,18 @@ the "question and message box" leftovers of F10.
   polling every 30 seconds, so the state clears by itself when the server answers.
 - `web/src/lib/controls.test.ts` (U-001b) as the model for a source lint with
   `import.meta.glob(..., { query: '?raw', import: 'default', eager: true })`.
-- The sites, found by step 1's greps. When this card was written they were: list loading in
-  `ExplorerView.svelte`, `chests/ChestsTab.svelte`, `character/RealmView.svelte`
-  (`data-testid="loading"`); `DetailPane.svelte` (`pane-loading`); inline "Loading ..." in
-  `ItemHover.svelte`, `InfoPopover.svelte`, `calc/PlanHeader.svelte`, `calc/UseCharacter.svelte`,
-  `calc/HitCalc.svelte`, `character/ActivePicker.svelte`, `character/CombatDialog.svelte`;
-  about forty `role="alert"` paragraphs; `confirm()` in `CompareTab.svelte`, `ExplorerView.svelte`
-  and `character/SandboxView.svelte`; `notice` in `options.svelte.ts`. Earlier cards have moved
-  or removed some of these; the greps are the truth.
+- The sites, found by step 1's greps. After the cards this one depends on they are expected
+  in: list loading in `ExplorerView.svelte`, `chests/ChestsTab.svelte`,
+  `character/CharacterTab.svelte` (U-040b; `pick-hint`), `compare/ComparePage.svelte` (U-034b)
+  and the record page (`data-testid="loading"`); `detail/DetailView.svelte` (`pane-loading`);
+  inline "Loading ..." or "Looking..." in `ItemHover.svelte`, `shell/StatusControl.svelte`
+  (U-010b), `calc/ToolCharacter.svelte` (U-041a), `calc/HitCalc.svelte`,
+  `character/ActivePicker.svelte`, `character/CombatDialog.svelte`,
+  `character/SlotCandidates.svelte` (U-040a), `search/SearchPalette.svelte` (U-022:
+  `search-loading`, `search-empty`); the `role="alert"` paragraphs the cards of waves 2 to 5
+  were told to write; `confirm()` in `compare/ComparePage.svelte`,
+  `character/SandboxSheet.svelte` (U-040a: `carried-clear`) and `character/SandboxView.svelte`;
+  `notice` in `options.svelte.ts`. The greps are the truth.
 
 ## Do
 1. **Survey.** Run and keep the output for the PR body:
@@ -140,8 +145,8 @@ the "question and message box" leftovers of F10.
    - The server cannot be reached (the layout's info store has `error` set and `current`
      undefined): the layout shows `<ErrorState title={UNREACHABLE.title}
      text={UNREACHABLE.text} error={infoStore.error} onretry={() => void infoStore.refresh()}
-     testid="unreachable" />` where it renders the page's `children`, in the full shell and in
-     the bare `/map` layout; the rail and top bar stay.
+     testid="unreachable" />` where it renders the page's `children` (U-042 removed the
+     bare `/map` layout, so there is one place); the rail and top bar stay.
    - A record URL whose id the server does not know (the `data-testid="not-found"` lines that
      U-011a and U-030b put on the record page and in the detail view): `<EmptyState
      pose="stumped" {...notFound(kind, id)} testid="not-found" />`, keeping whatever link back
@@ -196,8 +201,9 @@ Constraints that bite here:
 - Svelte 5 runes, TypeScript strict, shared controls from `ui/` only (no raw `<button>`; the
   control lint of U-001b applies to the new files), colours from theme tokens.
 - No server change. No new dependency.
-- U-051 and U-052a/b are in the same wave and edit many of the same components: keep each edit
-  to the state markup itself so that the branches merge.
+- U-051, U-052a and U-052b sweep many of the same components and run after this card, in that
+  order (each lists the one before it in `depends`): keep each edit to the state markup
+  itself.
 - The sweep lint is absolute, so this card runs after every card that writes UI (hence the long
   `depends`): the cards of waves 2 to 5 are told to write `role="alert"` paragraphs and
   "Loading..." lines, and would fail `npm test` if they merged after it.

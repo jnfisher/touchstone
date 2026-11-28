@@ -3,7 +3,7 @@ id: U-053
 title: Screenshot check
 model: sonnet
 phase: 7
-depends: [U-051]
+depends: [U-051, U-052b]
 touches:
   - web/scripts/                       # the twelve old helpers are deleted, three files are added
   - web/src/lib/uicheck.test.ts
@@ -43,12 +43,16 @@ with the rail and the tools. It gives the F1 to F12 fixes a check that needs no 
 - The root test id of each page as the earlier cards left it. Expected: `filter-bar` on the
   eight explorer lists, `chests-tab`, `rooms-tab`, `room-title`, `map-page`, `character-tab`,
   `sandbox-sheet`, `tools-hub`, `calc-weapon-sim`, `calc-gear-plan`, `calc-hit`, `calc-exp`,
-  `calc-monster-sim`, `settings-page`, and the Compare page's root (read it from
-  `web/src/lib/components/CompareTab.svelte` or what U-034b put in its place). Shell: `rail`,
-  `top-bar`, `bottom-bar`, `#main`. Flows: `detail`, `detail-sheet`, `action-open`,
+  `calc-monster-sim`, `settings-page`, `compare-page` (U-034b). Shell: `rail`, `top-bar`,
+  `bottom-bar`, `#main`. Flows: `detail`, `detail-name`, `detail-sheet`, `action-open`,
   `facet-slot-head`, `search-palette`, `search-input`, `search-results`, `slot-0`,
-  `slot-candidates`, `sheet-planner-toggle`, `gear-slots`, `map-svg`. Where a card renamed
-  one, the source is the truth: `grep -rn 'data-testid="<id>' web/src`.
+  `slot-candidates`, `sheet-planner`, `gear-slots`, `map-svg`. Not every id is written out in
+  a source: the tool pages pass theirs as a prop (`testid="calc-hit"` on `ToolFrame`), a
+  sheet section likewise (`testid="sheet-planner"`, whose toggle is then
+  `data-testid="{testid}-toggle"`), and `action-open`, `facet-slot-head` and `slot-0` are
+  built from a prefix (`data-testid="action-{id}"`, `"facet-{def.id}-{option.value}"`,
+  `"slot-{index}"`). Where a card renamed one, the source is the truth:
+  `grep -rnE 'testid="<id>' web/src`.
 
 ## Do
 Constraints that bite here: no browser, no Playwright and no new step in PR CI (`ci.yml` and
@@ -73,7 +77,7 @@ the app goes in the PR body under `## Follow-ups`. Scripts under `web/scripts/` 
        { "name": "phone-light", "width": 390, "height": 844, "theme": "light" }
      ],
      "pages": [ { "name": "weapons", "path": "/weapons", "wait": "filter-bar" } ],
-     "uses": [ "rail", "top-bar", "bottom-bar" ]
+     "uses": [ "rail", "top-bar", "bottom-bar", "slot-" ]
    }
    ```
    `pages`, each with a unique `name`, a `path` and the test id to `wait` for: the twelve
@@ -81,15 +85,21 @@ the app goes in the PR body under `## Follow-ups`. Scripts under `web/scripts/` 
    `/shops`, `/rooms`, `/spells`, `/classes`, `/races`, `/character`, `/compare`), `/tools`
    and the five `/tools/<slug>` pages, `/settings`, a room (`/rooms/1/224`, the town square
    the map fixtures use), the large map (`/map?map=1&room=224`) and the Sandbox sheet
-   (`/character/sandbox`). `uses`: every other test id the script's checks and flows touch;
-   an id with a variable part is listed as its fixed prefix ending in `-` (`slot-`).
+   (`/character/sandbox`). `uses`: every other test id the script's checks and flows touch.
+   An entry is either a whole id or, for ids with a variable part, their fixed prefix ending
+   in `-`. The list: `rail`, `top-bar`, `bottom-bar`, `detail`, `detail-name`,
+   `detail-sheet`, `action-`, `facet-`, `search-palette`, `search-input`, `search-results`,
+   `slot-`, `sheet-planner`, `gear-slots`, `room-title`, `map-svg`, `sandbox-sheet` (fix a
+   name the source has changed; do not add an id the script does not use).
 3. **`web/scripts/ui-check-known.json`**: `{ "known": [] }`. An entry is `{ "view": "...",
    "page": "...", "check": "...", "reason": "..." }` (`view` or `page` may be `"*"`).
 4. **`web/scripts/ui-check.cjs`.** `node web/scripts/ui-check.cjs [--base URL] [--out DIR]
    [--only name,name] [--no-axe]`; defaults `http://127.0.0.1:8371` and
-   `web/scripts/screenshots/ui-check`. Test ids are reached only through one helper, `tid(id)`
-   (it returns `[data-testid="id"]`, or `[data-testid^="id"]` for a prefix, and throws for an
-   id that is neither a page's `wait` nor in `uses`).
+   `web/scripts/screenshots/ui-check`. Test ids are reached only through one helper,
+   `tid(id)`: it always returns the exact selector `[data-testid="<id>"]`, and throws unless
+   `id` is a page's `wait`, a whole entry of `uses`, or starts with an entry of `uses` that
+   ends in `-` (so `tid('slot-0')` is allowed by `slot-`, and a typo fails at once). A
+   narrower selector is built from it (`tid('detail') + '[data-mode="page"]'`).
    - **Seed.** Before the browser starts: read `/api/classes` and `/api/races`, take the first
      row of each with a non-empty `name`, and `PUT /api/characters/UiCheck` with `{ "name":
      "UiCheck", "class": <number>, "race": <number>, "level": 20, "stats": [50, 50, 50, 50,
@@ -112,20 +122,23 @@ the app goes in the PR body under `## Follow-ups`. Scripts under `web/scripts/` 
        'wcag2aa']).exclude('.ag-root').analyze()` from `@axe-core/playwright`; a violation
        whose impact is `serious` or `critical` fails, named `axe:<rule id>`; the others are
        written to the report only.
-   - **Flows**, run in `desktop-dark` and `phone-dark` after the pages, each ending with the
+   - **Flows**, run in `desktop-dark` and `phone-dark` after the pages (a flow marked
+     "desktop" only in `desktop-dark`), every wait at most 30 s, each ending with the
      `errors` and `no-sideways-scroll` checks and a screenshot `<out>/<view>/flow-<name>.png`:
      - `list-detail`, for `/weapons`, `/monsters` and `/spells`: wait for `.ag-row`, click the
-       second cell of the first row; at 1440 px wait for `detail`, press ArrowDown and check
-       the detail's heading text changed; at 390 px wait for `detail-sheet`.
+       second cell of the first row; at 1440 px wait for `detail`, read the text of
+       `detail-name` inside it, press ArrowDown and wait for that text to change; at 390 px
+       wait for `detail-sheet`.
      - `record-page` (desktop): from the weapons detail follow `action-open`, wait for the
-       address to match `/weapons/<number>` and for `[data-testid="detail"][data-mode="page"]`.
+       address to match `/weapons/<number>` and for `tid('detail') + '[data-mode="page"]'`.
      - `slot-chip` (desktop): on `/armour` click `facet-slot-head`; the address gains
        `slot=head`.
      - `search` (desktop): press Control+K, wait for `search-palette`, type `sword` into
        `search-input`, wait for an option inside `search-results`, press Escape.
-     - `sandbox`: on `/character` click the grid row that contains `UiCheck`, wait for
-       `sandbox-sheet`; click `slot-0`, wait for `slot-candidates`, press Escape; click
-       `sheet-planner-toggle` and wait for `gear-slots`.
+     - `sandbox`: on `/character` click the grid row (`.ag-row`) that contains `UiCheck`,
+       wait for `sandbox-sheet`; click `slot-0`, wait for `slot-candidates`, press Escape;
+       open the planner by clicking the first `[aria-expanded]` element inside
+       `sheet-planner` (the section's toggle) and wait for `gear-slots`.
      - `room-map`: on `/rooms/1/224` wait for `room-title` and `map-svg`.
    - **Report.** `<out>/report.json`: `{ base, started, views: [...], results: [{ view, page,
      check, ok, known, detail }] }`, and one line per failure on stderr. A failure that
@@ -133,15 +146,17 @@ the app goes in the PR body under `## Follow-ups`. Scripts under `web/scripts/` 
      known entry that matched nothing that failed is itself a failure (`stale-known`). Exit
      code 0 when nothing failed, 1 otherwise, 2 for a setup error (server unreachable, seed
      refused, Playwright missing: say which).
-5. **`tools/ui-check.sh`** (`set -euo pipefail`; usage `tools/ui-check.sh [out-dir]`). It:
-   - with `UI_CHECK_INSTALL=1`, runs `(cd web && npm install --no-save
-     "playwright@$PLAYWRIGHT_VERSION" "@axe-core/playwright@$AXE_VERSION" && npx playwright
-     install --with-deps chromium)`; the two versions are variables at the top of the script,
-     set to the exact versions `npm view playwright version` and `npm view @axe-core/playwright
-     version` print when this card runs (if the registry cannot be reached from the session,
-     `1.49.1` and `4.10.1`);
+5. **`tools/ui-check.sh`** (`set -euo pipefail`; usage `tools/ui-check.sh [out-dir]`; it
+   `cd`s to the repository root first and is committed executable). In this order, it:
    - builds the web app unless `UI_CHECK_SKIP_BUILD=1` (`(cd web && npm ci && npm run
      build)`), and the server (`cargo build --locked -p touchstone`);
+   - then, with `UI_CHECK_INSTALL=1`, runs `(cd web && npm install --no-save
+     "playwright@$PLAYWRIGHT_VERSION" "@axe-core/playwright@$AXE_VERSION" && npx playwright
+     install --with-deps chromium)`. It comes after the build because `npm ci` empties
+     `node_modules`, which would take a Playwright installed before it away again. The two
+     versions are variables at the top of the script, set to the exact versions `npm view
+     playwright version` and `npm view @axe-core/playwright version` print when this card
+     runs (if the registry cannot be reached from the session, `1.49.1` and `4.10.1`);
    - writes, in a `mktemp -d` directory, a `touchstone.toml` with `bind =
      "127.0.0.1:8371"`, `data_dir` inside that directory and `[source]` `kind = "mdb"`, `path`
      the output of `tools/mdb-fetch.sh`;
@@ -174,22 +189,28 @@ the app goes in the PR body under `## Follow-ups`. Scripts under `web/scripts/` 
    - 'four views: both themes at desktop and phone width' (1440 and 390, `dark` and `light`
      each once per width);
    - 'every test id the check relies on exists in the app': each page's `wait` and each
-     entry of `uses` occurs in some source as `data-testid="<id>"`, or for an entry ending in
-     `-` as `data-testid="<id>` followed by more;
+     whole entry of `uses` occurs in some source as `testid="<id>"` (which also matches
+     `data-testid="<id>"`; a tool page and a sheet section pass theirs as a `testid` prop),
+     and each entry ending in `-` occurs as `testid="<entry>` followed by a character that
+     is not a quote;
    - 'the script reaches test ids only through the list': the text of
-     `web/scripts/ui-check.cjs` (imported with `?raw`) contains `data-testid` exactly twice
-     (the two selector templates inside `tid`) and never `getByTestId(`;
+     `web/scripts/ui-check.cjs` (imported with `?raw`) contains `data-testid` exactly once
+     (the selector template inside `tid`) and never `getByTestId(`;
    - 'known failures give a reason': every entry of `known` has a non-empty `reason`.
 8. **Run it once if the session can.** If `UI_CHECK_INSTALL=1 tools/ui-check.sh
    /tmp/U-053/ui-check` can install Chromium and `mdbtools` is present, run it: fix what is
    wrong in the script or the page list; put each failure that is the app's in
-   `ui-check-known.json` with a one-line reason and in the PR body under `## Follow-ups`. If
-   the browser or the database cannot be had in the session, say so in the PR body; the first
-   manual run of the workflow after the merge is then the first run.
+   `ui-check-known.json` with a one-line reason and in the PR body under `## Follow-ups`,
+   until the run exits 0 and writes `/tmp/U-053/ui-check/report.json`. If the browser or the
+   database cannot be had in the session, say so in the PR body; the first manual run of the
+   workflow after the merge is then the first run. This step is not one of the "Done when"
+   checks: those need no browser.
 9. **Docs.** `docs/testing.md`: a section "Browser check (manual)": what `tools/ui-check.sh`
    does, the four views, the checks, the flows, the known list and its stale rule, where the
    screenshots go, that it is the `ui-check` job of the tools workflow (`gh workflow run
-   tools.yml`), and that no image is ever committed. `docs/design.md`, "Web UI": one sentence
+   tools.yml`), that no image is ever committed, and that the run saves a Sandbox character
+   named `UiCheck` on the server it is pointed at (the script's own server keeps its data in
+   a temporary directory; with `--base` it is that server's data directory). `docs/design.md`, "Web UI": one sentence
    pointing there, replacing any mention of the old helper scripts.
 
 Test ids. None added, removed or renamed. `web/scripts/` no longer has a script per card:
@@ -213,10 +234,15 @@ Decisions
   findings; contrast of the tokens is already pinned in Vitest by U-001a.
 - Known failures live in a file with reasons, in the spirit of `fixtures/known_gaps.json`,
   and a fixed one must be removed (the run fails on a stale entry), so the list only shrinks.
-- U-052a and U-052b run in the same wave and may edit helper scripts this card deletes; the
-  deletion wins.
+- This card is the last of the wave: it depends on U-051 and on U-052b (and through them on
+  U-050 and U-052a), because those cards edit helper scripts this card deletes and because
+  the check should run against the app as the four sweeps leave it. The brief's table has
+  only U-051.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes;
   `(cd web && npx vitest run src/lib/uicheck.test.ts)` passes with the seven cases.
 - `ls web/scripts` prints exactly `ui-check-known.json`, `ui-check.cjs`, `ui-pages.json`
@@ -224,11 +250,17 @@ Decisions
 - `node --check web/scripts/ui-check.cjs` and `bash -n tools/ui-check.sh` succeed;
   `test -x tools/ui-check.sh` succeeds.
 - `python3 -I -c "import json; d=json.load(open('web/scripts/ui-pages.json')); assert len(d['views'])==4 and len(d['pages'])>=22"` succeeds.
-- `grep -n "playwright" .github/workflows/ci.yml web/package.json web/package-lock.json` prints nothing.
+- `grep -n "playwright" .github/workflows/ci.yml web/package.json` prints nothing, and
+  `git diff --name-only "$BASE" -- .github/workflows/ci.yml web/package.json web/package-lock.json`
+  prints nothing (the lock file already names `@vitest/browser-playwright` as an optional peer
+  of Vitest; it is not installed and the file is not touched).
 - `grep -c "workflow_dispatch" .github/workflows/tools.yml` prints `2` (the trigger and the
   job's `if:`), and `grep -n "ui-check.sh" .github/workflows/tools.yml` prints one line.
 - `python3 -I -m unittest discover -s tools -p 'test_*.py'` and `tools/guard.sh` pass;
-  `git diff --stat main -- bin crates fixtures web/src/lib/components web/src/routes` is empty.
+  `git diff --stat "$BASE" -- bin crates fixtures web/src/lib/components web/src/routes` is
+  empty and `git status --porcelain -- bin crates fixtures web/src/lib/components web/src/routes`
+  prints nothing.
 - `git status --porcelain | grep -E "\.(png|jpe?g|webp)$"` prints nothing.
-- If step 8 ran: `tools/ui-check.sh /tmp/U-053/ui-check` exits 0 and
-  `/tmp/U-053/ui-check/report.json` exists.
+- `grep -n "npm ci" tools/ui-check.sh | head -1 | cut -d: -f1` prints a smaller number than
+  `grep -n "npm install --no-save" tools/ui-check.sh | head -1 | cut -d: -f1` (the build comes
+  before the browser install).

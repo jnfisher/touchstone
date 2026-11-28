@@ -38,8 +38,12 @@ focused or filtering. All of it lives in the shared grid wrapper, so every list 
 - `web/src/lib/evaluate.ts`: `toColDefs`, `colorClass`; `web/src/lib/evaluate.test.ts`, the
   `column mapping` block.
 - `web/src/lib/view.ts`, `view.svelte.ts`, `view.test.ts` whole.
-- `web/node_modules/ag-grid-community/dist/types/src/theming/core/core-css.d.ts` for the names of
-  the theme parameters (AG Grid Community 36; `themeQuartz.withParams`).
+- The names of the theme parameters (AG Grid Community 36; `themeQuartz.withParams`):
+  `web/node_modules/ag-stack/dist/types/src/theming/shared/shared-css.d.ts` (colours, fonts,
+  `headerHeight`, `iconSize`) and
+  `web/node_modules/ag-grid-community/dist/types/src/theming/core/core-css.d.ts` (`rowHeight`,
+  `cellHorizontalPadding`, `oddRowBackgroundColor`, `selectedRowBackgroundColor`,
+  `wrapperBorderRadius`). Grep them for a name; do not read them whole.
 - `web/scripts/grid-check.cjs` (a local browser check, not run in CI).
 
 ## Do
@@ -47,9 +51,9 @@ Constraints that bite here: AG Grid Community only, through this wrapper; Svelte
 TypeScript strict; every colour is a theme token (`var(--name)`), no hex, `rgb(` or `oklch(` in
 `web/src/lib/grid/`. No server change. Do not edit `web/src/routes/` or anything under
 `web/src/lib/components/` (the shell is U-010's this wave, `ExplorerView.svelte` is U-011's).
-U-011b adds one prop (`onSort`) to `DataGrid.svelte` and widens `toColDefs`'s `sort` argument in
-`evaluate.ts` in the same wave: if those are there when you start, keep them; if not, leave room
-for them (do not reorder or reformat lines this card does not change).
+U-011b, which depends on this card, later adds one prop (`onSort`) to `DataGrid.svelte` and
+widens `toColDefs`'s `sort` argument in `evaluate.ts`: leave room for them (do not reorder or
+reformat lines this card does not change, and keep `sort` the second parameter).
 No data-testid is added or removed. The web scripts keep working: they select `.ag-row`,
 `.ag-cell`, `.ag-header-cell`, `.ag-header-cell-text` and `.ag-row-selected`, which stay.
 
@@ -61,7 +65,8 @@ No data-testid is added or removed. The web scripts keep working: they select `.
    is defined (the pattern of `getGlobalFilterStore` in `globalfilter.svelte.ts`). If
    `getViewStore` already exists when you start, keep it. The shell keeps its own
    `createViewStore(...)` call for now; U-043 moves it to the getter and adds the density switch.
-2. **`grid/theme.ts`** (pure, no AG Grid import):
+2. **`grid/theme.ts`** (pure: nothing from AG Grid is imported at run time; `import type` is
+   fine):
    - `export const ROW_HEIGHT: Record<Density, number> = { compact: 28, comfortable: 36 };`
    - `export const HEADER_HEIGHT: Record<Density, number> = { compact: 30, comfortable: 38 };`
    - `export const PADS: Record<Density, { cell: number; header: number }> = { compact: { cell:
@@ -77,13 +82,32 @@ No data-testid is added or removed. The web scripts keep working: they select `.
      `fontFamily: 'inherit'`, `fontSize: 13`, `headerFontSize: 12`, `headerFontWeight: 500`,
      `rowHeight: ROW_HEIGHT[density]`, `headerHeight: HEADER_HEIGHT[density]`,
      `cellHorizontalPadding: density === 'compact' ? 8 : 12`, `iconSize: 12`,
-     `wrapperBorderRadius: 6`. If `npm run check` rejects a parameter name, drop that one
-     parameter and say so in the PR body; do not replace it with CSS.
+     `wrapperBorderRadius: 6`. Return the object literal `as const`, so `'inherit'` keeps its
+     literal type and `withParams` accepts the result. If `npm run check` rejects a parameter
+     name, drop that one parameter and say so in the PR body; do not replace it with CSS.
 3. **`DataGrid.svelte`.**
    - Build the theme with `themeQuartz.withParams(gridThemeParams(density))`, where `density` is
-     `$derived(getViewStore().options.density)`. An `$effect` on `density` calls
-     `api?.setGridOption('theme', ...)` and then `sizeColumns()`.
-   - `sizeColumns` passes `PADS[density]` to `fitWidth` (step 4).
+     `$derived(getViewStore().options.density)`; the grid is created with it. An `$effect` on
+     `density` acts only when the value differs from the one the grid last got (keep that in a
+     plain variable, so the effect's first run does nothing): it calls
+     `api?.setGridOption('theme', ...)` and then, when the columns have been sized once,
+     `sizeColumns()`.
+   - `sizeColumns` passes `PADS[density]` to `fitWidth` (step 4), and measures each column in
+     the face its cells use. Numeric cells are in the mono face after this card, so one canvas
+     font for every column would make text columns too wide or cut numbers off. Build two
+     measures over the one canvas: `text`, with the font the function reads today but taken
+     from `host.querySelector('.ag-cell:not(.ag-right-aligned-cell)') ?? host`, and `mono`,
+     whose font is `` `${cs.fontWeight} ${cs.fontSize} ${family}` `` with `family` the value of
+     `getComputedStyle(host).getPropertyValue('--font-mono')` (the `text` font when that is
+     empty). A column is measured with `mono` when `isRightAligned(col.getColDef().type)`
+     (step 4), with `text` otherwise. At its end `sizeColumns` stores the ids it sized, joined
+     with `|`, in a plain variable `sizedIds`.
+   - Columns that arrive later are sized too: in the `$effect` that applies `columnDefs`, after
+     `setGridOption('columnDefs', ...)`, call `sizeColumns()` when `sizedIds` is set and differs
+     from the joined ids of `api.getAllDisplayedColumns()`. (U-020b and U-020c add columns to a
+     list that is already on screen; without this they get AG Grid's 200 px default.) Saved
+     widths still win, as today.
+   - `defaultColDef.minWidth` becomes `40`, the floor of step 4.
    - The `columnDefs` prop type becomes `(ColDef<T> | ColGroupDef<T>)[]` (U-020c adds a column
      group); nothing else about the props changes, `multiSelect` and its two props stay.
    - Grid options: add `tooltipShowDelay: 400` (U-052a gives headers tooltips).
@@ -107,7 +131,9 @@ No data-testid is added or removed. The web scripts keep working: they select `.
 4. **`helpers.ts`.** `fitWidth(header, values, measure, pad = PADS.compact)` uses `pad.header`
    and `pad.cell` (import `PADS` from `./theme`); delete `CELL_PAD` and `HEADER_PAD`;
    `MIN_WIDTH = 40`; `MAX_WIDTH` and `SAMPLE` stay. Update the header comment: the header leaves
-   room for the sort arrow only, the filter button lies over the cell.
+   room for the sort arrow only, the filter button lies over the cell. Add
+   `export function isRightAligned(type: string | readonly string[] | undefined): boolean`: true
+   for `'rightAligned'` and for a list that holds it (a column's `type` may be either).
 5. **`evaluate.ts` `toColDefs`.** The bug behind "right-aligned headers over left-aligned
    values": a column's own `cellClass` replaces the one the `rightAligned` type sets.
    - Add `export function cellClasses(numeric: boolean, color: number | undefined, id: string):
@@ -130,16 +156,18 @@ No data-testid is added or removed. The web scripts keep working: they select `.
      `var(` names one of `--card`, `--foreground`, `--muted-foreground`, `--border`, `--muted`,
      `--accent`, `--primary`, `--input`); `the wrapper hides the header filter button until
      needed` (the text of `./DataGrid.svelte?raw` contains `ag-header-cell-filter-button`,
-     `ag-header-cell-filtered`, `getViewStore` and `tooltipShowDelay`, and matches none of the
-     three colour patterns). If `svelte-check` cannot type the `?raw` import, add
-     `/// <reference types="vite/client" />` as the file's first line.
+     `ag-header-cell-filtered`, `getViewStore`, `tooltipShowDelay`, `isRightAligned` and
+     `--font-mono`, and matches none of the three colour patterns). If `svelte-check` cannot
+     type the `?raw` import, add `/// <reference types="vite/client" />` as the file's first
+     line (`components/brand/brand.test.ts` imports `.svelte?raw` the same way).
    - `grid/helpers.test.ts`: update `fitWidth` to the new pads. With `measure = s.length * 7`:
      `fitWidth('Exp', ['1', '3,000,000'], measure)` is `83` (63 + 20); `fitWidth('Lair Name',
      ['a'], measure)` is `99` (63 + 36); the cap is still `420`; `fitWidth('', [], () => 0)` is
      `40`; with `PADS.comfortable` the first case is `91`. Rename the second case to "leaves room
      for the sort arrow on long headers". The case "samples big columns but still sees the first
-     row" expects `83` (63 + 20) for its 50,000 values. The other `describe` blocks do not
-     change.
+     row" expects `83` (63 + 20) for its 50,000 values. Add `knows a right-aligned column by its
+     type` (`isRightAligned` is true for `'rightAligned'` and `['x', 'rightAligned']`, false
+     for `undefined`, `'x'` and `[]`). The other `describe` blocks do not change.
    - `grid/columns.test.ts` (new): a numeric `ColumnSpec` gives `type: 'rightAligned'` and
      `filter: 'agNumberColumnFilter'` and no `cellClass`; a `sortKey` gives a comparator that
      orders two rows by it; `sort` marks the named column.
@@ -168,8 +196,13 @@ Decisions
 - Header words and tooltips are U-052a's; saved column widths (`touchstone.grid.widths.*`) are
   kept as stored.
 - `--ring` is the streak after U-001a, but the grid names `--primary` itself for its accent.
+- Widths are measured per face (mono for numeric columns) and columns added after the first
+  sizing are sized like the rest; both live in the wrapper, so no list has to ask for them.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `cd web && npm ci && npm run check && npm test && npm run build` pass.
 - `cd web && npx vitest run src/lib/grid src/lib/evaluate.test.ts src/lib/view.test.ts` passes,
   with the cases named in step 8.
@@ -178,5 +211,9 @@ Decisions
   prints nothing.
 - `grep -c "ag-header-cell-filter-button" web/src/lib/grid/DataGrid.svelte` prints at least `3`.
 - `grep -n "density" web/src/lib/view.ts web/src/lib/grid/DataGrid.svelte` shows both files.
-- `git diff --name-only main -- web/src/routes web/src/lib/components` prints nothing.
+- `grep -c "minWidth: 40" web/src/lib/grid/DataGrid.svelte` prints `1`, and
+  `grep -c "sizedIds" web/src/lib/grid/DataGrid.svelte` prints at least `3`.
+- `git diff --name-only "$BASE" -- web/src/routes web/src/lib/components` and
+  `git status --porcelain -- web/src/routes web/src/lib/components` print nothing.
+- `node --check web/scripts/grid-check.cjs` succeeds.
 - `tools/guard.sh` passes.

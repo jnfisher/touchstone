@@ -85,8 +85,7 @@ stay on the server; the page only predicts them (`predictKnob`, `predictSimRound
    - `draftSettings(d: Draft, globalBlock: ExpHrBlock, base: Settings): Settings` returns
      `{ ...base, exp_per_hour: { global: globalBlock, by_character: d.byCharacter }, monster_sim_rounds: clampSimRounds(vbVal(d.simRounds)) }`.
    - Add `export type ToggleKey = 'auto_load_last_char' | 'hide_record_numbers' | 'shops_first' | 'jump_to_compare';`
-     If `Settings` no longer has `jump_to_compare` (U-034a merged first and removed it), leave
-     that member out of `ToggleKey` and skip everything this card says about the jump setting.
+     (U-034a depends on this card and removes the last member with the setting.)
    - Add `export function draftDirty(d: Draft, saved: Draft): boolean` (true when
      `JSON.stringify` of the two differ).
 4. **`settings.svelte.ts`.** `setToggle(key: ToggleKey, value: boolean)` (same body, wider key).
@@ -107,10 +106,9 @@ stay on the server; the page only predicts them (`predictKnob`, `predictSimRound
        `name_in_title` on the view store.
    - **Lists and details** (`data-testid="settings-lists"`, sub-line "Saved on the server, for
      every browser."): `Switch` "Hide record numbers" (`settings-hide-numbers`), `Switch` "Show
-     shops first in an item's sources" (`settings-shops-first`) and, only while `Settings` still
-     has `jump_to_compare`, `Switch` "Open Compare after adding a record to it"
-     (`settings-jump-compare`, the tick U-010a put in the dialog; U-034a removes it with the
-     setting). Each is
+     shops first in an item's sources" (`settings-shops-first`) and `Switch` "Open Compare
+     after adding a record to it" (`settings-jump-compare`, the tick U-010a put in the dialog;
+     U-034a, which runs after this card, removes it with the setting). Each is
      `bind:checked={() => settings.current[key], (v) => void settings.setToggle(key, v)}` (so a
      failed save shows the stored value again) with `disabled={settings.saving}`; a failure shows
      `settings.error` in `settings-problem`.
@@ -175,8 +173,8 @@ stay on the server; the page only predicts them (`predictKnob`, `predictSimRound
    - `theme.test.ts`: 'hands out one shared theme store' (`getThemeStore() === getThemeStore()`,
      and it does not throw without `document`). `view.test.ts` already has U-012's
      'getViewStore is one shared store' and is not edited.
-   - If `jump_to_compare` is still a setting: `settings.test.ts` 'keeps what the draft does not
-     hold' also sets `jump_to_compare: true` on the base and expects it back.
+   - `settings.test.ts` 'keeps what the draft does not hold' also sets `jump_to_compare: true`
+     on the base and expects it back (U-034a drops that line with the setting).
 10. **Script.** `web/scripts/settings-shots.cjs`: open `${base}/settings#advanced` and wait for
     `settings-page` instead of clicking `settings-button` and waiting for `settings-dialog`; after
     `settings-save` wait for `settings-saved`; reload the page instead of reopening the dialog. The
@@ -205,7 +203,7 @@ Decisions
   and the page shows what will be stored before it is.
 - "Show shops first" lives here: the Options menu that held it is gone. The jump-to-Compare tick
   U-010a parked in the dialog comes along as a switch for as long as the setting exists, so no
-  stored setting loses its control between this card and U-034a, whichever merges first.
+  stored setting loses its control between this card and U-034a, which runs after it.
 - The rail's theme toggle stays beside the page's Dark and Light buttons: both write the one
   shared theme store.
 - Dark and Light only; no "follow the system" choice (the brief makes dark the default).
@@ -213,6 +211,9 @@ Decisions
   enabled Save, and nothing else on the page can be lost.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes;
   `(cd web && npx vitest run src/lib/settings.test.ts src/lib/settings.store.test.ts src/lib/theme.test.ts src/lib/view.test.ts)` passes.
   `tools/guard.sh` passes.
@@ -224,4 +225,4 @@ Decisions
 - `grep -c 'href="/settings"' web/src/lib/components/shell/Rail.svelte web/src/lib/components/shell/BottomBar.svelte` prints `1` for each file, and `grep -rn "settings-button" web/src --include=*.svelte` prints exactly one line.
 - `grep -c "getThemeStore\|getViewStore" web/src/routes/+layout.svelte` prints at least `2`.
 - `grep -q "jump_to_compare" web/src/lib/settings.ts && ! grep -q '"settings-jump-compare"' web/src/lib/components/settings/SettingsPage.svelte && echo "jump switch missing"` prints nothing.
-- `test -f web/src/routes/settings/+page.svelte` succeeds; `git diff --stat main -- bin crates` is empty.
+- `test -f web/src/routes/settings/+page.svelte` succeeds; `git diff --stat "$BASE" -- bin crates` is empty.

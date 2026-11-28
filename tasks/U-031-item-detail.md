@@ -10,7 +10,6 @@ touches:
   - web/src/lib/components/detail/item/
   - web/src/lib/components/detail/kinds/items.ts
   - web/src/lib/components/detail/kinds/items.svelte
-  - web/src/lib/components/detail/view.test.ts
   - web/src/lib/itemhover.ts
   - web/src/lib/itemhover.test.ts
   - web/src/lib/components/ItemHover.svelte
@@ -34,7 +33,8 @@ popover shows the same typed values. Closes F4 and the item part of F5 and F8.
   `Source`, `RefTarget`.
 - `tasks/U-030a-detail-framework.md`: Do steps 1 to 5 (`Tile`, `DetailAction`, `DetailContext`,
   `KindLogic`, the parts and their props, how `kinds/<kind>.ts` and `kinds/<kind>.svelte` are
-  picked up), and `web/src/lib/components/detail/` as it is now (`index.ts`, `view.ts`,
+  picked up, and why `registry.ts` is apart from `view.ts`), and
+  `web/src/lib/components/detail/` as it is now (`index.ts`, `view.ts`, `registry.ts`,
   `links.ts`, `GenericBody.svelte`).
 - `web/src/lib/detail.ts` (the types above) and `web/src/lib/detail.samples.ts`
   (`SAMPLE_WEAPON_PANE`, `SAMPLE_ARMOUR_PANE`).
@@ -47,7 +47,6 @@ popover shows the same typed values. Closes F4 and the item part of F5 and F8.
   `web/src/lib/dialogs.svelte.ts` (`dialogs.showResults`), `web/src/lib/api.ts`
   (`api.itemChest`). If an earlier card moved the chest list, `grep -rn "itemChest" web/src`.
 - `web/src/lib/components/ui/`: `badge`, `button` (their `index.ts`).
-- If U-032 is merged, `web/src/lib/monsterdetail.ts` for a `fmt` to reuse.
 
 ## Do
 Constraints that bite here: web only (`crates/`, `bin/` and `fixtures/` do not change). Every
@@ -57,9 +56,12 @@ only (`controls.test.ts` and the detail `lint.test.ts` fail on a raw `<button>` 
 `border-input`); colours from theme tokens only; numbers in the `num` class. The gold accent
 (`primary`) marks only the primary action; better and worse use `positive` and `destructive`.
 
-1. **`web/src/lib/itemdetail.ts`** (pure, no Svelte import):
-   - `fmt(n: number): string`: `n.toLocaleString('en-US', { maximumFractionDigits: 2 })` (import
-     the one in `monsterdetail.ts` instead if it exists).
+1. **`web/src/lib/itemdetail.ts`** (pure, no Svelte import; it may import values from
+   `$lib/components/detail/view` (`signed`, `compareVerdict`) and types from `$lib/detail`, but
+   nothing from `registry.ts`, `index.ts` or a `.svelte` file, because the item popover in the
+   layout imports this module):
+   - `fmt(n: number): string`: `n.toLocaleString('en-US', { maximumFractionDigits: 2 })`, its
+     own (do not import another kind's).
    - `itemTiles(it: ItemFacts): Tile[]`, at most six, in this order, each only when its
      condition holds.
      A weapon (`it.weapon` set): `damage` "Damage / round", `fmt(damage.per_round)`, sub
@@ -113,8 +115,9 @@ only (`controls.test.ts` and the detail `lint.test.ts` fail on a raw `<button>` 
      `${before} to ${after}`, verdict `same`). Without `p.item` everything is empty.
 2. **`web/src/lib/components/detail/item/ItemDetail.svelte`** (exported from `item/index.ts`):
    props `{ pane: Pane; ctx: DetailContext }`. Root `data-testid="item-detail"`. Without
-   `pane.item` it renders `<GenericBody {pane} {ctx} />`. Otherwise, with the framework's parts,
-   in this order, each section only when it has content:
+   `pane.item` it renders `<GenericBody {pane} {ctx} />`. Otherwise, with the framework's parts
+   (import each by its file, `../FactTable.svelte`, not through `../index.ts`, which would loop
+   back through `DetailView`), in this order, each section only when it has content:
    a. `usableNote` as a `Badge` (`data-testid="item-usable"`), then section "Requirements":
       `RequirementList`;
    b. section "Compared with what you wear": one `CompareTable` per `item.compare` block;
@@ -143,10 +146,13 @@ only (`controls.test.ts` and the detail `lint.test.ts` fail on a raw `<button>` 
    (`api.itemChest`, its `message` or "Nothing." returned as the status, else
    `dialogs.showResults` with the title `Chest contents: ${pane.header.name} (${pane.number})`,
    the columns "Chance" and "Item" and `chestRows`).
-4. **`ExplorerView.svelte`.** Delete `isChest`, `chests`, `chestNote`, its reset effect and the
-   toolbar block that shows the Chests button and note. Nothing else changes there.
-5. **The popover.** In `itemhover.ts` delete `paneLines` (and the `HoverLine`-typed pane part of
-   the file comment); `itemFacts`, `placeCard` and `hoveredItem` stay. In `ItemHover.svelte`
+4. **`ExplorerView.svelte`.** Delete `isChest`, `chests`, `chestNote`, its reset effect, the
+   toolbar block that shows the Chests button and note, and the imports only they used
+   (`chestRows`, `dialogs`, the `Item` type, if nothing else in the file reads them). Nothing
+   else changes there.
+5. **The popover.** In `itemhover.ts` delete `paneLines`, the `Pane` import it alone used and
+   the part of the file comment that says the abilities come from MME's text; `HoverLine`,
+   `itemFacts`, `placeCard` and `hoveredItem` stay. In `ItemHover.svelte`
    replace the `lines` list with `hoverSummary(shown.pane)`: under the facts, the damage line
    (when not empty) as a row "Damage"; the abilities as `Badge variant="outline"` chips; each
    `unmet` entry on its own line in `text-destructive`; for each compare block a small heading
@@ -167,11 +173,15 @@ only (`controls.test.ts` and the detail `lint.test.ts` fail on a raw `<button>` 
      none); `summarises for the popover` (damage text, abilities then casts, unmet
      requirements, only non-zero stats with their verdicts; a pane without `item` gives empty
      lists).
-   - `web/src/lib/itemhover.test.ts`: delete `describe('pane')` and the `paneLines` import; the
-     other four `describe` blocks stay unchanged.
-   - `web/src/lib/components/detail/view.test.ts`: the case for `kindLogic('items')` now
-     asserts it has `tiles`, `actions` and `sourceTitles`, and that
-     `kindLogic('items').tiles!(SAMPLE_WEAPON_PANE, ctx)` returns the ids of `itemTiles`.
+   - `web/src/lib/itemhover.test.ts`: delete `describe('pane')` and the `paneLines` and `Pane`
+     imports; the other four `describe` blocks stay unchanged.
+   - In `itemdetail.test.ts`, one more case, `registers the kind`: `kindLogic('items')`
+     (imported from `./components/detail/registry`) has `tiles`, `actions` and `sourceTitles`,
+     and `kindLogic('items').tiles!(SAMPLE_WEAPON_PANE, ctx)` returns the ids of `itemTiles`
+     (`ctx` a hand-made `DetailContext` for `items`, `weapons`, panel mode). Import
+     `./itemdetail` before the registry in this file: that is the order the layout loads them
+     in, and the test then also proves there is no import cycle. The framework's own test
+     files are not edited.
 7. **Docs.** `docs/design.md`: in "Item popover" replace the sentence that says the abilities,
    damage line and comparison come from the pane's text with one saying they come from the
    pane's typed `item` (`hoverSummary`); in "Detail views" add one sentence on the item view's
@@ -182,8 +192,9 @@ compare table, `requirements`, `detail-tiles`, `detail-sources`). Removed: `ches
 `chest-note` (now `action-chest` and the action row's `action-status`); no test or file under
 `web/scripts/` names them. New: `item-detail`, `item-usable`, `item-damage`, `item-abilities`,
 `item-casts`, `item-restrictions`, `item-facts`, `action-equip`, `action-backstab`,
-`action-chest`. `web/scripts/detail-shots.cjs` waits for an ability's text, which is still on the
-page; do not edit the scripts.
+`action-chest`. `web/scripts/detail-shots.cjs` is a local helper outside CI that already waits
+for a text the weapon pane stopped showing in an earlier card; U-053 deletes it. Do not edit the
+scripts.
 
 Decisions
 - The item's own numbers are tiles and a Properties table taken from `pane.item`, so the pane no
@@ -192,8 +203,10 @@ Decisions
 - The comparison sits right under the requirements: it is the question the list was opened for.
 - Equip is the one primary (gold) action; it turns into a pressed "Unequip" for a worn item, as
   MME's single "Equip / Unequip Item" entry did.
-- "Add to compare" stays the framework's host action (U-034 turns it into pins); the item kind
+- "Add to compare" stays the framework's host action (U-034a turns it into pins); the item kind
   does not add its own.
+- The chest button leaves `ExplorerView.svelte`'s toolbar here; by now that toolbar is the
+  filter bar's `actions` snippet (U-020b, U-021 and U-030b run before this card).
 - Class and race chips link to the class and race pages; a chip is green only for the active
   character's own class or race when it is allowed.
 - The popover lists changed stats only; the full table is one click away in the panel.
@@ -206,4 +219,8 @@ Decisions
 - `grep -rnE "pane\.rows|\.compare\[[^\]]*\]\.text|compare\.map\(\(c\) => c\.text" web/src/lib/itemdetail.ts web/src/lib/components/detail/item web/src/lib/components/ItemHover.svelte` prints nothing.
 - `grep -rnE "<(input|select|textarea|button)([ >/]|$)|border-input" web/src/lib/components/detail/item web/src/lib/components/detail/kinds` prints nothing.
 - `grep -rnE "(text|bg|border)-(red|green|blue|purple|orange|pink)-|#[0-9a-fA-F]{6}|rgb\(" web/src/lib/components/detail/item web/src/lib/itemdetail.ts web/src/lib/components/ItemHover.svelte` prints nothing.
-- `git diff --stat main -- crates bin fixtures` is empty; `tools/guard.sh` passes.
+- `git diff --stat "$BASE" -- crates bin fixtures` is empty, where `BASE` is the commit this
+  branch started from (`BASE=$(git rev-parse HEAD)` before the first edit; `main` is behind
+  the merged cards, so do not compare with it); `tools/guard.sh` passes.
+- `grep -nE "from +['\"][^'\"]*(registry|\.svelte|components/detail)['\"]" web/src/lib/itemdetail.ts`
+  prints nothing (the popover's module imports no store, no component and not the kinds).

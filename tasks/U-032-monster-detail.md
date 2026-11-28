@@ -26,7 +26,7 @@ semantic tones. The VB colour table leaves the web. Closes the monster part of F
 
 ## Read
 - `docs/ui-overhaul.md`: "What does not change", "Direction" (semantic colours), "Detail views".
-- `tasks/U-004a-detail-api.md`, "Response shape": `Tone`, `NamedRef`, `AbilityFact`,
+- `tasks/U-004a-detail-api.md`, "Response shape": `Tone`, `NamedRef`, `ItemRef`, `AbilityFact`,
   `RefTarget`, `Source`, `SpellRef`, `MonsterAttackFact`, `MonsterFacts`, and the `section` and
   `tone` of `PaneLine` and `LineCell`. `tasks/U-004b-detail-api.md`: Do steps 1 and 2 (which
   lines get which `section`; a monster's `sources` are its spawn rows) and step 7
@@ -97,9 +97,9 @@ A kind registers by its two files in `kinds/`; no shared file is edited to regis
      `game_limit > 0` (`String(m.game_limit)`, `numeric`); `energy` "Energy / round", only when
      `m.attacks.length > 0` (`String(m.energy)`, `numeric`); `cash` "Cash, up to", only when
      `cash` is not null (`m.cash.text`).
-   - `itemTargets(lines: PaneLine[]): Map<number, RefTarget>`: every line target whose table is
-     `items`, by number (U-004a gives those targets their `section`); `itemTarget(map, n)` is
-     the entry or `{ table: 'items', number: n }`.
+   - `itemTarget(ref: ItemRef): RefTarget`: `{ table: 'items', number: ref.number, section:
+     ref.section }` (U-004a's `ItemRef` carries the list the item is shown in, so the link is
+     built from the typed facts alone).
    - `spellTarget(n: number): RefTarget`: `{ table: 'spells', number: n, section: 'spells' }`;
      `monsterTarget(n)` the same for monsters.
    - `vsMobOf(name: string, m): VsMob`: `{ name, ac: String(m.ac), dr: String(m.dr), dodge:
@@ -122,7 +122,7 @@ A kind registers by its two files in `kinds/`; no shared file is edited to regis
       "Max" (`num`, with `toneClass(row.tone)`), and the note in muted text.
    b. `DetailSection` "Details": a `FactTable` of `monsterFacts` in a wrapper
       `data-testid="monster-facts"`; under it, in `data-testid="monster-links"`, one row each
-      for `weapon` ("Weapon", a `RecordLink` to `itemTarget(map, weapon.number)`),
+      for `weapon` ("Weapon", a `RecordLink` to `itemTarget(weapon)`),
       `create_spell` ("Casts when it appears") and `death_spell` ("Casts when it dies"): a
       `RecordLink` to `spellTarget(...)` and the `effect` after it in muted text.
    c. `DetailSection` "Abilities" (only with abilities or guards): a `ChipList` of the
@@ -130,7 +130,7 @@ A kind registers by its two files in `kinds/`; no shared file is edited to regis
       guards, the line "Guarded by" and a `ChipList` whose items link with `monsterTarget`, in
       `data-testid="monster-guards"`.
    d. `DetailSection` "Drops" with `count`, only with drops: table
-      `data-testid="monster-drops"`, columns "Item" (`RecordLink` to `itemTarget`) and "Chance"
+      `data-testid="monster-drops"`, columns "Item" (`RecordLink` to `itemTarget(drop.item)`) and "Chance"
       (`chanceText`, `num`).
    e. `<p role="status" data-testid="monster-note">` for the message of a "Counters" button
       (step 4), empty when there is none.
@@ -198,16 +198,16 @@ A kind registers by its two files in `kinds/`; no shared file is edited to regis
      `cash` each with and without its condition; the three wordings of `hostile`);
      `reads dodge from ability 34` (none gives 0; two entries give the last), and `vsMobOf`
      gives strings;
-     `links items through the line targets` (hand-written lines: one with a target `{ table:
-     'items', number: 7, section: 'weapons' }`, one with a spell target, one with `target:
-     null`; `itemTarget(map, 7)` has `section` `weapons`, `itemTarget(map, 8)` is `{ table:
-     'items', number: 8 }`, and the map has one entry);
+     `links items by the section the server gives` (`itemTarget({ number: 7, name: 'Test
+     Blade', section: 'weapons' })` is `{ table: 'items', number: 7, section: 'weapons' }`, and
+     an `items` ref keeps `items`);
      `keeps the calculated lines and their positions` (eight hand-written lines, one per
      section in the order `attributes, drops, attacks, damage, scripting, lair, reach, spawns`:
      `calcLines` returns the four of `CALC_SECTIONS` and `index` is `[3, 4, 5, 6]`);
      `offers the actions that fit` (`monsterActionList(true)` is `hit-calc`, `vs-weapons`,
      `vs-spells`; `monsterActionList(false)` is `hit-calc`);
-     `registers the kind` (`kindLogic('monsters')`, imported from `./components/detail/view`,
+     `registers the kind` (`kindLogic('monsters')`, imported from
+     `./components/detail/registry`, where U-030a put it,
      has `tiles`, `actions` and the heading "Where it spawns", and its `tiles` for the sample
      have the ids of `monsterTiles`). The case lives here, not in the framework's
      `view.test.ts`, so the kind cards of this wave do not edit one file.
@@ -234,22 +234,26 @@ Decisions
   framework's `LinesTable`; everything else is typed.
 - The damage a monster deals per round is a tile and a small table from `monster.damage`; the
   `attacks` lines that say the same are not shown.
-- Item links take their `section` from the line targets the response already carries, so the
-  body loads no table.
+- Item links take their `section` from the `ItemRef`s of `pane.monster` (U-004a, U-004b), so
+  the body loads no table and reads no line.
 - "Weapons against it" and "Spells against it" use the monster's own AC, DR, dodge and MR. The
   lair-average variant stays on the list's right-click menu, which has the row.
 - "Find counters" is a button beside each spell of the attack tables, because the typed tables
   have no right-click menu; the right-click on the remaining lines works as before. The
   "Casts when it appears" and "Casts when it dies" rows link to the spell and carry no button:
   the spell's own view has "Find counters" (U-033a).
-- `RecordView.svelte` gets one edit here (step 5). U-034a edits the same block and lists this
-  card in its `depends`, so the two do not meet in a merge.
+- `RecordView.svelte` gets one edit here (step 5): U-030b leaves the monster's copy text to
+  this card. U-034a edits the same block and lists this card in its `depends`, so the two do
+  not meet in a merge.
 - Hostility is a fact row, not a badge: the header badges are the server's.
 - The greeting textblock number (`greet_textblock`) is not shown; it is in Copy details.
 - The "Reachable" route opens on the record page too; the "compute" row there stays plain
   until its host passes `onReachCompute`.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes.
 - `(cd web && npx vitest run src/lib/monsterdetail.test.ts src/lib/components/detail src/lib/monsters.test.ts src/lib/controls.test.ts)` passes.
 - `grep -rn "lineColorClass\|COLOR_CLASS" web/src` prints nothing.
@@ -258,5 +262,5 @@ Decisions
 - `grep -rnE "(text|bg|border)-(red|green|blue|purple|orange|pink)-|#[0-9a-fA-F]{6}|rgb\(" web/src/lib/components/detail/monster web/src/lib/monsterdetail.ts` prints nothing.
 - `test -f web/src/lib/components/detail/kinds/monsters.ts && test -f web/src/lib/components/detail/kinds/monsters.svelte && test -f web/src/lib/components/detail/monster/MonsterDetail.svelte && test -f web/src/lib/components/detail/monster/AttackTable.svelte` succeeds.
 - `grep -c "LinesTable" web/src/lib/components/detail/monster/MonsterDetail.svelte` prints at least `1`.
-- `git diff --stat main -- crates bin fixtures` is empty.
+- `git diff --stat "$BASE" -- crates bin fixtures` is empty.
 - `tools/guard.sh` passes.

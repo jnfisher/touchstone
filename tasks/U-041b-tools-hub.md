@@ -31,7 +31,10 @@ blue checkboxes and selects) for the tools.
   `web/src/lib/components/ui/{button,input,checkbox,radio-group,select}/`.
 - `web/src/lib/controls.test.ts` (the two patterns it bans) and `web/src/app.css` (the `num` utility).
 - `web/src/lib/components/calc/styles.ts` (`inputCls` is the class string being retired here).
-- Every `.svelte` file in `web/src/lib/components/calc/`. List what to convert with
+- Every `.svelte` file in `web/src/lib/components/calc/`, as U-041a left them (U-011a changed
+  the links in `GearPlanCalc` and `WeaponSimCalc` before that). U-030b, U-040c and U-044 edit the
+  same components after or beside this card: U-040c and U-044 wait for it; U-030b only swaps the
+  detail block of `WeaponSimCalc.svelte`, which holds no control. List what to convert with
   `grep -nE "inputCls|border-input|<(input|select|textarea|button)" web/src/lib/components/calc/*.svelte`.
 
 ## Do
@@ -114,15 +117,20 @@ Decisions
 - The pickers are not rebuilt on `popover` or `command`: their keyboard handling works and the
   Monsters tab's party picker shares `CharacterDropdown`.
 - `labelCls`, `cardCls` and `headingCls` stay until the last importer of `styles.ts` outside this
-  directory is converted (U-040, U-042); deleting `styles.ts` is a follow-up for U-052.
+  directory is converted (U-040a, U-042); U-052b step 8 deletes `styles.ts`.
 - If a shared control lacks something this card needs, write `## Blocked` in the PR body naming the
   control and the prop; do not write a local replacement.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes;
   `(cd web && npx vitest run src/lib/controls.test.ts)` passes. `tools/guard.sh` passes.
 - `grep -rnE "<(input|select|textarea|button)([ >/]|$)" web/src/lib/components/calc --include=*.svelte` prints nothing.
 - `grep -rnE "inputCls|border-input" web/src/lib/components/calc --include=*.svelte` prints nothing.
 - `grep -rn "tabular-nums" web/src/lib/components/calc --include=*.svelte | grep -v "font-mono"` prints nothing.
-- The ids are all still there: `git diff main -- web/src/lib/components/calc | grep -E '^-' | grep -oE 'testid="[^"{]+"' | sort -u > /tmp/removed.txt; git diff main -- web/src/lib/components/calc | grep -E '^\+' | grep -oE 'testid="[^"{]+"' | sort -u > /tmp/added.txt; comm -23 /tmp/removed.txt /tmp/added.txt` prints nothing.
-- `git diff --stat main -- bin crates web/src/lib/components/calc/styles.ts web/src/lib/controls-legacy.ts` is empty.
+- The ids are all still there:
+  `comm -23 <(git diff "$BASE" -- web/src/lib/components/calc | grep -E '^-' | grep -oE 'testid="[^"{]+"' | sort -u) <(git diff "$BASE" -- web/src/lib/components/calc | grep -E '^\+' | grep -oE 'testid="[^"{]+"' | sort -u)`
+  prints nothing (no scratch file is written).
+- `git diff --stat "$BASE" -- bin crates web/src/lib/components/calc/styles.ts web/src/lib/controls-legacy.ts` is empty.

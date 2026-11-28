@@ -3,7 +3,7 @@ id: U-052a
 title: Words for columns and labels
 model: sonnet
 phase: 7
-depends: [U-021, U-022, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044]
+depends: [U-051, U-021, U-022, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044]
 touches:
   - web/src/lib/wording.ts
   - web/src/lib/wording.test.ts
@@ -40,7 +40,8 @@ the words live in the web. Closes F12. (Accessibility is U-052b.)
 - `web/src/lib/controls.test.ts` (U-001b) as the model for a source lint with
   `import.meta.glob(..., { query: '?raw', import: 'default', eager: true })`.
 - The label sites, found by step 4's lint. When this card was written they included
-  `web/src/lib/character.ts` (`DERIVED_STAT_NAMES`, the find-best groups), `paste.ts`,
+  `web/src/lib/character.ts` (`DERIVED_STAT_NAMES`; U-040c removed the find-best groups),
+  `paste.ts`,
   `weaponsim.ts` (`headerName` values), `monsters.ts`, `contextmenu.ts`, `realm.ts` (the cause
   texts), `options.svelte.ts`, and the calculator, filter, settings and character components.
 
@@ -169,10 +170,13 @@ Constraints that bite here:
   workflow).
 - Text the server sends is not reworded here. If a server-sent string shown in the UI contains a
   banned term, list it under `## Follow-ups` in the PR body with the Rust file that produces it.
-- U-050, U-051 and U-052b are in the same wave and edit many of the same components: change
-  only strings.
+- U-050 and U-051 ran before this card and U-052b runs after it (the four sweeps of this wave
+  are chained through `depends`); change only strings. The texts U-050 wrote in
+  `web/src/lib/states.ts` and `components/state/` fall under the lint like any other.
 - The lint is absolute, so this card runs after every card that writes labels (hence the long
-  `depends`, which adds U-021, U-022, U-032, U-034b and U-044 to the brief's list).
+  `depends`, which adds U-021, U-022, U-032, U-034b, U-044 and, for the order of the sweeps,
+  U-051 to the brief's list). A card of phase 8 that merges later (A-003b, A-003c) is checked
+  by it like any other.
 
 Decisions
 - The words live in the web, keyed by tab and column id, instead of a new server field: the
@@ -186,11 +190,14 @@ Decisions
   open the hint stays general rather than guess.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `cd web && npm ci && npm run check && npm test && npm run build` pass.
 - `cd web && npx vitest run src/lib/wording.test.ts src/lib/evaluate.test.ts` passes.
 - `grep -rnE "Armr|BSAccu|Calc\. |works as in MME" web/src --include=*.svelte --include=*.ts | grep -v "\.test\.ts" | grep -vE "^\S+:[0-9]+:\s*(//|\*|/\*|<!--)" | grep -v "lib/wording.ts" | grep -v "// wire text"` prints nothing.
 - `grep -c "mmeHeader" web/src/lib/evaluate.ts` and `grep -c "copyHeader" web/src/lib/grid/DataGrid.svelte` are each at least `1`.
-- `git diff --name-only main -- crates bin fixtures` prints nothing.
+- `git diff --name-only "$BASE" -- crates bin fixtures` prints nothing.
 - `cargo test -p touchstone --test all evaluate::columns_follow_the_list_views` still passes (the
   server's headers are untouched).
 - `tools/guard.sh` passes.

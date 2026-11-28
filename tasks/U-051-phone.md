@@ -3,7 +3,7 @@ id: U-051
 title: Phone pass
 model: sonnet
 phase: 7
-depends: [U-040, U-041a, U-041b, U-042]
+depends: [U-050, U-021, U-022, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044]
 touches:
   - web/src/lib/layout.ts
   - web/src/lib/layout.test.ts
@@ -43,7 +43,7 @@ navigation; U-053 then checks the result in a browser.
 - `web/src/lib/components/SplitPane.svelte` whole, and its users:
   `grep -rn "<SplitPane" web/src --include=*.svelte` (when this card was written:
   `ExplorerView.svelte`, `chests/ChestsTab.svelte`, `calc/WeaponSimCalc.svelte`,
-  `character/RealmView.svelte`; later cards may have added or removed some).
+  `character/RealmView.svelte`; U-040b replaced the last with `character/CharacterTab.svelte`).
 - `web/src/lib/grid/DataGrid.svelte`: the props, `onMount` (`createGrid`,
   `onFirstDataRendered`), the `onRowClick` prop.
 - `web/src/lib/components/ui/sheet/` (U-001c: `Root`, `Content` with `side="bottom"`, `Title`),
@@ -51,7 +51,10 @@ navigation; U-053 then checks the result in a browser.
 - `web/src/routes/+layout.svelte` and `web/src/lib/components/shell/` (U-010b: `TopBar`,
   `BottomBar`, `StatusControl`), `web/src/lib/components/search/` (U-022), `web/src/app.html`.
 - The pages as the earlier cards left them. Run the survey of step 1 and read each file it
-  names; do not read the rest.
+  names; do not read the rest. (`depends` names U-050, which runs first in this wave, and the
+  last card of every chain that writes UI: U-040d and U-040b, U-041b and U-042 for the brief's
+  U-040, U-041 and U-042, and with them the lists, detail views, search, Compare and Settings
+  this card also lays out.)
 - `web/src/lib/controls.test.ts` as the model for a source lint with
   `import.meta.glob(..., { query: '?raw', import: 'default', eager: true })`.
 - `web/scripts/header-shots.cjs` (U-010b: it already has a 390 px run).
@@ -59,9 +62,10 @@ navigation; U-053 then checks the result in a browser.
 ## Do
 Constraints that bite here: web only; no value, text, request or test id changes; this card
 changes layout classes, `SplitPane`, one grid behaviour and three overlay class strings.
-Svelte 5 runes, TypeScript strict, shared controls, colours from theme tokens. U-050, U-052a
-and U-052b run in the same wave and edit many of the same components: keep each edit to the
-classes a rule names, and do not reformat. There is no browser in PR CI: the checks are Vitest
+Svelte 5 runes, TypeScript strict, shared controls, colours from theme tokens. The four sweeps of
+this wave edit many of the same components and run in a fixed order, U-050, then this card, then
+U-052a and U-052b: the state components of U-050 (`components/state/`) are there and fall under
+the rules below; keep each edit to the classes a rule names, and do not reformat. There is no browser in PR CI: the checks are Vitest
 and grep, and nothing here asks anyone to look at a screen.
 
 The widths: **phone** is below 768 px (`md`), **rail** is from 1024 px (`lg`), a list and its
@@ -89,7 +93,8 @@ panel sit side by side from 1100 px (the existing `stackBelow`).
    `data-mode={mode}` and keeps `data-stacked` (true only for `'stacked'`). In `'sheet'` mode
    the list takes the whole box (`collapsed` is ignored), there is no separator, and the detail
    is rendered in `Sheet.Root bind:open={detailOpen}` with `Sheet.Content side="bottom"
-   class="h-[85dvh] p-0" data-testid="detail-sheet"`: a `Sheet.Title class="sr-only"` with
+   class="h-[85dvh] gap-0 px-0 pt-0" data-testid="detail-sheet"` (not `p-0`: the class merge
+   would drop the bottom padding rule F gives the sheet): a `Sheet.Title class="sr-only"` with
    `detailTitle`, then `<div class="min-h-0 flex-1 overflow-auto"
    data-testid="split-detail">{@render right()}</div>`. The other two modes render exactly as
    today.
@@ -121,13 +126,17 @@ panel sit side by side from 1100 px (the existing `stackBelow`).
      `max-w-full` or moves behind a breakpoint. Filter and search boxes that are `w-56` or
      `w-64` become `w-full sm:w-56` (or `sm:w-64`).
    - **D. Dynamic viewport height.** `h-screen` becomes `h-dvh` and `100vh` becomes `100dvh`
-     everywhere (the map's `calc(100vh - 190px)` included).
+     everywhere. U-010b already did the layout and U-042 the map (`100dvh`, `60dvh`); this rule
+     catches what is left.
    - **E. Touch targets in the frame.** The bottom bar's buttons are at least `h-14`, the
      links in its sheets and in the search results at least `min-h-11`. Buttons inside pages
      keep the shared sizes.
    - **F. Overlays fit.** `ui/dialog/dialog-content.svelte`: `max-h-[calc(100vh-2rem)]`
      becomes `max-h-[calc(100dvh-2rem)]`. `ui/sheet/sheet-content.svelte`: the bottom side's
-     `max-h-[85vh]` becomes `max-h-[85dvh]` and gains `pb-[env(safe-area-inset-bottom)]`.
+     `max-h-[85vh]` becomes `max-h-[85dvh]` and gains
+     `pb-[max(1rem,env(safe-area-inset-bottom))]` (the larger of the sheet's own padding and
+     the safe area; a bare `pb-[env(...)]` would replace the `p-4` bottom padding with 0 on
+     every screen without a home bar, the navigation sheets of U-010b included).
      `ui/popover/popover-content.svelte`: add `max-w-[calc(100vw-1rem)]`. Nothing else in
      `ui/` changes.
    - **G. Safe area.** `app.html`: the viewport meta becomes `width=device-width,
@@ -183,9 +192,9 @@ panel sit side by side from 1100 px (the existing `stackBelow`).
 
 Test ids. New: `detail-sheet`. Kept: `split`, `split-list`, `split-detail`, `toggle-detail`
 (hidden on a phone, still in the page), `detail`, and every id of the files touched: this card
-changes classes, not structure, outside `SplitPane`. `web/scripts/smoke.cjs`,
-`detail-shots.cjs`, `layout-shots.cjs` and `screenshots.cjs` run at desktop widths and need no
-change.
+changes classes, not structure, outside `SplitPane`. Of the other `web/scripts/*.cjs` that
+still exist, only `layout-shots.cjs` has a 390 px run: it clicks a row and waits for `detail`,
+which now appears in the sheet, so it needs no change; the rest run at desktop widths.
 
 Decisions
 - A phone shows the detail as a bottom sheet over the list (U-001c built the sheet for this),
@@ -204,14 +213,19 @@ Decisions
   is U-053's.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes;
   `(cd web && npx vitest run src/lib/phone.test.ts src/lib/layout.test.ts src/lib/controls.test.ts src/lib/shell.test.ts)` passes.
-- `tools/guard.sh` passes; `git diff --stat main -- bin crates fixtures` is empty.
+- `tools/guard.sh` passes; `git diff --stat "$BASE" -- bin crates fixtures` is empty.
 - `grep -rnE "h-screen|100vh" web/src --include=*.svelte` prints nothing.
 - `for f in $(grep -rl "<SplitPane" web/src --include=*.svelte); do grep -q "bind:detailOpen" "$f" || echo "no sheet: $f"; done` prints nothing.
 - `grep -c "viewport-fit=cover" web/src/app.html` prints `1`; `grep -c "safe-area-inset" web/src/routes/+layout.svelte` prints at least `2`.
 - `grep -c "100dvh" web/src/lib/components/ui/dialog/dialog-content.svelte` prints `1`; `grep -c "max-w-\[calc(100vw-1rem)\]" web/src/lib/components/ui/popover/popover-content.svelte` prints `1`.
-- `diff <(git grep -ohE 'data-testid="[^"{]+"' main -- web/src | sort -u) <(grep -rohE 'data-testid="[^"{]+"' web/src | sort -u)`
+- `diff <(git grep -ohE 'data-testid="[^"{]+"' "$BASE" -- web/src | sort -u) <(grep -rohE 'data-testid="[^"{]+"' web/src | sort -u)`
   prints only the added line `data-testid="detail-sheet"` (no other test id was added, removed
-  or renamed).
+  or renamed; `$BASE`, not `main`, so that the cards built before this one do not show up).
+- `grep -c "safe-area-inset-bottom" web/src/lib/components/ui/sheet/sheet-content.svelte` prints `1`, and
+  `grep -c "85vh" web/src/lib/components/ui/sheet/sheet-content.svelte` prints `0`.
 - `node --check web/scripts/header-shots.cjs` succeeds.

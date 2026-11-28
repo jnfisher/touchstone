@@ -53,8 +53,9 @@ with U-004b it closes the server side of F4 and F5.
 
 ## Response shape
 Written as TypeScript; the Rust structs serialize to exactly these names. Every key of a typed
-object is always present (`null` where it does not apply); only the per-kind objects on `Pane` are
-optional. Numbers are JSON numbers. "model" means the value is read from the `touchstone-model`
+object is always present (`null` where it does not apply). The only keys that can be absent are
+the ones written with `?` below: the per-kind objects on `Pane`, `Badge.tone`, and `key` and
+`section` of a `RefTarget`. Numbers are JSON numbers. "model" means the value is read from the `touchstone-model`
 record, "rules" from a value the rules crate already computes, "parsed" from the MME text of the
 same response.
 
@@ -64,6 +65,8 @@ export type Tone = 'positive' | 'destructive' | 'info' | 'warning' | 'violet' | 
 export interface CodeLabel { code: number; label: string }
 /** A record: its number and its own name without the number ('' when the record is missing). */
 export interface NamedRef { number: number; name: string }
+/** An item named from another kind's facts, with the list it is shown in (`section_of_item`). */
+export interface ItemRef extends NamedRef { section: 'weapons' | 'armour' | 'items' }
 export interface Badge { id: string; label: string; tone?: Tone }
 export interface DetailHeader { name: string; number: number; badges: Badge[] }
 /** One ability slot as GetAbilityStats words it. */
@@ -91,16 +94,17 @@ export interface Source {
   note: string | null;
   /** Percent. */
   chance: number | null;
-  /** An item's shop rows: the prices as MME words them ("12 gold"). */
+  /** An item's shop rows: the prices as MME words them ("12G", "60S"). */
   buy: string | null;
   sell: string | null;
-  /** The chest a monster's drop comes in ("iron chest (10%)"). */
+  /** The chest a monster's drop comes in ("iron chest"; a one-column row keeps "iron chest (10%)"). */
   via: string | null;
   target: RefTarget | null;
 }
 
 export interface Pane {
   // unchanged: kind, number, text, rows, references, lines?, compare, charm?, charm_label?, errors
+  // (A-001b adds an optional top-level `description` for items; it is not part of `item`.)
   header: DetailHeader;
   sources: Source[];
   item?: ItemFacts;        // kind 'items'
@@ -168,7 +172,7 @@ export interface ItemFacts {
 |---|---|---|
 | `header.name`, `header.number` | model | the record |
 | `header.badges` (items) | model: `type` always (`ItemType` label); a weapon adds `weapon_type`; armour with `worn > 0` adds `slot` then `armour_type`; `limit > 0` adds `limited` ("Limit n"); `!in_game` adds `not_in_game` ("Not in game", tone `muted`) | unit test |
-| `type`, `slot`, `armour_type`, `weapon.type`, `weapon.min/max/speed/str_req`, `weight`, `limit`, `price`, `uses`, `flags`, `in_game` | model (`encum` is `weight`; `hands` is 2 for weapon types 1 and 3) | `flags` and `uses` to the `flags` and `uses` rows; `speed`, `str_req`, `limit` to the `summary` row |
+| `type`, `slot`, `armour_type`, `weapon.type`, `weapon.min/max/speed/str_req`, `weight`, `limit`, `price`, `uses`, `flags`, `in_game` | model: `weight` is `encum`; `weapon` is set when `item_type == 1` and `hands` is 2 for weapon types 1 and 3; `armour_type` is set when `item_type == 0`, `slot` when `item_type == 0 && worn > 0`; `price` is `price` with `currency` (`Currency`) as `coin`; `uses` is `{ count: use_count, retained: retain_after_uses }`, `null` when `use_count <= 0`; `flags` are `!gettable`, `not_droppable`, `destroy_on_death` | `flags` to the `flags` row ("Not Getable", "Not Droppable", "Destroys On Death" each present exactly when its flag is true); `uses` to the `uses` row (starts with the count; ends "start/max" when retained); `speed`, `str_req`, `limit` to the `summary` row |
 | `ac`, `dr` | model, divided by 10 | `summary` row "AC/DR: a/b": `a` is `ac` rounded up to a whole number, `b` is `dr` |
 | `level_req`, `accuracy`, `weapon.bs_accuracy` | rules (`ItemFacts`, step 1) | `summary` row "LVL Req", "Accy", "BS" |
 | `abilities`, `casts` | rules (`ItemFacts`) | the `abilities` row, rebuilt and compared whole; each cast's effect and chance found in the `casts` row, in order |
@@ -176,7 +180,7 @@ export interface ItemFacts {
 | `requirements`, `usable` | model + `Ctx::who`; `usable` is `item_is_usable_by_char` | `strength` to the `notice` row; `usable` implication test |
 | `damage` | rules (`ItemFacts.attack`) | the `weapon_damage` row, rebuilt and compared whole |
 | `compare[].against`, `slot` | rules (`ItemFacts.compared`) | `compare[i].label` |
-| `compare[].stats`, `kinds` | model, both records | the printed differences |
+| `compare[].stats`, `kinds` | model, both records (`accuracy` here is the record's own `accy`, not the summed `accuracy` above, because that is what MME compares) | the printed differences |
 | `compare[].changes` | parsed from `compare[i].text` | re-joined, equals the text |
 | `sources` | parsed from `references` (kind, cells, tags) | substring and prefix tests |
 | `target.section` | model | unit test |
@@ -205,12 +209,12 @@ export interface MonsterFacts {
   follow_pct: number; charm_level: number; bs_defense: number;
   energy: number;                       // per round; 1000 when the record has none
   cash: { copper: number; text: string } | null;
-  weapon: NamedRef | null;
+  weapon: ItemRef | null;
   create_spell: SpellRef | null; death_spell: SpellRef | null;
   greet_textblock: number | null;
   abilities: AbilityFact[];
   guards: NamedRef[];
-  drops: { item: NamedRef; chance: number }[];
+  drops: { item: ItemRef; chance: number }[];
   between_rounds: { spell: NamedRef; effect: string; level: number; chance: number }[];
   attacks: MonsterAttackFact[];
   damage: { versus: 'none' | 'character' | 'party'; avg: number; max: number | null; note: string }[];
@@ -242,12 +246,14 @@ export interface ShopFacts {
   min_level: number; max_level: number; markup_pct: number;
   class: NamedRef | null;
   charm: number; charm_label: string; show_sell: boolean;
-  stock: { item: NamedRef; max: number;
+  stock: { item: ItemRef; max: number;
            regen: { minutes: number; pct: number; amount: number } | null; regen_text: string;
            copper: number; price: string }[];
   training: { level: number; copper: number; price: string }[];
 }
 export interface ClassFacts {
+  // the figures the Classes list prints: exp table + 100, combat level - 2, and the HP roll
+  // per level from hp_min to hp_max (the stored MaxHits is the width of the roll, not its top)
   exp_pct: number; combat: number; hp_min: number; hp_max: number;
   weapon: CodeLabel; armour: CodeLabel; magery: CodeLabel; magery_level: number;
   abilities: AbilityFact[];
@@ -265,7 +271,9 @@ Constraints that bite here: no existing field, text or number of the response ch
 tests of `panes.rs` and `monsters.rs` keep passing with no change to what they assert about MME
 text. The rules crate gains fields only (nothing it prints changes). Tests are modules of
 `tests/all/main.rs`, deterministic, and say above each pinned value where it came from. No MME
-data in the web samples: they are invented records.
+data in the web samples: they are invented records. If `Item` already has a `description` field
+when this card starts (A-001a merged first), every `Item { .. }` literal written here sets
+`description: None`; otherwise A-001a adds that line later.
 
 1. **Rules: keep what `PullItemDetail` already works out.** In `detail/item.rs` add (all `pub`,
    `#[derive(Debug, Clone, Default, PartialEq)]`):
@@ -276,9 +284,10 @@ data in the web samples: they are invented records.
      Vec<ItemAbility>, casts: Vec<ItemCast>, compared: Vec<ComparedTo>, attack:
      Option<AttackDamage>, attack_type: i32, attack_level: Option<i32>, forced_stealth: bool }`
    - `ItemDetail` gains `pub facts: ItemFacts`.
-   Fill it in `Run::steps` without changing a line that builds text: in the ability loop push an
-   `ItemAbility` for every `t` that is not blank and is appended to `s_abil` (cases 116,
-   22/105/106/135 and the default); in case 43 push `ItemCast { spell: v, effect: eq, percent: n_percent }`; after the
+   Fill it in `Run::steps` without changing a line that builds text: in the ability loop (cases
+   116, 22/105/106/135 and the default) push an `ItemAbility` exactly when the `aa(&s_abil, &t)`
+   call changes `s_abil` (compare the length before and after), so the pushed texts joined with
+   `", "` are `s_abil`; in case 43 push `ItemCast { spell: v, effect: eq, percent: n_percent }`; after the
    loop set `level_req = lvl_req`, `bs_accuracy = bs_acc`, `accuracy = n_acc` (after the item's own
    `accy` is added); in the "Compared to" loop push `ComparedTo { slot, number: other.number }`;
    in the weapon block, inside `if dmg.swings > 0.0`, set `attack = Some(dmg.clone())`,
@@ -286,75 +295,101 @@ data in the web samples: they are invented records.
    attack == 4 && force_calc`. In `pull_item_detail`'s error arm also reset `run.out.facts` to its
    default.
    Test in `crates/touchstone-rules/tests/all/item_detail.rs`, inside the loop of
-   `item_detail_matches_the_oracle` (or a second test that walks the same cases): the
-   `facts.abilities[].text` joined with `", "` equals the `Abilities` row's value, there is one
-   `facts.casts` entry per ability 43 of the item, and `facts.attack.is_some()` exactly when a
-   `WeaponDamage` row exists.
+   `item_detail_matches_the_oracle` (or a second test that walks the same cases), for every
+   result whose `errors` is empty: the `facts.abilities[].text` joined with `", "` equals the
+   `Abilities` row's value (no such row: no abilities), there is one `facts.casts` entry per
+   ability 43 of the item, and `facts.attack.is_some()` exactly when a `WeaponDamage` row
+   exists. A result with errors has `facts == ItemFacts::default()`.
 2. **Module.** `bin/touchstone/src/structured/mod.rs` and `structured/item.rs`; `mod structured;`
    in `lib.rs`. `mod.rs` holds the shared types (`Tone`, `CodeLabel`, `NamedRef`, `Badge`,
    `HeaderJson`, `AbilityJson`, `SourceJson`) and helpers:
    - `code_label(code: i32, label: Option<&'static str>) -> CodeLabel` ("Unknown ({code})" for
      `None`); call it with the model enums, e.g. `ItemType::from_code(c).map(ItemType::label)`.
-   - `ability(env: &AbilityEnv, slot, text: String) -> AbilityJson` (`name` is
-     `get_ability_name(env.profile, n, false)`); make `detail::line` and `detail::stats`
-     `pub(crate)` if you reuse them.
+   - `ability(profile: Profile, ability: i32, value: i32, text: String) -> Option<AbilityJson>`:
+     `None` for an empty text (an ability MME prints nothing for is not listed, for any kind);
+     `name` is `get_ability_name(profile, n, false)` (`''` when the number does not fit an
+     `i16`), as `detail::line` does. Make `detail::line` and `detail::stats` `pub(crate)` if
+     you reuse them.
    - `section_of_item(world: &World, number: i32) -> &'static str`: item type 1 is `weapons`; type
      0 with `worn != 0` is `armour`; everything else, and a missing item, is `items` (the rule of
      `itemSlug` in `web/src/lib/detail.ts`).
+   - `ItemRef { number, name, section }` and `item_ref(world: &World, number: i32) -> ItemRef`
+     (the item's own name, `''` when it is missing, and `section_of_item`). U-004b uses it for a
+     monster's weapon and drops and a shop's stock, so a link to an item needs no items table
+     in the browser.
    - `sources(refs: &[RefJson]) -> Vec<SourceJson>` (step 5).
 3. **`Target.section`.** `panes::Target` gains `#[serde(skip_serializing_if = "Option::is_none")]
    pub section: Option<&'static str>`. `target_of` and `line_target` leave it `None`; a new
-   `fn with_section(world: &World, t: &mut Target)` sets it (`items`: `section_of_item`;
+   `pub(crate) fn with_section(world: &World, t: &mut Target)` (U-042 calls it from `rooms.rs`
+   for a room's reference rows) sets it (`items`: `section_of_item`;
    `monsters`, `spells`, `shops`, `rooms`: the table's own name) and `build` applies it to every
    `references[].target` and `lines[].target` before returning. `rooms.rs` builds two `Target`
    literals: add `section: None` there and change nothing else in that file.
 4. **Envelope.** `PaneJson` gains `header: HeaderJson`, `sources: Vec<SourceJson>` and
    `#[serde(skip_serializing_if = "Option::is_none")] item: Option<ItemJson>`. Every pane sets
    `header.name` and `header.number` from its record (monster and spell names are `Option`: use
-   `''` for `None`); badges for the other five kinds stay empty until U-004b. `sources` is
-   `structured::sources(&out.references)` for every kind.
-5. **Sources.** For each `RefJson` `r`:
+   `''` for `None`); badges for the other five kinds stay empty until U-004b. `sources` is set
+   in one place, in `build`, after step 3 has put the sections on the targets:
+   `out.sources = structured::sources(&out.references)` for every kind (so a source's target
+   carries its section; `Target` gains `Clone`).
+5. **Sources.** One `SourceJson` per `RefJson` `r`, in order. The rows come in three layouts (see `value_row`): a percent row (`text` "12%" or blank, `tag`
+   the percent as a number, the wording in the first cell), a two-column row (`text` the prefix
+   such as "Monster: ", `tag` a word, the name in the first cell; no pane's `references` use it
+   today) and a one-column row (everything in `text`, no cells). The steps, in this order, work
+   on `display`; what is left at the end, trimmed, is `label`:
    - `display`: the first cell's text when the row has cells and that text is not blank, else
-     `r.text`. `note`: `r.text` when the row has cells, `r.text` is not blank and the row is
-     not a percent row (its tag is not a number), else `null`.
-   - `chance`: when the row has cells and `val(r.tag) > 0`, that number. Otherwise, after the
-     steps below, a trailing ` (N%)` on the label is cut off and `N` becomes the chance.
+     `r.text`. `note`: when the row has cells, `r.text` is not blank and the row is not a
+     percent row (`r.tag` does not parse as a number): `r.text` without trailing spaces and
+     without one trailing colon; else `null`.
+   - `chance`: when the row has cells and `val(r.tag) > 0`, that number. Otherwise, as the last
+     step, a trailing ` (N%)` on the label (N a number) is cut off and `N` becomes the chance.
    - value: the text after the last `" - Value: "` is cut off; with a `/` in it, `buy` is the
      part before the first `/` and `sell` the rest, without one it is `sell`.
-   - `via`: the text after the last `" -> "` is cut off and kept whole.
+   - `via`: the text after the last `" -> "` is cut off and trimmed (a percent row has the
+     chest's own chance multiplied into the row's percent and removed from the text, so its
+     `via` is the chest's name alone; a one-column row keeps "iron chest (10%)").
    - prefix, tested in this order at the start of what is left and removed: `"Shop (sell): "`
      (relation `buys_only`), `"Shop (nogen): "` (`no_restock`), `"Shop: "`, `"Monster: "`,
      `"NPC: "`, `"Item: "`, `"Spell: "`, `"Group: "`, `"Room: "`, `"Casts: "` (relation `casts`).
-     A text that starts with none of them (a lair, a textblock, a room command, "... plus more.")
-     keeps all of it as the label.
+     A text that starts with none of them (a lair, a textblock, a room command, "Teleport: ",
+     "Summon: ", "Execute: ", "... plus more.") keeps all of it as the label.
    - a label that then starts with `"(learn) "` loses it and gets relation `learn`.
    - `group`: `shops` when the display starts with "shop" (ignoring case and leading spaces, as
      `is_shop_row`); else by `r.kind`: `monster` is `monsters`; `npc`, `textblock`, `room_cmd`
      are `scripts`; `item` is `items`; `spell` is `spells`; `room`, `lair`, `group` are `rooms`;
      `more`, `no_limit` are `other`.
    - `target`: a clone of `r.target` (with its section).
-6. **Items** (`structured/item.rs`, called from `item_pane` with the item, `d.facts`, `d.rows`,
-   the compare blocks, `sh.ctx`, `sh.strength_tag` and the pane's `AbilityEnv` inputs):
-   - the model fields as the table says. `abilities` from `facts.abilities` (`name` from
-     `get_ability_name`); `casts` from `facts.casts` (`spell.name` from the spell record,
+6. **Items** (`structured/item.rs`, called from `item_pane` with `profile`, `world`, the item,
+   `&d.facts`, the compare blocks already in `out.compare`, `sh.ctx` and `sh.strength_tag`;
+   take what you need from `d` before `d.text` is moved):
+   - the model fields as the table says. `abilities` from `facts.abilities` through
+     `structured::ability`; `casts` from `facts.casts` (`spell.name` from the spell record,
      `chance` is `percent` when above 0, else `null`).
    - `class_ok`: the values of ability 59 in slot order; `classes`, `races`, `negates`: the
      non-zero entries of `class_rest`, `race_rest`, `negate_spell`. Names come from the class,
      race and spell records ('' when missing).
-   - `requirements`, in this order, each only when the item has it. Let `who = &ctx.who` and
-     `judge = ctx.filter_on`:
-     `level`: ability 135 with value `v > 0`; need `v`; have `who.level` and met `who.level >= v`
-     when `judge`. `max_level`: ability 136 with `v > 0`; met `who.level <= v`. `strength`:
-     `str_req > 0`; have `Val(strength_tag)` and met `have >= str_req` when `ctx.state` is
-     `Some`. `class`: any class restriction; need the names joined with ", "; when `judge` and
-     `who.class > 0`, have the class's name and met when the class is in `class_rest` or in
-     `class_ok`. `race`: the same with `race_rest` and `who.race`. `alignment`: one entry per
-     ability 97, 98, 112, 110, 111 or 113, need the ability's text; when `judge` and
-     `who.alignment` is 1, 2 or 3, have "Good", "Neutral" or "Evil"; met for 97/98/112 when the
-     ability is the one that alignment needs (1: 97, 2: 112, 3: 98) and for 110/111/113 when it
-     is not the one that alignment is barred by (1: 110, 2: 113, 3: 111).
+   - `requirements`, in this order, each only when the item has it; `need` and `have` are
+     strings. Let `who = &ctx.who` and `judge = ctx.filter_on && !(who.level >= 999 &&
+     who.class < 1 && who.alignment == 0)` (MME's rule lets that "anyone" filter use every
+     item, so nothing is judged against it). Where a requirement is not judged, `have` and
+     `met` are `null`.
+     `level`: ability 135 with value `v > 0`; need `v`; when `judge`, have `who.level` and met
+     `who.level >= v`. `max_level`: ability 136 with `v > 0`; need `v`; when `judge`, have
+     `who.level` and met `who.level <= v`. `strength`: `str_req > 0`; need `str_req`; when
+     `ctx.state` is `Some`, have `cstr(val(strength_tag))` (the figure the `notice` row prints)
+     and met `val(strength_tag) >= str_req`. `class`: `class_rest` has a non-zero entry; need
+     the names of `classes` joined with ", "; when `judge`, `who.class > 0` and that class
+     exists, have its name and met when the class is in `class_rest` or in `class_ok`. `race`:
+     `race_rest` has a non-zero entry; need the names of `races`; when `judge`, `who.race > 0`
+     and that race exists, have its name and met when the race is in `race_rest`.
+     `alignment`: one entry per slot with ability 97, 98, 112, 110, 111 or 113, in slot order;
+     need that ability's text from `facts.abilities` (its `get_ability_name` when it printed
+     none); when `judge` and `who.alignment` is 1, 2 or 3, have "Good", "Neutral" or "Evil";
+     met for 97/98/112 when the ability is the one that alignment needs (1: 97, 2: 112, 3: 98)
+     and for 110/111/113 when it is not the one that alignment is barred by (1: 110, 2: 113,
+     3: 111).
    - `usable`: `Some(item_is_usable_by_char(profile, world, who, &ctx.equipped_items, number,
-     true, false))` when `judge`, else `null`.
+     true, false))` when `ctx.filter_on`, else `null`.
    - `damage` from `facts.attack` (`None` gives `null`): `attack.code` is `facts.attack_type`
      with label "Punch Damage", "Kick Damage", "Jumpkick Damage", "Backstab Damage", "Bash
      Damage", "Smash Damage" or "Damage" as the row label has it; `at_level` is
@@ -370,15 +405,21 @@ data in the web samples: they are invented records.
      item's, `diff = after - before`: weapons `min` "Minimum hit", `max` "Maximum hit", `speed`
      "Speed", `weight` "Weight", `accuracy` "Accuracy", `ac` "AC", `dr` "DR", `str_req`
      "Strength", `limit` "Limit"; armour `weight`, `accuracy`, `ac`, `dr`, `limit` (AC and DR in
-     whole points, tenths as decimals). `kinds`: `weapon_type` for weapons, `slot` and
-     `armour_type` for armour, only where the two labels differ. `changes`: let `prefix` be
-     `compare_weapons(item, other)` or `compare_armour(item, other)`; `rest` is `text` without
-     that prefix and the `", "` that joins it; split `rest` on `" -- "`; a piece whose head
-     (before the first `": "`, or the whole piece when it has none) starts with `Abilities`,
-     `Casts`, `ClassOk`, `Classes`, `Races` or `Negate` starts a change with that head as `label`
-     and the remainder as `text`; the first piece when it has no such head is a change with label
-     `''`; any other piece without such a head is appended to the previous change's text with the
-     `" -- "` put back.
+     whole points, tenths as decimals; `accuracy` is the record's `accy`). `kinds`:
+     `weapon_type` for weapons, `slot` and `armour_type` for armour, only where the two labels
+     differ. `changes`: let `prefix` be `compare_weapons(item, other)` for a weapon and
+     `compare_armour(item, other)` for armour. `text` is `prefix`, or `rest`, or
+     `prefix + ", " + rest` (MME prepends the prefix only when it is not blank); `rest` is what
+     follows. An empty `rest` gives no changes. Otherwise split `rest` on `" -- "`; a piece
+     whose head (before the first `": "`, or the whole piece when it has none, as in
+     "Classes [not-restricted]") starts with `Abilities`, `Casts`, `ClassOk`, `Classes`, `Races`
+     or `Negate` starts a change with that head as `label` and the remainder (`''` when there
+     was no `": "`) as `text`; the first piece when it has no such head (uses and the
+     getable, droppable and destroy flags) is a change with label `''`; any other piece without
+     such a head is appended to the previous change's text with the `" -- "` put back.
+     Re-joining is the inverse and the test uses it: a change is `text` when its label is `''`,
+     `label` when its text is `''`, else `label + ": " + text`; changes are joined with
+     `" -- "` and put after the prefix with `", "` when both are non-empty.
 7. **Tests**, new module `bin/touchstone/tests/all/structured.rs` (add `mod structured;` to
    `main.rs`; make the helpers of `panes.rs` it needs `pub(crate)`):
    - `item_facts_mirror_the_text` over cases `nochar-full` and `warrior-full` of
@@ -388,7 +429,8 @@ data in the web samples: they are invented records.
      stealth)"`, `" - Avg Hit: {avg_hit}"`, `", Avg/Max Crit: {avg}/{max} ({chance}%"` with `"
      w/{n}qnd"` when above 0 and `")"`, `", Avg Extra: {avg_hit}"` with `" (avg
      {avg_swing}/swing)"` when the two differ, `" - 1st Round: {damage} dmg @ {swings} swings"`,
-     and must equal the row; the row's label must equal `attack.label` plus `" (@lvl {n})"` when
+     and must equal the row (write each JSON number as Rust's `{}` writes an `f64`: `4`, not
+     `4.0`; `2.5`); the row's label must equal `attack.label` plus `" (@lvl {n})"` when
      `at_level` is set. In the `casts` row's value, searching forward from the end of the
      previous match, each cast's `", {effect}]"` (or `", {effect}, {chance}%]"` with a chance)
      is found. Assert more than 30 items were checked per case.
@@ -403,9 +445,12 @@ data in the web samples: they are invented records.
      character and filter every `met` and `usable` is `null`.
    - `sources_describe_the_references`: every item of `nochar-full` and every shop and spell case
      of `fixtures/rules/misc_detail.json` (through `/api/detail/shops` and `/spells`):
-     `sources.len() == references.len()`; `label` is a substring of the row's display text; a
-     percent row's `chance`, written with `%`, equals `references[i].text`; `buy` and `sell`
-     appear after `" - Value: "`; `via` after `" -> "`; the group follows the kind table.
+     `sources.len() == references.len()`; `label` is a substring of the row's display text; for
+     a percent row whose kind is not `room_cmd` (those print a rounded percent and keep the
+     exact one in the tag), a `chance` written with `%` equals `references[i].text` and a
+     `null` chance goes with a blank text; `buy` and `sell` appear after `" - Value: "`; `via`
+     after `" -> "`; the group follows the kind table. Assert that at least one source with a
+     chance, one with `buy`, one with `via` and one with relation `learn` were seen.
    - `item_keys_are_the_contract`: the sorted keys of `item` are exactly `abilities, ac,
      accuracy, armour_type, casts, class_ok, classes, compare, damage, dr, flags, in_game,
      level_req, limit, negates, price, races, requirements, slot, type, usable, uses, weapon,
@@ -413,14 +458,15 @@ data in the web samples: they are invented records.
      `header` `badges, name, number`.
    - Unit tests beside the code (`#[cfg(test)]` in `structured/mod.rs`): the source parser on
      hand-written rows (a percent monster row with a chest footer, a shop row with a value, a
-     "(learn)" row, a lair row, a "plus more" row); `section_of_item`; the badge list of a
+     "(learn)" row, a lair row, a "plus more" row); `section_of_item` and `item_ref` (a weapon, a
+     worn armour, a sundry item and a missing number); the badge list of a
      weapon, of a worn armour and of a limited item, built from made-up `Item` values.
    - Updated: in `panes.rs` the unit test `targets_follow_the_row_kind` adds `section: None` to
-     its three expected `Target` values; in `tests/all/monsters.rs`
+     its two expected `Target` literals (the monster and the room); in `tests/all/monsters.rs`
      `reference_lines_link_to_their_records` compares the weapon line's `table` and `number`
      separately and asserts its `section` is `weapons`, `armour` or `items`. No test is removed.
 8. **Web types.** `web/src/lib/detail.ts`: add every interface of "Response shape" (all six
-   kinds), `section?` on `RefTarget`, `section?` and `tone?` on `PaneLine`, `tone?` on
+   kinds, `ItemRef` among them), `section?` on `RefTarget`, `section?` and `tone?` on `PaneLine`, `tone?` on
    `LineCell`, and on `Pane`: `header`, `sources`, and the six optional objects. Nothing else in
    the file changes. New `web/src/lib/detail.samples.ts`: `SAMPLE_WEAPON_PANE` (a made-up weapon
    "Test Blade" with two abilities, one cast, a class restriction, a level and a strength
@@ -442,7 +488,11 @@ Decisions
   quests). `spells` and `other` are added to the brief's five so no row is dropped.
 - No server-made stat tiles: the kind's page picks its tiles from the typed object, so wording
   stays in the web.
-- `Target.section` is added so a link needs no items table in the browser.
+- `Target.section` is added so a link needs no items table in the browser; `ItemRef.section`
+  does the same for the items a monster or a shop names in its typed facts (U-032 and U-033a
+  build their item links from it).
+- A class's `exp_pct`, `combat` and `hp_max` are the list's figures, not the raw columns
+  (U-004b fills and pins them), so a tile never disagrees with the list row beside it.
 - Requirements are judged in the server from the record and the filter's character; `race` is
   shown although MME's usability rule does not test it, so `usable` can be true with an unmet
   race.
@@ -451,7 +501,11 @@ Decisions
 - `compare[].changes` and `sources` are parsed because the rules crate builds them as text in
   many places; the round-trip tests pin the parsers.
 - Typed fields are built even when `errors` is not empty (the text is then empty): they come from
-  the record.
+  the record. What the rules crate would have supplied (`abilities`, `casts`, `damage`,
+  `compare`, `level_req`, `accuracy`, `weapon.bs_accuracy`) is then empty, `null` or 0.
+- The rules crate gains fields on `ItemDetail` and nothing else: the brief keeps its modules and
+  its output as they are, and reading the abilities, casts and damage back out of the text
+  would be the only alternative.
 
 ## Done when
 - `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
@@ -464,5 +518,8 @@ Decisions
 - `cargo test -p touchstone-rules item_detail` passes.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes;
   `(cd web && npx vitest run src/lib/detail.test.ts)` includes "the structured contract".
-- `git diff --stat main -- crates/touchstone-rules/src` lists only `detail/item.rs`.
+- `git diff --stat "$BASE" -- crates/touchstone-rules/src crates/touchstone-model crates/touchstone-vb6`
+  lists only `crates/touchstone-rules/src/detail/item.rs`, where `BASE` is the commit this
+  branch started from (`BASE=$(git rev-parse HEAD)` before the first edit; `main` is behind
+  the merged cards, so do not compare with it).
 - `grep -rn "Test Blade" web/src/lib/detail.samples.ts` prints a line (the samples are invented).

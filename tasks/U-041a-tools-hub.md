@@ -3,7 +3,7 @@ id: U-041a
 title: Tools hub, /tools routes and one tool frame
 model: sonnet
 phase: 7
-depends: [U-010b]
+depends: [U-010b, U-011a]
 touches:
   - web/src/lib/tools.ts
   - web/src/lib/tools.test.ts
@@ -50,7 +50,10 @@ brief gives them); U-041b then restyles the controls inside.
   `active`, `character`, `source`, `override`, `overrideError`, `realmAvailable`, `choices`,
   `attackName`, `useAnother`, `clearOverride`, `openSheet`), and the first lines of the markup of
   `ExpCalc`, `HitCalc`, `MonsterSimCalc` (`<CalcFrame ...>`, where `<UseCharacter>` sits) and of
-  `WeaponSimCalc`, `GearPlanCalc` (the root `<div>` and `<PlanHeader ...>`).
+  `WeaponSimCalc`, `GearPlanCalc` (the root `<div>` and `<PlanHeader ...>`). U-011a, which this
+  card depends on, has already changed the link functions in the scripts of `GearPlanCalc` and
+  `WeaponSimCalc` (`recordPath`, `pathForTarget`) and the `lookUpMonster` case of
+  `menuactions.svelte.ts`: keep them.
 - The shell U-010b built: `web/src/lib/nav.ts` whole (`NavItem`, `NAV_GROUPS`, `isActive`,
   `activeItem`, `activeGroup`: the Tools group is one item per `CALCULATORS` entry,
   `id: 'tool-<slug>'`, `href: '/calc/<slug>'`) and `nav.test.ts`. `Rail.svelte` and
@@ -172,7 +175,7 @@ import them).
      `let { embedded = false }: { embedded?: boolean } = $props();`: when true it renders its
      children in a plain `<div data-testid="calc-gear-plan" class="flex min-h-0 flex-col gap-2">`
      with `<ToolCharacter {current} ready={charBody !== undefined} prefix="gear" />` on top and no
-     frame header (U-040 embeds it in the character sheet). Write the body once as a snippet and
+     frame header (U-040c embeds it in the character sheet). Write the body once as a snippet and
      render it in either wrapper.
    - Delete `CalcFrame.svelte`, `UseCharacter.svelte`, `PlanHeader.svelte`.
    - The two "No character is loaded" cards (`wsim-no-character`, `gear-no-character`) say "Pick one
@@ -232,10 +235,17 @@ Decisions
 - `cardCls` and `headingCls` from `styles.ts` are still used here; U-041b removes the control
   classes, and `styles.ts` itself stays while files outside `components/calc/` import it.
 - No per-tool page titles: the layout owns `<title>`.
-- `/calc/<name>` keeps the query string when it redirects, so a link shared before U-011 put state
-  in the query still lands with it.
+- `/calc/<name>` keeps the query string when it redirects, so an old link lands with whatever it
+  carried.
+- This card waits for U-011a (the brief's table has only U-010 before the tools): both edit
+  `GearPlanCalc.svelte`, `WeaponSimCalc.svelte` and `menuactions.svelte.ts`. `nav.ts` is also
+  edited by U-020b (it deletes `showsGlobalFilter`; a different function, either order) and
+  then by U-042, which waits for this card.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes;
   `(cd web && npx vitest run src/lib/tools.test.ts src/lib/nav.test.ts src/lib/calc.test.ts src/lib/shell.test.ts src/lib/controls.test.ts)` passes.
   `tools/guard.sh` passes.
@@ -248,4 +258,4 @@ Decisions
 - `test -f web/src/routes/tools/+page.svelte && test -f "web/src/routes/tools/[slug=tool]/+page.svelte" && test -f "web/src/routes/calc/[name]/+page.ts" && ! test -e "web/src/routes/calc/[name=calc]"` succeeds.
 - `grep -c "<ToolFrame" web/src/lib/components/calc/{ExpCalc,HitCalc,MonsterSimCalc,WeaponSimCalc,GearPlanCalc}.svelte` prints `1` for each file.
 - `grep -n "tool-card-" web/src/routes/tools/+page.svelte` prints one line.
-- `git diff --stat main -- bin crates` is empty.
+- `git diff --stat "$BASE" -- bin crates` is empty.

@@ -57,7 +57,9 @@ and gives U-011, U-022, U-041 and U-043 the frame they build on (which is why th
   U-001c: `Popover.Root/Trigger/Content`, `Sheet.Root/Content/Header/Title` with
   `side="bottom"`), `web/src/lib/components/brand/index.ts` (U-002: `Wordmark`, `Mark`, `Basil`,
   `type Pose`), and the lint `web/src/lib/controls.test.ts` with `controls-legacy.ts`.
-- `web/src/lib/shell.test.ts` (U-010a), `web/src/lib/grid/DataGrid.svelte` `onKeydown` only (it
+- `web/src/lib/shell.test.ts` (U-010a: its `sources` leave out the tests and
+  `controls-legacy.ts`, which goes on naming `ProfileBadge.svelte` after this card deletes it;
+  do not edit that list), `web/src/lib/grid/DataGrid.svelte` `onKeydown` only (it
   listens in the capture phase on the grid and swallows single keys; do not edit it).
 - `web/scripts/smoke.cjs`, `header-shots.cjs`, `profile-shots.cjs`, `calc-shots.cjs`.
 
@@ -174,7 +176,11 @@ to `/weapons`.
      the search field here); `<ActivePicker />`; `<StatusControl />`.
 6. **`ActivePicker.svelte`** (class changes only, every test id kept): the root is
    `relative min-w-0`; the trigger button's `max-w-80` becomes `max-w-full sm:max-w-80`; the
-   "Active" caption span gets `hidden sm:inline`.
+   "Active" caption span gets `hidden sm:inline`. The panel (`active-picker-panel`) is anchored
+   to the picker's left edge today, which was right while the picker sat at the left of the
+   header; at the right end of the top bar a 384 px panel anchored there runs off the screen.
+   Its `left-0` becomes `right-0` and its `max-w-[90vw]` becomes `max-w-[calc(100vw-5rem)]`
+   (at 390 px the panel then starts inside the left edge).
 7. **`+layout.svelte`.** The non-bare branch becomes:
    ```svelte
    <div class="flex h-dvh">
@@ -199,7 +205,9 @@ to `/weapons`.
    `shortcutFor(e, isEditable(e.target as HTMLElement))`: for `'filter'`, find
    `document.querySelector<HTMLElement>('[data-list-filter]')` and, when there is one,
    `preventDefault()`, `stopPropagation()` and `focus()` it; `'search'` is left for U-022. No
-   F-key handling. The stores, the `load_count` effect, the nav history effect, the title,
+   F-key handling. With the F keys and the tab strip gone nothing in the layout calls `goto`:
+   drop that import too. The stores, the `load_count` effect, U-010a's
+   `onMount(() => void getSettingsStore().load())`, the nav history effect, the title,
    `<MenuDialogs />`, `<ItemHover />`, the `options.notice` box, `<SettingsDialog>`,
    `<SpellBookDialog />` and the paste dialog stay as they are.
 8. **List filter hook.** Add the bare attribute `data-list-filter` to the quick-search
@@ -247,7 +255,9 @@ to `/weapons`.
       assert `[data-testid=rail]` has a width above 0 and `[data-testid=bottom-bar]` has none;
       add a 390 by 844 run asserting the reverse, and that the right edge of
       `[data-testid=active-picker]` is not past the left edge of
-      `[data-testid=status-control]`; all three assert `documentElement.scrollWidth <= w`. The
+      `[data-testid=status-control]`; all three assert `documentElement.scrollWidth <= w`, then
+      click `active-picker-button` and assert that `[data-testid=active-picker-panel]` lies
+      between 0 and `w` (left and right edge) and that `scrollWidth <= w` still holds. The
       tab-strip check goes. Screenshots are the whole viewport, `shell-<w>.png`.
     - `profile-shots.cjs`: `info-button` becomes `status-control`.
     - `calc-shots.cjs`: delete each `calc-menu` click and turn each `calc-link-<x>` click into
@@ -258,9 +268,10 @@ to `/weapons`.
     drawn from `web/src/lib/nav.ts`; one top bar with the active character and the data-source
     status control; no F-key bindings, `/` focuses the list filter. `docs/differences.md`,
     "## Options menu and shell (P4-31)": add a bullet that MME's F1 to F12 tab keys are not
-    bound (U-010b: F5 and F11 belong to the browser), and reword the "info popover" bullet to
+    bound (U-010b: F5 and F11 belong to the browser), reword the "info popover" bullet to
     say the data version, row counts and the reload of a live database are in the top bar's
-    status control.
+    status control, and in the first bullet turn "The header's refresh button" into "The status
+    control's Reload game data button".
 
 Test ids. Removed: `tabs`, `tab-key`, `calc-menu`, `calc-link-*`, `info-button`,
 `profile-badge-tip`, `refresh-tip`, `key-map`. New: `rail`, `rail-home`, `rail-group-<id>`,
@@ -288,12 +299,18 @@ Decisions
   into shared getters.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes;
   `(cd web && npx vitest run src/lib/nav.test.ts src/lib/shortcuts.test.ts src/lib/sections.test.ts src/lib/info.test.ts src/lib/shell.test.ts src/lib/controls.test.ts)` passes.
-- `tools/guard.sh` passes; `git diff --stat main -- bin crates fixtures` is empty.
+- `tools/guard.sh` passes; `git diff --stat "$BASE" -- bin crates fixtures` is empty.
 - `ls web/src/lib/components/shell` lists `BottomBar.svelte`, `Rail.svelte`, `StatusControl.svelte`, `TopBar.svelte`, `icons.ts`.
 - `ls web/src/lib/components/ProfileBadge.svelte web/src/lib/components/RefreshButton.svelte web/src/lib/components/InfoPopover.svelte 2>/dev/null | wc -l` prints `0`.
-- `grep -rnE "sectionForKey|keyForSection|keyLines|calc-menu|calc-link-|info-button|data-testid=\"tabs\"|keyboard\.press\('F" web/src web/scripts` prints nothing.
+- `grep -rnE "sectionForKey|keyForSection|keyLines|calc-menu|calc-link-|info-button|data-testid=\"tabs\"|keyboard\.press\(.F" web/src web/scripts --exclude=shell.test.ts` prints nothing
+  (the lint itself names them).
+- `grep -c "getSettingsStore().load()" web/src/routes/+layout.svelte` prints `1` (U-010a's line is still there), and
+  `grep -c "right-0" web/src/lib/components/character/ActivePicker.svelte` prints at least `1`.
 - `grep -nE "<(input|select|textarea|button)([ >/]|$)|border-input" web/src/lib/components/shell/*.svelte` prints nothing.
 - `grep -c 'aria-label="Sections"' web/src/routes/+layout.svelte` prints `2`; `grep -c 'id="main"' web/src/routes/+layout.svelte` prints `1`.
 - `grep -rn "settings-button" web/src --include=*.svelte | wc -l` prints `1`.

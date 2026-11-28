@@ -76,9 +76,12 @@ words (no MME shorthand, no `*Title*`, no 9999). Do not edit any existing file.
    - `isActive(defs, values, id): boolean`: the value is not off (arrays compare by content, a
      text of only spaces is off) and, when the def has `needs`, that def is active too.
    - `setValue(defs, values, id, value): FilterValues`: a new object with that value normalised:
-     number is truncated to a whole number and clamped to `min`/`max` (`NaN`, `''` and `null`
-     give `null`); select and single facet keep the value only if `options` is empty or lists it;
-     a multiple facet keeps listed values in `options` order; toggle is `value === true`.
+     number is truncated to a whole number and clamped to `min`/`max` (a string is trimmed and
+     read with `Number`; `NaN`, `''`, a blank string and `null` give `null`, so `0` is a value
+     and blank is "no limit"); select and single facet keep the value only if `options` is
+     empty or lists it, `''` otherwise; a multiple facet keeps listed values in `options` order
+     (every value when `options` is empty); toggle is `value === true`; text keeps a string as
+     typed and turns anything else into `''`. An unknown `id` returns `values` unchanged.
    - `toggleFacet(def, current, value): FilterValue`: single: `value` or `''` when it was already
      chosen; multiple: add or remove, in `options` order.
    - `pills(defs, values): { id: string; text: string }[]`: one per active def whose kind is not
@@ -91,10 +94,12 @@ words (no MME shorthand, no `*Title*`, no 9999). Do not edit any existing file.
    - `activeCount(defs, values)`: active defs whose `place` is not `'custom'` and that have no
      `pillOf`.
    - `toQuery(defs, values): Record<string, string>`: one entry per active def, keyed by `param`:
-     toggle `'1'`, number `String(n)`, select and text the value, single facet the value, multiple
-     facet the values joined with `,`. Inactive defs give no entry.
+     toggle `'1'`, number `String(n)`, select the value, text the trimmed value, single facet
+     the value, multiple facet the values joined with `,`. Inactive defs give no entry.
    - `fromQuery(defs, get: (param: string) => string | null): FilterValues`: the inverse, through
-     `setValue`, so a damaged or foreign value falls back to off. `fromQuery(defs, (p) =>
+     `setValue`, so a damaged or foreign value falls back to off: a missing param is off; a
+     toggle is on only for `'1'`; a multiple facet splits on `,`; number, select, single facet
+     and text hand the string to `setValue`. `fromQuery(defs, (p) =>
      new URLSearchParams(q).get(p))` is how a page calls it.
    - `ownParams(defs): string[]`: the `param` of every def (a page removes exactly these before
      writing the new ones, so `q`, `sort` and whatever else U-011 keeps in the URL survive).
@@ -116,8 +121,12 @@ words (no MME shorthand, no `*Title*`, no 9999). Do not edit any existing file.
    data-testid="filter-field-{id}">` with the def's label, the control, and the hint in
    `text-xs text-muted-foreground`: toggle `Switch`; number `Input numeric inputmode="numeric"`
    with the placeholder (blank is "no limit"; the field sends `null` for blank); select
-   `SimpleSelect` with a first option `{ value: '', label: 'Any' }`; text `Input`. A def whose
-   `needs` is not active is drawn `disabled`.
+   `SimpleSelect` with `placeholder="Any"` and a first option `{ value: '', label: 'Any' }`
+   before the def's own (choosing it is how a select goes back to off); text `Input`. Each
+   control shows the value from `values` and calls `onchange(def.id, ...)` with what was typed
+   or chosen (`oninput` for the inputs, `onCheckedChange` for the switch, `onValueChange` for
+   the select); normalising is the bar's job, through `setValue`. A def whose `needs` is not
+   active is drawn `disabled`.
 5. **`FilterBar.svelte`.** Props:
    ```ts
    {
@@ -128,7 +137,7 @@ words (no MME shorthand, no `*Title*`, no 9999). Do not edit any existing file.
      onclear?: () => void;                          // "Clear all" was pressed (after the values were cleared)
      defs?: FilterDef[];                            // default []
      values?: FilterValues;                         // default {}
-     counts?: Record<string, Record<string, number>>;   // by facet def id
+     counts?: Record<string, Record<string, number> | undefined>;   // by facet def id
      onchange?: (next: FilterValues) => void;
      lead?: Snippet; actions?: Snippet; children?: Snippet;
    }
@@ -139,13 +148,18 @@ words (no MME shorthand, no `*Title*`, no 9999). Do not edit any existing file.
      class="text-base font-semibold">{title}</h2>` (never starred); `<span data-testid="count"
      class="num text-sm text-muted-foreground">` reading `` `${shown.toLocaleString('en-US')} of
      ${total.toLocaleString('en-US')}` `` when `ready`, empty otherwise (two scripts read this
-     text); the quick search `Input type="search" placeholder="Search" aria-label="Search {title}"
-     data-testid="list-search" data-list-filter class="w-56"` showing `search`, whose `oninput`
-     sets `search` and calls `onsearch` (the bare `data-list-filter` attribute is what the
-     shell's `/` shortcut focuses, U-010b); `{@render lead?.()}`; when a def
+     text); the quick search `Input type="search" placeholder="Search..." aria-label="Search
+     {title}" data-testid="list-search" data-list-filter class="w-56"` showing `search`, whose
+     `oninput` sets `search` and calls `onsearch` (the bare `data-list-filter` attribute is what
+     the shell's `/` shortcut focuses, U-010b; the placeholder stays `Search...` because five
+     scripts under `web/scripts/` find the box by it); `{@render lead?.()}`; when a def
      that `FilterFields` would draw exists, a `Popover` whose trigger is `Button variant="outline"
      size="sm" data-testid="filter-add"` reading "+ Filter" and whose content
-     (`data-testid="filter-popover"`, `align="start"`, `class="w-80"`) is `FilterFields`;
+     (`data-testid="filter-popover"`, `align="start"`, `class="w-80"`) is `FilterFields`. Write
+     the trigger with the `child` snippet (`<Popover.Trigger>{#snippet child({ props })}<Button
+     {...props} ...>+ Filter</Button>{/snippet}</Popover.Trigger>`), the way
+     `web/src/lib/components/character/EquipPanel.svelte` writes its dropdown trigger: without
+     it the trigger renders its own button around the `Button`. Then
      `FilterPills`; when `activeCount(...) > 0` or `search` is not empty, a `Button
      variant="ghost" size="sm" data-testid="filter-clear"` "Clear all" that empties `search`
      (calling `onsearch('')`), calls `onchange(clearAll(...))` and then `onclear`; then `<div
@@ -171,7 +185,10 @@ words (no MME shorthand, no `*Title*`, no 9999). Do not edit any existing file.
      custom defs); `clearOne also clears what hangs on it`; `clearAll leaves custom defs alone`;
      `toQuery writes only active defs` (exact object for a mixed sample); `fromQuery reads them
      back` (`fromQuery(defs, get)` of `toQuery`'s result equals the values, for the sample) and
-     `fromQuery survives junk` (`slot=nope,head`, `max=abc`, `max=-5`, an unknown param);
+     `fromQuery survives junk` (`slot=nope,head` gives `['head']`; `max=abc` and `max=` give
+     `null`; `max=-5` gives `0`, the clamp; `max=0` gives `0`; a toggle with `yes` is off; an
+     unknown param changes nothing); `zero is a value, blank is no limit` (`setValue` with `0`,
+     `'0'`, `''`, `'  '`, `null`); `text keeps what was typed and the address gets it trimmed`;
      `ownParams lists every param`.
    - `filter.test.ts`: with `render` from `svelte/server`: `facet chips show counts and hide
      empty options` (HTML of `FacetChips` contains `facet-slot-all`, `facet-slot-head`, the count
@@ -201,6 +218,9 @@ Decisions
   portal; the two pure pieces are rendered.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `cd web && npm ci && npm run check && npm test && npm run build` pass.
 - `cd web && npx vitest run src/lib/components/filter src/lib/controls.test.ts` passes, with the
   cases named in step 7.
@@ -209,5 +229,9 @@ Decisions
   prints nothing.
 - `grep -rnE "#[0-9a-fA-F]{6}\b|rgba?\(|bg-(black|white)" web/src/lib/components/filter` prints
   nothing.
-- `git diff --name-only main | grep -v "^web/src/lib/components/filter/"` prints nothing.
+- `grep -c 'placeholder="Search\.\.\."' web/src/lib/components/filter/FilterBar.svelte` prints
+  `1`, and `grep -c "snippet child" web/src/lib/components/filter/FilterBar.svelte` prints `1`.
+- `git diff --name-only "$BASE" | grep -v "^web/src/lib/components/filter/"` and
+  `git status --porcelain -- web bin crates docs fixtures | grep -v " web/src/lib/components/filter/"`
+  print nothing.
 - `tools/guard.sh` passes.

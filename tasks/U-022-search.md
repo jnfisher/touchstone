@@ -30,7 +30,9 @@ bar: search, character, status).
   `revalidate` asks again with the ETag, `info`), `TableTypes`, `Item`, `Monster`, `Spell`,
   `Shop`, `ClassRec`, `Race`.
 - `web/src/lib/explorers.ts`: `explorerFor`, `listRows`, `parseNmr`, `Explorer.title`,
-  `Explorer.rowId` (each explorer's `include` decides what its list shows).
+  `Explorer.rowId` (each explorer's `include` says which records belong on its tab; note that
+  an armour-type item with no slot passes both `armour.include` and `items.include`), and
+  `web/src/lib/detail.ts` `itemSlug` (the one tab a link to an item opens).
 - `web/src/lib/rooms.ts`: `roomsClient.findText(q, limit, signal)` (`GET
   /api/rooms/find-text?q=&limit=`, at most 1000, answers `{ matches: [{ map, room, name }],
   truncated, message }`), `parseRoomKey`.
@@ -73,9 +75,11 @@ the search. Nothing is fetched until the palette is first opened.
      space, trimmed.
    - `buildIndex`: the `page` entries first (one per `pages` item, `href` as given), then for
      each of the eight explorer slugs `listRows(explorerFor(slug)!, table, { nmr })`, so the
-     index holds exactly what the lists show; `name` is the explorer's `title`, `number` and
-     `id` its `rowId`, `href` is `recordPath(slug, number)`. An item is therefore indexed once,
-     under the tab that lists it.
+     index holds the records the tabs hold (in game, named); `name` is the explorer's `title`,
+     `number` and `id` its `rowId`, `href` is `recordPath(slug, number)`. For the three item
+     tabs keep a row only under the tab `itemSlug(item)` names, so an item is indexed once and
+     under the tab every other link to it opens (an armour-type item with no slot is under
+     Items, not also under Armour).
    - `searchIndex`: an empty (after `fold`) query gives one group, every `page` entry. Otherwise
      an entry matches with rank 0 when the query is all digits and equals its `number`, 1 when
      `folded` equals the query, 2 when it starts with it, 3 when a word of it starts with it
@@ -159,7 +163,8 @@ the search. Nothing is fetched until the palette is first opened.
      item that is not in game, two monsters, a spell, a shop, a class, a race):
      'folds case, accents and spaces'; 'indexes what the lists show, each item under one tab'
      (the weapon is `weapons` with `/weapons/<n>`, the armour `armour`, the sundry `items`, the
-     item not in game is absent); 'an empty query lists the pages'; 'ranks an exact name over a
+     item not in game is absent; add an `item_type` 0, `worn` 0 item and expect exactly one
+     entry for it, of kind `items`); 'an empty query lists the pages'; 'ranks an exact name over a
      prefix over a word start over a substring'; 'finds a record by its number' (the digits
      query puts that record first in its group); 'keeps six per kind and counts the rest'
      (eight matching monsters: six entries, `more` 2); 'groups in a fixed order' (pages before
@@ -190,8 +195,9 @@ Decisions
   structure). Rooms would add 26,694 rows and several MB, so they are searched on the server
   with the existing room-name finder, limited to 8, after a 250 ms pause and from three
   letters.
-- The index holds what the lists hold (each explorer's `include`), so every result opens a
-  record that exists in its list.
+- The index holds the records the tabs hold (each explorer's `include`, with `itemSlug`
+  settling the one item that two tabs accept), not what a list shows at the moment: a list is
+  built by the server for the current filters, and a search result must not depend on them.
 - Results are plain items that navigate with `goto`, not link items: one code path for Enter
   and for a click.
 - The room finder matches the room's name as MME's Find does; a room's number is reached by
@@ -202,11 +208,16 @@ Decisions
   groups).
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes;
   `(cd web && npx vitest run src/lib/search.test.ts src/lib/search.store.test.ts src/lib/controls.test.ts src/lib/shell.test.ts)` passes.
-- `tools/guard.sh` passes; `git diff --stat main -- bin crates fixtures` is empty.
+- `tools/guard.sh` passes; `git diff --stat "$BASE" -- bin crates fixtures` is empty.
 - `grep -nE "<(input|select|textarea|button)([ >/]|$)|border-input" web/src/lib/components/search/*.svelte` prints nothing.
 - `grep -rn "api.table('rooms')\|table(\"rooms\")" web/src/lib/search.ts web/src/lib/search.svelte.ts web/src/lib/components/search` prints nothing.
 - `grep -c "SearchTrigger" web/src/lib/components/shell/TopBar.svelte` prints at least `2`; `grep -c "SearchPalette" web/src/routes/+layout.svelte` prints at least `2`.
 - `grep -c "shouldFilter={false}" web/src/lib/components/search/SearchPalette.svelte` prints `1`.
-- `grep -rn "find-text" web/src/lib --include=*.ts | grep -v "\.test\.ts" | wc -l` prints `1` (still only `rooms.ts`).
+- `grep -rnE "fetch\(|/api/" web/src/lib/search.ts web/src/lib/search.svelte.ts web/src/lib/components/search` prints nothing
+  (the search makes no request of its own: tables through `api`, rooms through `roomsClient`; a
+  comment names those, not a path).

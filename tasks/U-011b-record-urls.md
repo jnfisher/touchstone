@@ -3,7 +3,7 @@ id: U-011b
 title: Query-string state; browser history replaces Back and Forward
 model: opus
 phase: 7
-depends: [U-011a]
+depends: [U-011a, U-012]
 touches:
   - web/src/lib/urlstate.ts
   - web/src/lib/urlstate.test.ts
@@ -57,8 +57,9 @@ of U-011; closes the rest of F7. Opus, because the helper's interface is shared 
 ## Do
 Constraints that bite here: web only; no request body and no value changes (the search and the
 sort are applied by the grid in the browser, as today). Svelte 5 runes, TypeScript strict.
-`DataGrid.svelte` and `evaluate.ts` are also U-012's: add only what is named below and do not
-reformat them. A filter or selection change replaces the history entry (it is not a place to go
+`DataGrid.svelte` and `evaluate.ts` were restyled by U-012, which this card depends on (its
+`toColDefs` already has a third `opts` parameter after `sort`, and `columnDefs` may hold column
+groups): add only what is named below and do not reformat them. A filter or selection change replaces the history entry (it is not a place to go
 back to); following a link pushes one.
 
 1. **`web/src/lib/urlstate.ts`** (pure):
@@ -88,14 +89,22 @@ back to); following a link pushes one.
    - `sortsOf` turns AG Grid's column state into specs: the columns that have a `sort`,
      ordered by `sortIndex` (missing index last).
 2. **`web/src/lib/urlstate.svelte.ts`**: `export const query = { get params(): URLSearchParams;
-   set(change: QueryChange, opts?: { push?: boolean }): void }`. `params` is
-   `page.url.searchParams` (`$app/state`). `set` merges the change into a pending change and
-   applies all pending changes once in a microtask: the new search is
+   get writing(): boolean; set(change: QueryChange, opts?: { push?: boolean }): void }`.
+   `params` is `page.url.searchParams` (`$app/state`). `set` merges the change into a pending
+   change and applies all pending changes once in a microtask: the new search is
    `applyQuery(base, pending)` where `base` is the search of the navigation still in flight,
    or else `page.url.search`; when it differs from `base` it calls `goto(page.url.pathname +
    next + page.url.hash, { replaceState: !push, keepFocus: true, noScroll: true })` and
-   remembers `next` as in flight until that promise settles. No test imports this file (it
-   needs the router); its logic is `applyQuery`.
+   remembers `next` as in flight until that promise settles (a later `goto` supersedes an
+   earlier one: when a promise settles, clear the in-flight value only if it is still that
+   call's). The pathname is read when the microtask runs, and a pending change is dropped if
+   the pathname is no longer the one `set` was called on (a change meant for the page just
+   left must not land on the next one). `writing` is a plain, non-reactive flag: true from a
+   `set` call until nothing is pending and nothing is in flight. A page that mirrors a
+   parameter into local state (steps 5 and 6) copies the address into that state only while
+   `writing` is false, so the echo of its own, slightly older write never overrides what the
+   user did since. No test imports this file (it needs the router); its logic is
+   `applyQuery`.
 3. **`evaluate.ts` `toColDefs`**: the second argument becomes
    `sort?: SortSpec | readonly SortSpec[]`. A column in the list gets its `dir` as `sort` and
    its position as `sortIndex`; every other column gets `sort: null` and `sortIndex: null`, so
@@ -108,26 +117,37 @@ back to); following a link pushes one.
    nothing to the address):
    - Selection: `const urlSel = $derived(list ? undefined : readInt(page.url.searchParams,
      'sel'))`; `let picked = $state<number | undefined>()` starts as `urlSel`, and an `$effect`
-     copies `urlSel` into `picked` whenever the address changes (Back and Forward).
-     `selectedRaw` is `picked`. Both grids' `onSelect` call `select(n)`: `picked = n`, and
-     without `list`, `query.set({ sel: n })`. The panel follows `picked` at once; the address
-     follows a moment later. Delete `selKey`.
+     whose only dependency is `urlSel` copies it into `picked` when the address changes (Back
+     and Forward) and `query.writing` is false (`untrack` the rest). `selectedRaw` is `picked`.
+     Both grids' `onSelect` call `select(n)`: `picked = n`, and without `list`,
+     `query.set({ sel: n })`. The panel follows `picked` at once; the address follows a moment
+     later. Delete `selKey` and the `onMount` lines U-011a added to read `sel` once.
    - Search: `search` starts as `readText(page.url.searchParams, 'q')` (empty for a `list`).
      The input drops `bind:value` for `value={search}` and an `oninput` that sets `search` and
-     (without `list`) starts a 200 ms timer ending in `query.set({ q: search })`. An `$effect`
-     copies the address's `q` into `search` when it differs and no timer is pending. The
-     `filterReset` effect also calls `query.set({ q: null, sort: null })` (without `list`).
-   - Sort: `const sorts = $derived(list ? [] : parseSorts(readText(page.url.searchParams,
-     'sort')))`; `evalDefs` passes `sorts.length ? sorts : explorer.defaultSort` to
-     `evalColDefs`; the computed grid gets `onSort={(s) => { if (!list) query.set({ sort:
+     (without `list`) starts a 200 ms timer ending in `query.set({ q: search })`; the timer is
+     cleared when the component is destroyed. An `$effect` on the address's `q` copies it into
+     `search` when it differs, no timer is pending and `query.writing` is false.
+   - "Clear all filters": today's `filterReset` effect runs on mount too whenever the epoch
+     is above 0, which would wipe `q` and `sort` from an address the user has just come back
+     to. Read the epoch once at start (`const seen = untrack(() => filterReset.epoch)`) and
+     act only when `filterReset.epoch !== seen`: `search = ''`, clear the timer, and (without
+     `list`) `query.set({ q: null, sort: null })`.
+   - Sort: `const sorts = $derived(list ? listSorts : parseSorts(readText(page.url.searchParams,
+     'sort')))`, where `let listSorts = $state.raw<SortSpec[]>([])` holds a Compare list's sort
+     for as long as it is on screen (step 3 makes the definitions name every column's sort, so
+     without it a Compare list would fall back to the default sort on every refresh).
+     `evalDefs` passes `sorts.length ? sorts : explorer.defaultSort` to `evalColDefs`; the
+     computed grid gets `onSort={(s) => { if (list) listSorts = s; else query.set({ sort:
      formatSorts(s, explorer.defaultSort) }); }}`.
    - Remove the `selection` import.
 6. **`ChestsTab.svelte`**: the chest to open after the first load is
    `readInt(page.url.searchParams, 'sel')` when the list has it, else the first chest; the
    list grid's `onSelect` calls `query.set({ sel: r.item })` and `store.select(r.item)`; an
-   `$effect` selects the address's chest when `sel` changes to one in the list that is not
-   `store.selected`. `search` follows `q` exactly as in step 5. Its grid's sort is not put in
-   the address. Remove the `selection` import.
+   `$effect` on the address's `sel` selects that chest when it is in the list, is not
+   `store.selected` and `query.writing` is false. `search` follows `q` exactly as in step 5
+   (the timer, its clean-up, the `writing` guard; this tab has no `filterReset` effect). Its
+   grid's sort is not put in the address. Remove the `selection` import and the `onMount` line
+   U-011a added.
 7. **`explorer-state.svelte.ts`**: delete `selected` and `selection` and the comment above
    them. `shopView`, `spellBar`, `spellFilters`, `roomsView` and `filterReset` stay.
 8. **Remove the in-app history.** Delete `navhistory.ts`, `navhistory.svelte.ts`,
@@ -154,9 +174,11 @@ back to); following a link pushes one.
      `navhistory`, `nav-back`, `nav-forward` or `selection.set(`.
 10. **Script.** `web/scripts/smoke.cjs`: `page.waitForURL(`**/${tab}`)` becomes a wait for the
     pathname (`page.waitForURL((u) => u.pathname === `/${tab}`)`), since the address gains
-    `?sel=` once a row is clicked. The last block ("Selection is kept per tab") becomes: after
-    the loop, read `sel` from `page.url()`, `page.reload()`, wait for `.ag-row-selected`, and
-    log `ok   selection restored from the address`.
+    `?sel=` once a row is clicked. The last block ("Selection is kept per tab", which went
+    back to Weapons and expected the row still selected) becomes: `page.goto(`${base}/weapons`)`,
+    wait for `.ag-row`, click the first row's second cell as the loop does,
+    `page.waitForURL((u) => u.searchParams.has('sel'))`, `page.reload()`, wait for
+    `.ag-row-selected`, and log `ok   selection restored from the address`.
 11. **Docs.** `docs/design.md`, "Web UI": a list's quick search, sort and selected row are the
     query parameters `q`, `sort` (`-dmg,name`) and `sel`, read and written through
     `web/src/lib/urlstate.ts` and `urlstate.svelte.ts`; other filters add their own
@@ -172,26 +194,39 @@ Test ids. Removed: `nav-back`, `nav-forward`. Kept: everything else, including `
 
 Decisions
 - Three shared parameter names, `q`, `sort` and `sel`. Section filters (slot, type, usable by,
-  `ahead`, the monster and spell boxes, the shop's charm) are added by U-020, U-021 and U-033
-  with `query.set` and the `read*` helpers; this card moves none of them.
+  `ahead`, the monster and spell boxes) are added by U-020b, U-020c and U-021 through the
+  filter bar's `toQuery` / `fromQuery` and `query.set`; `/compare` adds `kind` (U-034b) and
+  the Characters list its own (U-040b). The shop's Charm stays in memory (U-033a). This card
+  moves none of them.
 - `sort` holds up to three columns, so a Ctrl-click secondary sort survives a reload. An empty
   sort means the list's default sort: clicking a header a third time returns to the default
   rather than to table order.
 - Selection and filter changes replace the history entry. Arrow keys move through rows quickly,
   and a history entry per row would make Back useless.
-- The Compare tab's lists keep their selection for as long as the list is on screen and no
-  longer; U-034 rebuilds that tab.
+- The Compare tab's lists keep their selection and their sort for as long as the list is on
+  screen and no longer; U-034b rebuilds that tab.
+- Local state leads and the address follows: the panel, the search box and the grid react to
+  the click or key at once, the write to the address is batched, and the address is copied
+  back into local state only when the page is not in the middle of writing it
+  (`query.writing`). Without that guard, holding the Down key makes the selection jump back to
+  the row the address last caught up with.
 - The grid's column filters are not in the address: U-012 and U-013 replace them with the
   filter bar.
-- Characters keep the realm or sandbox choice in memory (U-040 owns that page).
+- Characters keep the realm or sandbox choice in memory until U-040b gives each sheet an
+  address.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes;
   `(cd web && npx vitest run src/lib/urlstate.test.ts src/lib/evaluate.test.ts src/lib/shell.test.ts src/lib/options.store.test.ts)` passes.
-- `tools/guard.sh` passes; `git diff --stat main -- bin crates fixtures` is empty.
+- `tools/guard.sh` passes; `git diff --stat "$BASE" -- bin crates fixtures` is empty.
 - `ls web/src/lib/navhistory.ts web/src/lib/navhistory.svelte.ts web/src/lib/navhistory.test.ts web/src/lib/navhistory.store.test.ts 2>/dev/null | wc -l` prints `0`.
-- `grep -rnE "navhistory|getNavStore|nav-back|nav-forward|selection\.(get|set)\(" web/src web/scripts` prints nothing.
+- `grep -rnE "navhistory|getNavStore|nav-back|nav-forward|selection\.(get|set)\(" web/src web/scripts --exclude=shell.test.ts` prints nothing
+  (the lint itself names them).
+- `grep -c "writing" web/src/lib/urlstate.svelte.ts` prints at least `2`, and `grep -c "query.writing" web/src/lib/components/ExplorerView.svelte` at least `2`.
 - `grep -n "export const selection" web/src/lib/explorer-state.svelte.ts` prints nothing.
 - `grep -c "query.set(" web/src/lib/components/ExplorerView.svelte` prints at least `4`, and `grep -c "query.set(" web/src/lib/components/chests/ChestsTab.svelte` at least `2`.
-- `grep -c "onSort" web/src/lib/grid/DataGrid.svelte` prints at least `2`; `git diff main --stat -- web/src/lib/grid/DataGrid.svelte` shows fewer than 15 changed lines.
+- `grep -c "onSort" web/src/lib/grid/DataGrid.svelte` prints at least `2`; `git diff "$BASE" --stat -- web/src/lib/grid/DataGrid.svelte` shows fewer than 15 changed lines.
 - `node --check web/scripts/smoke.cjs` succeeds.

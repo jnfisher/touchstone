@@ -42,8 +42,10 @@ them. Second third of U-020 (vs worn is U-020c). Closes F3 and the global-filter
   (`options.weapons`, `options.armour`, `global_filter.level_ahead`) and the response fields
   (`facets`, `rows[].unlock_level`) with their exact names and keys.
 - `tasks/U-011b-record-urls.md` "Do" items 1, 2 and 5, then `web/src/lib/urlstate.ts`
-  (`applyQuery`, `PARAM`) and `web/src/lib/urlstate.svelte.ts` (`query.params`, `query.set`):
-  the one way a list reads and writes the address. `q`, `sort` and `sel` are U-011b's.
+  (`applyQuery`, `PARAM`) and `web/src/lib/urlstate.svelte.ts` (`query.params`, `query.set`,
+  `query.writing`): the one way a list reads and writes the address, and the rule that the
+  address is copied back into local state only while `query.writing` is false. `q`, `sort` and
+  `sel` are U-011b's.
 - `web/src/lib/components/ExplorerView.svelte` whole, as U-010a, U-010b and U-011b left it: the
   search box (`value={search}`, its `oninput` with the 200 ms timer, `data-list-filter`), `picked`,
   `sorts`, `evalDefs`, the request `$effect` that calls `evaluateBody`, the `filterReset`
@@ -145,10 +147,16 @@ change replaces the history entry, as U-011b's `query.set` does by default.
      `ExplorerView.svelte`). When some row of `opts.table` has an `unlock_level`, a column is
      inserted right after the `name` column: `colId: 'unlock'`, `headerName: 'Unlocks at'`,
      `type: 'rightAligned'`, `filter: 'agNumberColumnFilter'`, `valueGetter` the row's
-     `unlock_level ?? 0`, `valueFormatter` `unlockText(row)`, and a `cellRenderer` that returns
-     `''` for 0 and otherwise a `<span class="ts-badge">` holding `unlockText(row)` (the muted
-     badge of U-012's grid styles). Export `unlockText(row: EvalRow): string`: `` `at ${n}` `` or
-     `''`. The column takes part in U-011b's sort handling like any other (`sort=unlock`).
+     `unlock_level ?? null`, `valueFormatter` `unlockText(row)`, `getQuickFilterText: () => ''`
+     (the quick search keeps matching MME's cells only), and a `cellRenderer` that returns `''`
+     for a row without the field and otherwise a `<span class="ts-badge">` holding
+     `unlockText(row)` (the muted badge of U-012's grid styles). Its `comparator` is exported
+     as `unlockOrder(a: number | null, b: number | null, descending: boolean): number` (AG Grid
+     passes the direction as the comparator's fifth argument): two numbers compare as numbers,
+     and a row without a level comes after every row with one in both directions, so one click
+     on the header puts what unlocks soonest on top. Export `unlockText(row: EvalRow): string`:
+     `` `at ${n}` `` or `''`. The column takes part in U-011b's sort handling like any other
+     (`sort=unlock`): it gets its `sort` and `sortIndex` from the sort list, or `null` for both.
 3. **`globalfilter.ts`.** Add:
    - `levelBoxText(level: number): string` (`''` for `MAX_BOX`, else the number) and
      `levelFromBox(text: string): number` (blank gives `MAX_BOX`, else a whole number clamped to
@@ -166,7 +174,9 @@ change replaces the history entry, as U-011b's `query.set` does by default.
    `getCharacterStore()`, loads `api.table('classes')` and `api.table('races')` on mount as
    `GlobalFilterBar.svelte` does, and renders a `Popover`:
    - trigger: a `Chip` `data-testid="usable-by"`, `pressed` when `isFiltering(...)`, reading
-     `usableByLabel(...)`;
+     `usableByLabel(...)`, written with the trigger's `child` snippet
+     (`{#snippet child({ props })}<Chip {...props} ...>`), as `FilterBar.svelte` writes its
+     "+ Filter" trigger, so the chip is the trigger and not a button inside one;
    - content (`data-testid="usable-popover"`, `class="w-80"`), a `grid gap-2`: `Switch` "Use the
      active character" (`gf-use-character`, disabled with the hint "Pick a class and race on the
      character first" when the character is not ready); `SimpleSelect` "Class" (`gf-class`, first
@@ -185,11 +195,12 @@ change replaces the history entry, as U-011b's `query.set` does by default.
      again when `settings.current.hide_record_numbers` changes; `defs = spec ? [...spec.defs({
      abilities }), ...(spec.usableBy ? [AHEAD] : [])] : []`.
    - `values`: one `FilterValues` state for the list. It starts as `fromQuery(defs, (p) =>
-     query.params.get(p))`; an `$effect` copies the address's values into it when they differ
-     (Back and Forward), the way U-011b does for `q` and `sel`. Every change from the bar is
-     written with one `query.set({ ...<every ownParams(defs) key set to null>, ...toQuery(defs,
-     next) })`. Use a small `sameValues(a, b)` (compare `JSON.stringify(toQuery(defs, a))`) to
-     avoid a loop between the effect and the write.
+     query.params.get(p))`; an `$effect` on the address copies its values into `values` when
+     they differ and `query.writing` is false (Back and Forward), the way U-011b does for `q`
+     and `sel` (`untrack` everything but the address). Every change from the bar sets `values`
+     at once and is written with one `query.set({ ...<every ownParams(defs) key set to null>,
+     ...toQuery(defs, next) })`. "Differ" is a small `sameValues(a, b)` (compare
+     `JSON.stringify(toQuery(defs, a))`), so the echo of the list's own write changes nothing.
    - `ahead = spec?.usableBy ? Number(values.ahead ?? 0) : 0`.
    - The request: add `...(spec ? spec.options(values) : {})` to the options object, before
      `...vsMobOptions(slug)`, and pass `ahead` as `evaluateBody`'s fifth argument. `values` is
@@ -219,15 +230,25 @@ change replaces the history entry, as U-011b's `query.set` does by default.
      (U-010b left `{#if showsGlobalFilter(page.url.pathname)}<GlobalFilterBar />{/if}`).
    - Delete `showsGlobalFilter` from `nav.ts` and its case from `nav.test.ts`.
    - `options.svelte.ts`: `removeAllFilters` had one caller, the bar's `clear-all-filters`
-     button. Check with `grep -rn "removeAllFilters" web/src`; when nothing else calls it, delete
-     it, the imports only it used, and its case in `options.store.test.ts`.
-   - `shell.test.ts`: add the case `the global filter bar is gone`: no source contains
-     `GlobalFilterBar`, `showsGlobalFilter`, `data-testid="global-filter"` or
-     `clear-all-filters`. If an existing case looks for `data-list-filter` in
-     `ExplorerView.svelte`, point it at `components/filter/FilterBar.svelte`.
-   `globalfilter.svelte.ts` and every reader of `getGlobalFilterStore()` stay.
+     button (`grep -rn "removeAllFilters" web/src` shows the store, its test and that button).
+     Delete it, the imports only it used (`filterReset`, `spellFilters`,
+     `DEFAULT_SPELL_FILTERS`), its line in the header comment, and its case in
+     `options.store.test.ts` ('Remove All Filters resets the bar, ...') with the imports only
+     that case used. Should something else call it by then, move that caller to
+     `filterReset.epoch++` plus the stores' own `reset()` and still delete it.
+   - `shell.test.ts`: add the case `the global filter bar is gone`, over the file's `sources`
+     (U-010a: they leave out the tests and `controls-legacy.ts`, which goes on naming
+     `GlobalFilterBar.svelte`; do not edit that list): no source contains `GlobalFilterBar`,
+     `showsGlobalFilter`, `data-testid="global-filter"` or `clear-all-filters`. If an existing
+     case looks for `data-list-filter` in `ExplorerView.svelte`, point it at
+     `components/filter/FilterBar.svelte`.
+   `globalfilter.svelte.ts` and every reader of `getGlobalFilterStore()` stay: the Monsters,
+   Items and Shops lists and every detail pane go on sending the stored filter.
 7. **`web/scripts/`**: `grep -rnE "global-filter|gf-|clear-all-filters" web/scripts`; fix any
-   script that used the removed bar.
+   script that used the removed bar (when this card was written none did). Five scripts fill
+   the list's search box with `getByPlaceholder('Search...')`; the bar's box keeps that
+   placeholder (U-013), so they need no change: confirm with
+   `grep -c 'placeholder="Search\.\.\."' web/src/lib/components/filter/FilterBar.svelte`.
 8. **`docs/design.md`**, "Web UI": a paragraph on the list toolbar: the filter definitions per
    list (`listfilters.ts`), that the values live in the query string under the def's `param`
    beside `q`, `sort` and `sel`, that "Usable by" is the old global filter kept per browser
@@ -249,8 +270,12 @@ change replaces the history entry, as U-011b's `query.set` does by default.
      blank level box means any level`. The existing cases stay.
    - `evaluate.test.ts`: add `sends levels ahead only while the character is mirrored` and
      `adds the Unlocks column after the name when a row unlocks later` (`unlockText` of a row
-     with and without `unlock_level`; the column's position and `colId`; no such column when no
-     row of `opts.table` has the field or no table is given). The existing cases stay.
+     with and without `unlock_level`; the column's position and `colId`; its `valueGetter` gives
+     the level or `null`; it takes `sort` and `sortIndex` from a sort list that names `unlock`;
+     no such column when no row of `opts.table` has the field or no table is given) and `rows
+     that unlock come first whichever way the column is sorted` (`unlockOrder(31, 35, false)` is
+     negative, `unlockOrder(null, 35, false)` positive, `unlockOrder(null, 35, true)` negative,
+     `unlockOrder(null, null, true)` is 0). The existing cases stay.
 
 Test ids. Removed: `global-filter`, `clear-all-filters`. Moved into the Usable by popover and
 kept: `gf-use-character`, `gf-class`, `gf-race`, `gf-level`, `gf-alignment`, `gf-min-level`,
@@ -263,6 +288,9 @@ Decisions
 - "Usable by" is on Weapons, Armour and Spells (U-021 turns it on for Spells by adding the
   spec). The Items list has none: MME's sundry filter never applied the usable-by test, and
   U-020a adds none.
+- The stored filter outlives its bar. Monsters (damage against the character), Shops, Items
+  and the detail panes still send it, and it is changed from the pill on Weapons, Armour or
+  Spells; its default mirrors the active character, which is what those pages want.
 - Armour type is a select behind "+ Filter", not a second chip row; the slot is the one facet a
   person scans by.
 - "Everywhere" and "Not worn" are chips after the brief's sixteen; like every chip they are
@@ -273,15 +301,22 @@ Decisions
 - "Clear all" on the bar replaces "Clear all filters": it clears this list's filters, search
   and column filters. The Monsters and Spells boxes join it in U-021; "Usable by" has its own
   Reset.
-- The existing header buttons move into the bar unrestyled; U-031 and U-034 replace them.
+- The existing header buttons move into the bar unrestyled; U-030b (which waits for U-021, so
+  the toolbar is settled before the pane is swapped), U-031 and U-034b replace them.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `cd web && npm ci && npm run check && npm test && npm run build` pass.
-- `cd web && npx vitest run src/lib/listfilters.test.ts src/lib/globalfilter.test.ts src/lib/evaluate.test.ts src/lib/controls.test.ts src/lib/shell.test.ts src/lib/nav.test.ts`
+- `cd web && npx vitest run src/lib/listfilters.test.ts src/lib/globalfilter.test.ts src/lib/evaluate.test.ts src/lib/controls.test.ts src/lib/shell.test.ts src/lib/nav.test.ts src/lib/options.store.test.ts`
   passes, with the cases named in steps 6 and 9.
-- `test ! -e web/src/lib/components/GlobalFilterBar.svelte` and
-  `grep -rnE "GlobalFilterBar|showsGlobalFilter|global-filter|clear-all-filters" web/src web/scripts --exclude=shell.test.ts`
-  prints nothing.
+- `test ! -e web/src/lib/components/GlobalFilterBar.svelte` succeeds, and
+  `grep -rnE "GlobalFilterBar|showsGlobalFilter|global-filter|clear-all-filters|removeAllFilters" web/src web/scripts --exclude=shell.test.ts --exclude=controls-legacy.ts`
+  prints nothing (the lint names them, and `controls-legacy.ts` keeps the names of deleted
+  files on purpose).
+- `grep -c "query.writing" web/src/lib/components/ExplorerView.svelte` prints at least `3`
+  (U-011b's two and the filter values).
 - `grep -c "<FilterBar" web/src/lib/components/ExplorerView.svelte` prints `1`, and
   `grep -nF 'data-testid="title"' web/src/lib/components/ExplorerView.svelte` prints nothing
   (the title is the bar's).
@@ -290,5 +325,7 @@ Decisions
   prints nothing.
 - `grep -nE "\bLVL\b|\bDmg\b|\bEnc\b|\bBS\b" web/src/lib/listfilters.ts web/src/lib/components/filter/UsableBy.svelte`
   prints nothing, and `grep -n "9999" web/src/lib/components/filter/UsableBy.svelte` prints nothing.
-- `git diff --stat main -- bin crates fixtures` is empty.
+- `git diff --stat "$BASE" -- bin crates fixtures` is empty and
+  `git status --porcelain -- bin crates fixtures` prints nothing.
+- `for f in web/scripts/*.cjs; do node --check "$f" || echo "bad $f"; done` prints nothing.
 - `tools/guard.sh` passes.

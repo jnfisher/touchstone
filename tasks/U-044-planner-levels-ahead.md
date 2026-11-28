@@ -3,7 +3,7 @@ id: U-044
 title: Gear Planner: levels ahead
 model: sonnet
 phase: 7
-depends: [U-020, U-040, U-041]
+depends: [U-020b, U-040c, U-041b]
 touches:
   - bin/touchstone/src/usable.rs
   - bin/touchstone/src/gear_plan.rs
@@ -32,7 +32,11 @@ level" tick with a number, and uses the same wording as the lists' "Usable by ..
 - `web/src/lib/gearplan.ts`: `GearPlanForm`, its defaults, the function that builds the request
   body (`ignore_level: form.ignoreLevel`), `itemNote`; and `web/src/lib/gearplan.test.ts`.
 - `web/src/lib/components/calc/GearPlanCalc.svelte`: the "Which items" group and the
-  `gear-ignore-level` checkbox, as U-041 and U-040 left it.
+  `gear-ignore-level` checkbox, as U-041b (shared controls) and U-040c (the `who` and `onwear`
+  props; the same component is the Gear Planner section of both character sheets) left it.
+- `tasks/U-020b-slot-type-filters.md`, "Do" step 4 (the "Levels ahead" row of the Usable by
+  popover: a numeric input, quick picks +5 and +10, the hint text) and step 3
+  (`usableByLabel`: "+1 level", "+N levels"): the wording this control copies.
 - `docs/design.md`, section "Gear Planner (G-001)".
 
 ## Do
@@ -55,8 +59,9 @@ level" tick with a number, and uses the same wording as the lists' "Usable by ..
 4. `GearPlanCalc.svelte`: in "Which items", replace the "Ignore level" checkbox with a "Levels
    ahead" control: a numeric input (`data-testid="gear-levels-ahead"`, blank or 0 means none) and
    three quick picks, +5, +10 and Any (`gear-levels-ahead-5`, `gear-levels-ahead-10`,
-   `gear-levels-ahead-any`), built from the shared controls of U-001. Keep the existing tooltip's
-   point in the help text: the stats still use the character's level as it is now. Show
+   `gear-levels-ahead-any`), built from the shared controls of U-001b (`Input numeric`, `Button
+   variant="outline" size="sm"`). Keep the existing tooltip's
+   point in the help text, as a visible muted line under the control, not a `title` attribute: the stats still use the character's level as it is now. Show
    `levelsAheadLabel` in the summary line (`gear-summary`). Item notes already read
    "level 35 (+5)" through `itemNote`; leave them.
 5. `web/scripts/`: replace any use of the `gear-ignore-level` test id.
@@ -74,6 +79,8 @@ level" tick with a number, and uses the same wording as the lists' "Usable by ..
      saved form; `levelsAheadLabel`.
 
 Decisions
+- `depends` names the last card of each chain the brief lists (U-020, U-040, U-041): U-020b for
+  the wording, U-040c and U-041b because both edit `GearPlanCalc.svelte` before this card.
 - The Weapon Simulator accepts `level_ahead` because it shares `Allow`, but its UI is not changed
   here.
 - The planner judges sets by the character's sheet at its current level. Projecting stats to the

@@ -29,7 +29,8 @@ Options menu" part of F10 and moves two menu-only actions into view (F8).
 
 ## Read
 - `docs/ui-overhaul.md`: "What does not change", "Cut list" (the row "Tools menu, Options menu").
-- `web/src/lib/components/OptionsMenu.svelte` whole (the items, their test ids, its `onMount`).
+- `web/src/lib/components/OptionsMenu.svelte` whole (the items, their test ids, its `onMount`:
+  it is the only thing that loads the settings on every page, see step 6).
 - `web/src/lib/options.svelte.ts` whole as U-003d left it (`createOptionsStore`: `pasteOpen`,
   `settingsOpen`, `reach`, `reachBusy`, `notice`, `canCalcDamage`, `canCalcPartyDamage`,
   `charDamageLabel`, `partyDamageLabel`, `calculateReachability`, `reachRow`, `calcDamage`,
@@ -52,11 +53,12 @@ Options menu" part of F10 and moves two menu-only actions into view (F8).
 - `web/scripts/spell-tools-shots.cjs`.
 
 ## Do
-Constraints that bite here: web only (`git diff main -- bin crates` stays empty); no request the
-page sends and no value it shows changes; Svelte 5 runes, TypeScript strict, colours from theme
-tokens. New buttons are the shared `Button` (`$lib/components/ui/button`), never a raw `<button>`.
-The Calculators dropdown, the tab strip, the badge, refresh and info buttons stay as they are
-(U-010b replaces them).
+Constraints that bite here: web only (`git diff "$BASE" -- bin crates` stays empty); no request body
+and no value the page shows changes; Svelte 5 runes, TypeScript strict, colours from theme
+tokens. New buttons are the shared `Button` (`$lib/components/ui/button`), never a raw `<button>`;
+`SandboxView.svelte` and `GlobalFilterBar.svelte` do not import it yet, so add the import (the
+raw buttons already in those files stay). The Calculators dropdown, the tab strip, the badge,
+refresh and info buttons stay as they are (U-010b replaces them).
 
 1. **Monsters: a Calculate menu.** In `MonsterStatus.svelte`, before the status texts, add a
    `DropdownMenu` (`$lib/components/ui/dropdown-menu`) whose trigger is
@@ -96,7 +98,14 @@ The Calculators dropdown, the tab strip, the badge, refresh and info buttons sta
    `<OptionsMenu />` element and its import, the whole Tools `DropdownMenu.Root` (`tools-menu`,
    `tools-spell-book`) and the `spellBook` import; `<SpellBookDialog />`, `<SettingsDialog>`,
    the `PasteDialog` block and the `options.notice` box stay. Paste Character has no new home:
-   the Sandbox's `char-paste` button already opens the same dialog.
+   the Sandbox's `char-paste` button already opens the same dialog (`options.pasteCharacter()`,
+   which stays in the store). The menu's `onMount` did three reads on every page. Two need no
+   new home: `MonsterStatus.svelte` already calls `damage.refresh()` and `opts.refreshReach()`
+   on the Monsters list, the only place that shows them. The third does: add
+   `onMount(() => void getSettingsStore().load())` to `+layout.svelte` (import `getSettingsStore`
+   from `$lib/settings.svelte`), so `menuactions.svelte.ts` (`jump_to_compare`) and the pages
+   that read `settings.current` without loading it (`RoomsTab.svelte`) keep seeing the saved
+   settings on every page.
 7. **`options.svelte.ts`.** Delete `jumpToCompare`, `shopsFirst`, `toggleJumpToCompare` and
    `toggleShopsFirst`, then `settings` from `OptionsDeps` and from the store, and the imports
    that become unused. Everything else stays (the Monsters menu, the Sandbox and the monster
@@ -111,8 +120,11 @@ The Calculators dropdown, the tab strip, the badge, refresh and info buttons sta
      `await store.setToggle('shops_first', true)`; the last `raw.put` body has both `true` and
      `monster_sim_rounds` 500, and `store.current.shops_first` is `true`.
    - New `web/src/lib/shell.test.ts` (a source lint; Vitest runs in Node with no DOM). Sources:
-     `import.meta.glob('/src/**/*.{svelte,ts}', { query: '?raw', import: 'default', eager: true })`
-     with `*.test.ts` dropped. One case, 'the Options and Tools menus are gone': no source
+     `import.meta.glob<string>('/src/**/*.{svelte,ts}', { query: '?raw', import: 'default', eager: true })`
+     with `*.test.ts` and `/src/lib/controls-legacy.ts` dropped (that file lists files by name
+     and keeps the names of deleted ones on purpose; U-010b deletes one of them). Export nothing;
+     keep the filtered list in one `const sources` that later cards' cases reuse. One case, 'the
+     Options and Tools menus are gone': no source
      contains `OptionsMenu`, `options-menu`, `tools-menu`, `tools-spell-book`,
      `toggleShopsFirst` or `toggleJumpToCompare`, and none matches `/data-testid="opt-/`.
      U-010b adds cases to this file.
@@ -136,7 +148,10 @@ removed id.
 
 Decisions
 - The four monster calculations are one "Calculate" dropdown beside the status they produce, not
-  four toolbar buttons; U-021 replaces it when the damage question goes.
+  four toolbar buttons. U-021 removes the damage question and keeps this menu for recalculating
+  by hand, for the party and for clearing.
+- The settings are loaded by the layout, not by each page that happens to need them: that is what
+  the menu's `onMount` did. Later cards leave that line alone.
 - The two ticks join the Settings dialog's draft and Save instead of saving on click: the draft
   already carries both, and U-043 turns them into switches on the Settings page.
 - "Clear all filters" lives on the global filter bar because that bar is on every list today;
@@ -145,14 +160,26 @@ Decisions
   cards (U-020, U-021, U-040, U-043) rebuild the places they sit in.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes;
   `(cd web && npx vitest run src/lib/shell.test.ts src/lib/options.store.test.ts src/lib/settings.store.test.ts src/lib/controls.test.ts)` passes.
-- `tools/guard.sh` passes; `git diff --stat main -- bin crates fixtures` is empty.
+- `tools/guard.sh` passes; `git diff --stat "$BASE" -- bin crates fixtures` is empty.
 - `test ! -e web/src/lib/components/OptionsMenu.svelte` succeeds.
-- `grep -rnE "OptionsMenu|options-menu|tools-menu|tools-spell-book|data-testid=\"opt-" web/src web/scripts` prints nothing.
+- `grep -rnE "OptionsMenu|options-menu|tools-menu|tools-spell-book|data-testid=\"opt-" web/src web/scripts --exclude=shell.test.ts` prints nothing
+  (the lint itself names them).
+- `grep -c "getSettingsStore().load()" web/src/routes/+layout.svelte` prints `1`.
 - `for id in monster-calc-menu monster-calc-reach monster-calc-char monster-calc-party monster-calc-clear; do grep -q "\"$id\"" web/src/lib/components/MonsterStatus.svelte || echo "missing $id"; done` prints nothing.
-- `grep -c "char-clear-spells\|char-reset" web/src/lib/components/character/SandboxView.svelte` prints `2`;
-  `grep -c "clear-all-filters" web/src/lib/components/GlobalFilterBar.svelte` prints `1`;
-  `grep -c "settings-shops-first\|settings-jump-compare" web/src/lib/components/settings/SettingsDialog.svelte` prints `2`;
-  `grep -c "spell-book-open" web/src/lib/components/ExplorerView.svelte web/scripts/spell-tools-shots.cjs` prints `1` for each file.
+- This prints nothing (each new id is in the file it belongs to):
+  ```
+  c=web/src/lib/components
+  for pair in char-clear-spells:$c/character/SandboxView.svelte char-reset:$c/character/SandboxView.svelte \
+      clear-all-filters:$c/GlobalFilterBar.svelte settings-shops-first:$c/settings/SettingsDialog.svelte \
+      settings-jump-compare:$c/settings/SettingsDialog.svelte spell-book-open:$c/ExplorerView.svelte; do
+    grep -q "data-testid=\"${pair%%:*}\"" "${pair#*:}" || echo "missing $pair"
+  done
+  grep -q "getByTestId('spell-book-open')" web/scripts/spell-tools-shots.cjs || echo "script not updated"
+  ```
+- `node --check web/scripts/spell-tools-shots.cjs` succeeds.
 - `grep -n "calc-menu" web/src/routes/+layout.svelte` still prints one line (the Calculators dropdown is U-010b's).

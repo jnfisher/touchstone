@@ -9,6 +9,7 @@ touches:
   - crates/touchstone-rules/tests/all/misc_detail.rs
   - bin/touchstone/src/structured/
   - bin/touchstone/src/panes.rs
+  - bin/touchstone/src/detail.rs
   - bin/touchstone/tests/all/structured.rs
   - bin/touchstone/tests/all/monsters.rs
   - bin/touchstone/tests/all/panes.rs
@@ -28,7 +29,9 @@ and how it is pinned. Second half of U-004; closes the server side of F5 for the
 - `tasks/U-004a-detail-api.md`: "Response shape" (the contract) and its Do steps 2 to 5 (the
   module and helpers you build on).
 - `bin/touchstone/src/structured/mod.rs` and `structured/item.rs` as U-004a left them
-  (`code_label`, `ability`, `NamedRef`, `HeaderJson`, `Badge`, `SourceJson`, `Tone`).
+  (`code_label`, `ability`, `NamedRef`, `ItemRef`, `item_ref`, `section_of_item`, `HeaderJson`,
+  `Badge`, `SourceJson`, `Tone`), and in
+  `bin/touchstone/src/detail.rs` the helper `stats` (make it `pub(crate)` if U-004a did not).
 - `bin/touchstone/src/panes.rs`: `spell_pane`, `shop_pane`, `class_race_pane`, `monster_pane`,
   `line_json`, `LineJson`, `LineCellJson`, `line_target`.
 - `crates/touchstone-rules/src/detail/monster.rs`: the colour constants at the top,
@@ -42,6 +45,9 @@ and how it is pinned. Second half of U-004; closes the server side of F5 for the
   SpellCastValues`, `spell_attack_type_enum`.
 - `crates/touchstone-rules/src/detail/shop.rs`: `ShopStockRow`, `TrainingRow`, `ShopLines`,
   `ShopDetail`. `crates/touchstone-rules/src/detail/class_race.rs` whole.
+  `crates/touchstone-rules/src/rows.rs`: `class_steps` and `add_race_row` (what the Classes
+  and Races lists print for Exp, Cmbt and HP); `crates/touchstone-rules/src/stats.rs`:
+  `get_class_min_hp`, `get_class_max_hp`.
 - `crates/touchstone-model/src/tables.rs`: `Monster`, `MonsterAttack`, `MidSpell`, `DropSlot`,
   `Spell`, `Shop`, `ShopSlot`, `Class`, `Race`; `enums.rs`: `MonsterType`, `Alignment`, `Magery`,
   `ShopType`, `ClassWeaponType`, `ArmourType`.
@@ -77,11 +83,12 @@ named, not pasted. The web samples are invented records, never MME data.
      (`code_label` with `MonsterType` and `Alignment`), `undead` (`undead == 1`), `regen_hours`
      (`regen_time`), `game_limit`, `follow_pct`, `charm_level`, `bs_defense`, `energy` (the
      record's when the data is 1.71 or newer and it is not 0, else 1000), `weapon`
-     (`weapon != 0`), `guards` (ability 146 with a value above 0), `drops` (slots with an item;
-     `chance` is `pct`), `cash.copper` (`r` x 1,000,000 + `p` x 10,000 + `g` x 100 + `s` x 10 +
-     `c`).
+     (`weapon != 0`; `structured::item_ref`), `guards` (ability 146 with a value above 0),
+     `drops` (slots with an item, each `item` through `item_ref`; `chance` is `pct`), `cash.copper` (`r` x 1,000,000 + `p` x 10,000 + `g` x 100 + `s` x 10 +
+     `c`, as an `i64`), `create_spell` and `death_spell` (when the record's number is above 0).
    - `abilities`: slots with `ability > 0` other than 146, worded by `get_ability_stats(a, v,
-     true, false)` on the pane's env.
+     true, false)` on the pane's env, through `structured::ability` (a slot MME prints nothing
+     for is left out).
    - `attacks`: slots with `att_type` 1, 2 or 3 and `pct > 0`, in slot order. `kind`: 1
      `physical`, 3 `rob`, 2 `spell`. `name`: the trimmed name, or "Attack y" (y counts the listed
      attacks from 1) when blank. `min`, `max`, `accuracy` (`acc`) for physical and rob, else
@@ -89,18 +96,23 @@ named, not pasted. The web samples are invented records, never MME data.
      `min`. `energy` is the slot's; `max_per_round` is the monster's energy divided by it, whole
      part, when it is above 0. `hit_spell` when the slot has one.
    - `between_rounds`: `mid_spells` with a spell, in order; `level` is `lvl`.
-   - parsed from the rows: `exp` (the "Experience" cell without its commas); `hostile` (the
+   - parsed from the rows: `exp` (the "Experience" cell without its commas; 0 for an empty
+     cell); `hostile` (the
      "Alignment" cell ends with "[Not-Hostile]": `no`; "[Not-Hostile to EVIL]": `not_to_evil`;
      else `yes`); `cash.text` (the "Cash (up to)" cell; `cash` is `null` without that row);
      `greet_textblock` (`greet_txt` when a row tagged `greet_text` exists, else `null`); each
      attack's `chance` (the first `(N%)` of its row label; the attack rows are the rows of
-     section `attacks` whose label starts with `(` or with "Attack "), each between-rounds
-     `chance` (the `(N%)` that starts its cell); `damage` (one entry per "Dmg/Round *" row:
+     section `attacks` whose label starts with `(` or with "Attack "; they pair with the listed
+     attack slots in order), each between-rounds `chance` (the `(N%)` that starts its cell, the
+     rows being the one labelled "Between Rounds" and the blank-labelled rows after it whose
+     cell starts with `(`; N can be negative); `damage` (one entry per "Dmg/Round *" row:
      `avg` after "AVG: ", `max` after ", Max: " or ", Max Seen: " when present, `note` the text
      after `"   * "`, `versus` by the row's colour: 204 `none`, RGB(144, 4, 214) `character`,
      0x40C0 `party`).
    - every `effect` (create, death, between rounds, an attack's spell, a hit spell) is parsed
-     from the cell of the row for that spell: the text between `"[" + get_spell_name(names,
+     from the cell of the row for that spell (labels "Create Spell:" and "Death Spell"; a
+     between-rounds row; the attack's own row, whose cell starts "Spell: ["; the row under an
+     attack whose cell starts "Hit Spell: ["): the text between `"[" + get_spell_name(names,
      spell, hide) + ", "` and the cell's last `]`; '' when the row is not there.
    - Header: `name` is the record's name; badges `type`, `alignment`, then `undead` ("Undead")
      and `not_in_game` ("Not in game", tone `muted`) when they apply.
@@ -131,29 +143,42 @@ named, not pasted. The web samples are invented records, never MME data.
      between each pair of parentheses) as `NamedRef`.
    - `abilities`: slots with `ability != 0`, worded by `get_ability_stats(a, v, true, false)`
      on `AbilityEnv::for_world` with the pane's `hide_record_numbers` and
-     `avg_level_max_all_stats`.
+     `avg_level_max_all_stats`, through `structured::ability`.
+   - A spell whose pane ends early (MME's error handler: the text is empty) has `cast` `null`
+     when the cast was not reached, and the row-derived fields empty.
    - Header badge `magery` ("Mage 3": the magery label and level) when `magery != 0`.
 4. **`shop`** (`structured/shop.rs`, from the record and `ShopDetail.lines`): `type`
    (`ShopType`), `min_level`, `max_level`, `markup_pct`, `class` (`class_rest != 0`), `charm`
    and `charm_label` (the values the pane already returns), `show_sell`. `stock`: the
-   `ShopLines::Stock` rows zipped with the record's slots that hold an item, in order: `item`,
-   `max`, `regen` (`time`, `pct`, `amount` as `minutes`, `pct`, `amount`; `null` unless all three
+   `ShopLines::Stock` rows zipped with the record's slots that hold an item, in order: `item`
+   (`structured::item_ref`, so it carries its `section`), `max`, `regen` (`time`, `pct`, `amount` as `minutes`, `pct`, `amount`; `null` unless all three
    are above 0), `regen_text` (`ShopStockRow.regen`), `copper` (`Val` of the row's `copper`),
    `price` (the row's `cost`). `training`: the `ShopLines::Training` rows (`level`, `copper`,
    `price`). Both lists are empty for the other variant. Header badge `type`.
-5. **`class`, `race`** (`structured/class_race.rs`): `class`: `exp_pct` (`exp_table`), `combat`
-   (`combat_lvl`), `hp_min`, `hp_max` (`min_hits`, `max_hits`), `weapon` (`ClassWeaponType`),
-   `armour` (`ArmourType`), `magery`, `magery_level`. `race`: `exp_pct` (`exp_table`), `hp_bonus`
+5. **`class`, `race`** (`structured/class_race.rs`): `class`: the figures the Classes list
+   prints, not the raw columns (MME shows a class's exp table as `ExpTable + 100`, its combat
+   level as `CombatLVL - 2` and its HP roll per level as `MinHits` to `MinHits + MaxHits`; the
+   stored `MaxHits` is the width of the roll): `exp_pct` is `exp_table + 100`, `combat` is
+   `combat_lvl - 2`, `hp_min` is `touchstone_rules::stats::get_class_min_hp` and `hp_max` is
+   `get_class_max_hp` of the record; `weapon` (`weapon_type`,
+   `ClassWeaponType`), `armour` (`armour_type`, `ArmourType`), `magery` (`magery_type`,
+   `Magery`), `magery_level` (`magery_lvl`). `race`: `exp_pct` (`exp_table`), `hp_bonus`
    (`hp_per_lvl`), `cp` (`base_cp`), `stats` in the order `str`, `int`, `wil`, `agl`, `hea`,
    `chm` with labels "Strength", "Intellect", "Willpower", "Agility", "Health", "Charm" and the
    record's `m_*` and `x_*` as `min` and `max`. `abilities` for both: the slots the pane prints
-   (not 0; a class also skips 59), worded on the env `class_race_pane` builds; empty when the
-   pane's `text` is empty. No badges.
+   (not 0; a class also skips 59), worded by `get_ability_stats(a, v, true, false)` on the env
+   `class_race_pane` builds, through `structured::ability` (blank texts left out); empty when
+   the pane's `text` is empty. No badges.
 6. **Tests**, added to `bin/touchstone/tests/all/structured.rs` (make the helpers of
    `monsters.rs` and `panes.rs` you need `pub(crate)`; change nothing else in `panes.rs`):
    - `monster_facts_mirror_the_lines`: every monster of case `nochar` of
-     `fixtures/rules/monster_detail.json` and of the character case
-     `monster_panes_match_the_oracle_with_a_character` uses. For each: the "HPs" cell starts with
+     `fixtures/rules/monster_detail.json` (the request of
+     `monster_panes_match_the_oracle_without_a_character`) and of case `warrior-notcalc` (the
+     first case of `monster_panes_match_the_oracle_with_a_character`). For the second, split
+     `character_case` in `monsters.rs` without changing what it asserts: a
+     `pub(crate) fn character_setup(id: &str) -> (axum::Router, Value, Vec<i64>)` that builds the
+     seeded app, the request body and the monster numbers, which `character_case` then calls.
+     Read the records from a second `detail_world(true)`. For each: the "HPs" cell starts with
      `"{hp} (Regens: {hp_regen} "`; "AC/DR" is `"{ac}/{dr}"`; "MR", "Follow %", "Charm LVL" equal
      their fields; "Type" equals `type.label`; "Alignment" starts with `alignment.label`; `exp`
      is within 1 of the record's `exp x exp_multi`; drop k's cell starts with `"{k}. "`, contains
@@ -173,7 +198,9 @@ named, not pasted. The web samples are invented records, never MME data.
      labelled "Target", "Attack Type", "Resist", "Effect", "Removes" (absent row: '' or
      `null`); "Difficulty", when present, equals `difficulty`; the "Classes" row has one entry
      per `classes` element, each starting with its name; a "Min/Avg/Max" row contains
-     `": {min}/{avg}/{max}"`; a "Mana each" row equals `mana_cost / casts`, whole part.
+     `": {min}/"` and `"/{max}"` (the row's own average can differ from `cast.avg`, which MME
+     scales for some casters, so it is not compared); a "Mana each" row equals
+     `mana_cost / casts`, whole part; `cast` is not `null` whenever `text` is not empty.
    - `shop_facts_mirror_the_rows`: every `shop-N-0` and `shop-N-1` case: the rows of kind
      `shop_line` and `stock` (or `training`) have the same length, and row k's value equals
      element k's `price`; a stock row's label equals `item.name` when the item exists; the text
@@ -181,6 +208,22 @@ named, not pasted. The web samples are invented records, never MME data.
      `" -- Class: "` and a text that contains `class.name`.
    - `class_and_race_facts_mirror_the_text`: every `class-N` and `race-N` case: the non-empty
      ability texts joined with `", "` equal `text`.
+   - `class_and_race_facts_are_the_list_figures`, on the same app (`misc_app` over
+     `fixtures/rules/misc_detail.json`). Comment above the assertions: the expected texts are
+     the cells of `POST /api/evaluate/classes` and `/races`, MME's `AddClass2LV` and
+     `AddRace2LV` rows, which `fixtures/rules/rows.json` pins in the rules crate
+     (`crates/touchstone-rules/tests/all/rows.rs`). Post `{}` to both lists; find a cell by the
+     index of its column id in `columns`. For every class row: `GET
+     /api/detail/classes/{number}` gives a `class` whose `format!("{}%", exp_pct)` equals the
+     `exp` cell's text, `combat.to_string()` the `cmbt` cell's, and `format!("{}-{}", hp_min,
+     hp_max)` the `hp` cell's. For every race row: `format!("{}%", exp_pct)` equals the `exp`
+     cell and `hp_bonus.to_string()` the `hp` cell. Assert at least 10 classes and 10 races
+     were checked.
+   - `item_refs_carry_their_section`: over the monster panes of `monster_facts_mirror_the_lines`
+     and the `shop-N-0` cases: every `drops[].item`, a non-null `weapon` and every
+     `stock[].item` has a `section` of `weapons`, `armour` or `items`, and where a line of the
+     same pane has a target for that item number (`table` `items`), the two sections are
+     equal. At least one such ref is seen.
    - `kind_keys_are_the_contract`: the sorted keys of each object equal:
      `monster`: `abilities, ac, alignment, attacks, between_rounds, bs_defense, cash,
      charm_level, create_spell, damage, death_spell, dr, drops, energy, exp, follow_pct,
@@ -195,8 +238,9 @@ named, not pasted. The web samples are invented records, never MME data.
    - Updated: `got_line` in `tests/all/monsters.rs` also removes `section` and `tone` from the
      line and `tone` from each cell before the comparison with the fixture (the fixture has
      MME's fields only). In `crates/touchstone-rules/tests/all/misc_detail.rs`, inside
-     `spell_detail_matches_the_oracle`, assert `cast.is_some()` for every spell that exists. No
-     test is removed.
+     `spell_detail_matches_the_oracle`, assert `cast.is_some()` for every result whose text is
+     neither empty nor "spell not found" (an error before the cast, or a missing spell, leaves
+     it `None`). No test is removed.
 7. **Web.** `web/src/lib/detail.samples.ts`: add `SAMPLE_MONSTER_PANE` (a made-up monster with
    two drops, one physical and one spell attack, one between-rounds spell, lines in at least the
    sections `attributes`, `attacks`, `damage`, `spawns`, two spawn sources),
@@ -204,7 +248,9 @@ named, not pasted. The web samples are invented records, never MME data.
    rows), `SAMPLE_CLASS_PANE`, `SAMPLE_RACE_PANE`, all typed `Pane`. In `detail.test.ts`, extend
    'the structured contract' with the five key lists of step 6 against the samples.
 8. **Docs.** Extend the "Detail panes" paragraph of `docs/design.md` (U-004a) with one sentence
-   per kind on what is typed and one on `section` and `tone`.
+   per kind on what is typed, one on `section` and `tone`, and one saying that a class's
+   `exp_pct`, `combat` and `hp_max` are the figures the Classes list shows (table plus 100,
+   combat level minus 2, minimum plus the stored roll width).
 
 Decisions
 - A monster's computed sections (damage against it, the scripting estimate, lair statistics,
@@ -217,6 +263,10 @@ Decisions
   party, which none of the four semantic colours means.
 - A monster's `sources` are its spawn lines; their `label` keeps MME's whole cell (the lair
   figures after the room name are part of it).
+- A class's typed figures are the list's (step 5), fixed in the server and pinned to the list's
+  cells: the web shows fields as sent, and U-033b's tiles read them unchanged.
+- The items a monster or a shop names are `ItemRef`s (U-004a), so U-032 and U-033a link them
+  without the line targets or the items table.
 
 ## Done when
 - `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
@@ -224,8 +274,13 @@ Decisions
 - `cargo test -p touchstone structured` runs the tests of U-004a and
   `monster_facts_mirror_the_lines`, `monster_lines_have_sections_and_tones`,
   `spell_facts_mirror_the_rows`, `shop_facts_mirror_the_rows`,
-  `class_and_race_facts_mirror_the_text`, `kind_keys_are_the_contract`, all passing.
+  `class_and_race_facts_mirror_the_text`, `class_and_race_facts_are_the_list_figures`,
+  `item_refs_carry_their_section`, `kind_keys_are_the_contract`, all passing.
 - `cargo test -p touchstone monster_panes_match_the_oracle`, `shop_panes_match_the_oracle`,
   `spell_panes_match_the_oracle` and `class_and_race_panes_match_the_oracle` pass.
-- `git diff --stat main -- crates/touchstone-rules/src` lists only `detail/spell.rs`.
+- `git diff --stat "$BASE" -- crates/touchstone-rules/src crates/touchstone-model crates/touchstone-vb6`
+  lists only `crates/touchstone-rules/src/detail/spell.rs`, where `BASE` is the commit this
+  branch started from (`BASE=$(git rev-parse HEAD)` before the first edit; `main` is behind
+  the merged cards, so do not compare with it).
+- `cargo test -p touchstone-rules spell_detail_matches_the_oracle` passes.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes.

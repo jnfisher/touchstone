@@ -3,7 +3,7 @@ id: U-040c
 title: Gear Planner on the character sheet in place of Find Best
 model: sonnet
 phase: 7
-depends: [U-040a, U-041a]
+depends: [U-040b, U-041a, U-041b]
 touches:
   - web/src/lib/gearplan.ts
   - web/src/lib/gearplan.test.ts
@@ -34,15 +34,17 @@ U-040; closes the cut-list row "Find Best, Next Best, Hold, Exclude".
 ## Read
 - `docs/ui-overhaul.md`: "What does not change", "Cut list" (its first paragraph and the Find
   Best row).
-- `web/src/lib/components/calc/GearPlanCalc.svelte` whole, as U-041a left it: the `embedded`
-  prop, the body snippet, `current`, `charBody`, `plan`, `changes`, `nextBest`, the row button
+- `web/src/lib/components/calc/GearPlanCalc.svelte` whole, as U-041a and U-041b left it (the
+  frame and `ToolCharacter`, then every control a shared one): the `embedded` prop, the body
+  snippet, `current`, `charBody`, `plan`, `changes`, `nextBest`, the row button
   `gear-next-{slot}`, the summary row with `gear-where`.
 - `web/src/lib/components/calc/current.svelte.ts`: `createCurrentCharacter`,
   `useCurrentCharacter`, `useAnother`, `clearOverride`; `current.store.test.ts` (`setup`).
 - `web/src/lib/gearplan.ts`: `GearPlanResult`, `PlanSlot` (`slot`, `suggested`, `changed`),
   `changedSlots`; `gearplan.test.ts` (the hand-written plan in `describe('lists')`).
 - `web/src/lib/character.svelte.ts`: `getSandboxStore`, `getActiveCharacter`, `copyToSandbox`,
-  `ActiveChoice`. `web/src/lib/characters.ts` if U-040b is merged (`characterPath`).
+  `ActiveChoice`. `web/src/lib/characters.ts` (U-040b: `characterPath`; the Sandbox sheet is
+  `/character/sandbox`).
 - `web/src/lib/components/character/SandboxSheet.svelte`, `RealmSheet.svelte`,
   `SheetSection.svelte` (U-040a).
 - `web/src/lib/character.ts`: the block from `// ---------- find best ----------` to
@@ -75,16 +77,18 @@ this card adds, colours from theme tokens. `GearPlanCalc.svelte` keeps its file 
      } : undefined)` (the prop is read once; the sheet keys the component by character).
    - An `$effect` for a realm `who`: when `who.id !== getActiveCharacter().realmId` and
      `current.override !== who.id`, `void current.useAnother(who.id)`; when it is the active
-     realm character, `current.clearOverride()`.
+     realm character and `current.override !== undefined`, `current.clearOverride()`.
    - With `who` given the embedded wrapper does not render `ToolCharacter` (the sheet already
      says whose it is) and the `gear-no-character` card reads "Pick a class and race, and the
      gear that suits this character best is planned here."
    - With `onwear` given: in the summary row, before `gear-where`, `Button size="sm"
      data-testid="gear-wear-all" disabled={changes.length === 0}` reading `wearLabel`, calling
-     `onwear(planEquipped($state.snapshot(current.doc.equipped), plan))`; and in each changed
-     row, before `gear-next-{slot}`, `Button size="sm" variant="outline"
-     data-testid="gear-wear-{slot}"` "Wear", calling `onwear(planEquipped(..., plan, s.slot))`
-     with `stopPropagation` as the neighbouring button does.
+     `onwear(planEquipped($state.snapshot(current.doc.equipped), plan))`; and in the
+     "Suggested" cell of every changed row (`s.changed`, also one whose suggestion is to wear
+     nothing), after the item and before the `{#if s.suggested}` block that holds
+     `gear-next-{slot}`, `Button size="sm" variant="outline" data-testid="gear-wear-{slot}"`
+     "Wear", calling `onwear(planEquipped($state.snapshot(current.doc.equipped), plan,
+     s.slot))` with `stopPropagation` as the neighbouring button does.
 4. **`character/SheetPlanner.svelte`** (new). Props `{ who: ActiveChoice; input?: CharacterDoc
    }` (`input` is the realm character's mapped document, `realm.input`).
    - Sandbox: `<GearPlanCalc embedded {who} onwear={(eq) => getSandboxStore().edit((d) =>
@@ -92,7 +96,8 @@ this card adds, colours from theme tokens. `GearPlanCalc.svelte` keeps its file 
    - Realm: `<GearPlanCalc embedded {who} wearLabel="Try this set in the Sandbox" onwear={...}
      />` where `onwear` is offered only once `input` is there and does `await
      copyToSandbox(getSandboxStore(), { ...input, equipped: eq })`, then
-     `goto('/character/sandbox')`; a failure shows in a `role="alert"` line under the planner.
+     `goto(characterPath({ kind: 'sandbox' }))`; a failure shows in a `role="alert"` line under
+     the planner.
    Wrap the planner in `{#key}` on `who.kind === 'realm' ? who.id : 'sandbox'`.
 5. **The two sheets.** In `SandboxSheet.svelte`, after the two-column grid and before "All
    numbers": `<SheetSection title="Gear Planner" testid="sheet-planner" collapsible
@@ -146,15 +151,25 @@ Decisions
   filter answer those.
 - The endpoint goes with the UI, as the cut list's first paragraph says for removed features;
   parity for the rule itself stays pinned by the rules crate's fixture test.
+- This card waits for U-041b as well as U-041a (the brief's table has neither): all three edit
+  `GearPlanCalc.svelte`, and the buttons added here are shared controls from the start. U-044
+  edits the same file after this card.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
   `cargo test --workspace` and `tools/guard.sh` pass; `cargo test -p touchstone-rules --test all find_best`
   still runs its fixture test.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes;
   `(cd web && npx vitest run src/lib/gearplan.test.ts src/lib/character.test.ts src/lib/components/calc/current.store.test.ts src/lib/controls.test.ts)` passes.
 - `grep -rnE "find-best|find_best|findBest|FIND_BEST|FindBest" web/src web/scripts bin/touchstone` prints nothing.
-- `test ! -e bin/touchstone/tests/all/find_best.rs` succeeds; `git diff --name-only main -- crates/` prints nothing.
+- `test ! -e bin/touchstone/tests/all/find_best.rs` succeeds; `git diff --name-only "$BASE" -- crates/ fixtures/`
+  and `git status --porcelain -- crates/ fixtures/` print nothing.
+- `git diff "$BASE" -- web/src/lib/gearplan.ts | grep -c '^-[^-]'` prints `0` (the planner's
+  request and wording are only added to), and `git diff --name-only "$BASE" -- bin/touchstone/src/gear_plan.rs`
+  prints nothing.
 - `grep -c "<SheetPlanner" web/src/lib/components/character/SandboxSheet.svelte web/src/lib/components/character/RealmSheet.svelte`
   prints `1` for each file.
 - `grep -c "gear-wear-all" web/src/lib/components/calc/GearPlanCalc.svelte` prints `1`, and

@@ -31,8 +31,9 @@ strings instead of shared controls") and the accessibility half of this card pai
   files it still excuses).
 - `web/src/lib/components/ui/tooltip/` (all files), `ui/dialog/`, `ui/button/button.svelte`
   (sizes `icon`, `icon-xs`, `icon-sm`, `icon-lg`).
-- `web/src/routes/+layout.svelte` (the shell of U-010: rail, top bar, `<main>`; and the bare
-  layout used by `/map`).
+- `web/src/routes/+layout.svelte` (the shell of U-010b: both `<nav aria-label="Sections">`, the
+  `<header>` and `<main id="main" tabindex="-1">` are already there; U-042 removed the bare
+  layout `/map` used).
 - The sites, found by step 1. When this card was written there were 83 `title=` attributes (69
   on HTML elements in 21 components, 2 on shared controls, the rest component props), 12
   hand-built `role="dialog"` overlays (`MenuDialogs.svelte`, `ResultsDialog`,
@@ -102,12 +103,13 @@ strings instead of shared controls") and the accessibility half of this card pai
    `data-testid="map-legend"`) is not a dialog and does not become one: its root becomes
    `<section aria-label="...">` with the same label and test id, and its close control a
    `Button`.
-6. **Landmarks.** In `+layout.svelte`, both the full shell and the bare `/map` layout: the first
-   focusable element is `<a href="#main" class="bg-background text-foreground sr-only
-   focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:rounded-md
-   focus:border focus:px-3 focus:py-1.5">Skip to content</a>`; the page content is `<main
-   id="main" tabindex="-1">` (existing classes and test ids kept); the rail and the bottom bar
-   are `<nav aria-label="Sections">`; the top bar is a `<header>`.
+6. **Skip link.** In `+layout.svelte` the first focusable element becomes `<a href="#main"
+   class="bg-background text-foreground sr-only focus:not-sr-only focus:fixed focus:top-2
+   focus:left-2 focus:z-[80] focus:rounded-md focus:border focus:px-3 focus:py-1.5">Skip to
+   content</a>`. The landmarks themselves are U-010b's and are not rewritten here: check that
+   `<main id="main" tabindex="-1">`, the two `<nav aria-label="Sections">` and the top bar's
+   `<header>` are still there (the test of step 10 does), and put back one that a later card
+   dropped.
 7. **Counts are announced.** Every element with `data-testid="count"` (the "n of m" beside a
    list) gets `aria-live="polite"`.
 8. **The last hand-written controls.** Set `LEGACY_CONTROL_FILES` in
@@ -119,7 +121,8 @@ strings instead of shared controls") and the accessibility half of this card pai
    `sm` for a plain button, `link` for a text link, `ghost` `icon-sm` for an icon), and any
    class string containing `border-input` to the component that replaces it. Delete
    `web/src/lib/components/calc/styles.ts`'s `inputCls` (and the file, if nothing else in it is
-   still imported). Keep every `data-testid`, `aria-label` and `disabled` condition on the
+   still imported: U-041b left `labelCls`, `cardCls` and `headingCls` for the files outside
+   `components/calc/` that this step converts). Keep every `data-testid`, `aria-label` and `disabled` condition on the
    replacement.
 9. **Motion.** Confirm `app.css` still has the `prefers-reduced-motion` rule of U-001a; add it
    back (same text as in `tasks/U-001a-theme-tokens.md` step 6) if a later card dropped it.
@@ -152,8 +155,9 @@ Constraints that bite here:
   (grep `selectOption` under `web/scripts/`) are changed to click the trigger by its test id
   and then the option by role and name; those scripts run only in the manual tools workflow.
 - Shared controls, theme tokens, Svelte 5 runes, TypeScript strict. No new dependency.
-- U-050 and U-051 are in the same wave and edit many of the same components: keep each edit to
-  the element it concerns.
+- U-050, U-051 and U-052a ran before this card (the sweeps of this wave are chained through
+  `depends`), so their components (`components/state/`, the sheet mode of `SplitPane`) are part
+  of what is checked here: keep each edit to the element it concerns.
 - If the legacy list of step 8 names more than 25 files, migrate them in the list's order, stop
   at 25, leave the rest in `LEGACY_CONTROL_FILES`, skip the `no legacy controls left` case with
   `it.todo`, and write `## Blocked` in the PR body with the remaining files (docs/plan.md, "How
@@ -172,9 +176,14 @@ Decisions
   would cover the map it is the key to.
 - The absolute lints (no `title=`, no hand-built dialog, no legacy control) need every card
   that writes UI merged first, hence `depends` adds U-021, U-022, U-032, U-034b and U-044 to
-  the brief's list.
+  the brief's list. The phase 8 cards that touch the web (A-003b, A-003c) may merge later and
+  are held to the same lints.
+- Token values are not changed here. The build notes in `tasks/STATUS.md` record that the
+  control border (`--input`) is about 1.3:1 against the page; the brief fixes that token's
+  value, so changing it is John's call (list it under `## Follow-ups`, do not edit
+  `tokens.test.ts`).
 - Sign or icon beside a better/worse colour, and met/unmet marks, belong to the detail and
-  filter cards (U-020, U-031, U-032) that draw them; this card does not re-audit them.
+  filter cards (U-020c, U-030a, U-031, U-032) that draw them; this card does not re-audit them.
 - An axe run in a real browser belongs with the screenshot check (U-053, manual workflow).
 
 ## Done when

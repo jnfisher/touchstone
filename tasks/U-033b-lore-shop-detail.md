@@ -36,8 +36,10 @@ monospace text box. The build endpoint gains the numbers beside its text. Second
 ## Read
 - `docs/ui-overhaul.md`: "What does not change", "Detail views".
 - `tasks/U-004a-detail-api.md`, "Response shape": `ClassFacts`, `RaceFacts`, `AbilityFact`,
-  `CodeLabel`. `tasks/U-004b-detail-api.md`: Do step 5 and `SAMPLE_CLASS_PANE`,
-  `SAMPLE_RACE_PANE` of step 7.
+  `CodeLabel`. `tasks/U-004b-detail-api.md`: Do step 5 (a class's `exp_pct`, `combat`,
+  `hp_min` and `hp_max` are already the figures the Classes list prints, pinned by
+  `class_and_race_facts_are_the_list_figures`) and `SAMPLE_CLASS_PANE`, `SAMPLE_RACE_PANE` of
+  step 7.
 - `tasks/U-030a-detail-framework.md`: Do steps 1 (`Tile`, `DetailAction`, `DetailContext`,
   `KindLogic`, `kindLogic`), 3 (`DetailSection`, `FactTable`, `ChipList`, `GenericBody`), 4
   (`DetailView`, how a kind's body is found and what it receives) and 5 (`kinds/`).
@@ -50,7 +52,7 @@ monospace text box. The build endpoint gains the numbers beside its text. Second
 - `crates/touchstone-rules/tests/all/class_race_builder.rs`: `rows`, `selected`,
   `builder_text_matches_mme`.
 - `bin/touchstone/src/class_race_builder.rs`: `BuildJson`, `build_route`.
-  `bin/touchstone/tests/all/class_race_builder.rs`: `app_for`, `fixture`, `call`,
+- `bin/touchstone/tests/all/class_race_builder.rs`: `app_for`, `fixture`, `call`,
   `builder_text_agrees_through_the_endpoint`.
 - `web/src/lib/components/ClassRaceBuilder.svelte` and `ExpTable.svelte` whole (what is
   replaced), `web/src/lib/builder.ts`, `web/src/lib/builder.test.ts`.
@@ -67,7 +69,8 @@ monospace text box. The build endpoint gains the numbers beside its text. Second
 ## Do
 Constraints that bite here: the build text and every number in it stay exactly as they are
 (`builder_text_matches_mme` and `builder_text_agrees_through_the_endpoint` pass unchanged); the
-server change adds fields only, and a test pins each new number to the line that prints it.
+build endpoint gains fields only, and a test pins each new number to the line that prints it.
+`/api/detail` is not changed here: the class and race facts are U-004b's.
 Rules-crate tests are modules of `tests/all/main.rs`; the line above a pinned value says where it
 came from. Web: Svelte 5 runes, TypeScript strict, shared controls only, theme tokens only,
 numbers in `num`.
@@ -112,11 +115,12 @@ numbers in `num`.
      contains `format!("HP Range: {a}-{b}")`.
    - for `x` in 1..=4 with `s = steps[x - 1]` and `line = &lines[x]`: `s.level == levels[x]`;
      `s.exp` is `Some(e)` exactly when the line starts with `format!("EXP @ LVL {}: ",
-     s.level)`, and the text after that prefix up to the first space, commas removed, gives `e`
-     through `touchstone_vb6::val`; `s.health` is `Some` exactly when the line contains "HP @
-     LVL ", and then it contains `format!("HP @ LVL {}/{} HEA: {}-{}", s.level, health, hp_min,
-     hp_max)`; `s.agility` is `Some` exactly when the line contains " AGI: ", and then it
-     contains `format!(" {}/{} @ LVL {}/{} AGI: {} swings ({})", weapon_speed, weapon_damage,
+     s.level)`, and the text after that prefix up to the first space (or the end of the line),
+     commas removed, equals `touchstone_vb6::cstr(e)` (the line prints that string with commas
+     put in; comparing strings avoids a round trip through a parsed number); `s.health` is
+     `Some` exactly when the line contains "HP @ LVL ", and then it contains
+     `format!("HP @ LVL {}/{} HEA: {}-{}", s.level, health, hp_min, hp_max)`; `s.agility` is
+     `Some` exactly when the line contains " AGI: ", and then it contains `format!(" {}/{} @ LVL {}/{} AGI: {} swings ({})", weapon_speed, weapon_damage,
      s.level, agility, touchstone_vb6::cstr(swings), damage)`.
    - after the loop: at least 20 cases had an exp row, 20 an HP row and 20 a speed row.
 3. **Endpoint.** `BuildJson` gains `exp_chart: Option<i32>`, `hp_roll: Option<RollJson>`
@@ -159,6 +163,7 @@ numbers in `num`.
 6. **`web/src/lib/classracedetail.ts`** (pure):
    - `classTiles(c: ClassFacts): Tile[]`: `exp` "Exp table" (`String(c.exp_pct)`, `unit` `%`);
      `hp` "HP per level" (`${hp_min}-${hp_max}`); `combat` "Combat" (`String(c.combat)`);
+     the three fields are shown as sent: U-004b sends the list's figures;
      `magery` "Magic" (`c.magery.label`, with `unit` `level ${c.magery_level}` when
      `c.magery.code !== 0`).
    - `raceTiles(r: RaceFacts): Tile[]`: `exp` "Exp table" (`unit` `%`), `hp` "HP bonus per
@@ -229,13 +234,15 @@ numbers in `num`.
       hp, cp`; `classActionList(true)` is `use, spellbook`, `classActionList(false)` and
       `raceActionList()` are `use`.
       In the same file, `registers the kinds`: `kindLogic('classes')` and `kindLogic('races')`
-      (imported from `./components/detail/view`) have `tiles` and `actions`.
+      (imported from `./components/detail/registry`, where U-030a put it) have `tiles` and
+      `actions`.
     - `web/src/lib/api.test.ts` is unchanged (`builderPath` and the spellbook call stay).
 11. **Script.** `web/scripts/computed-shots.cjs`: replace the line that calls
     `selectOption` on `exp-other` with `await page.getByTestId('builder-other').click();` and
     `await page.getByRole('option', { name: 'Mage', exact: true }).click();`. Nothing else in
     the script changes (it is a local helper; U-053 owns the screenshots).
-12. **Docs.** `docs/design.md`: under "Server and API" add the bullet "`GET
+12. **Docs.** `docs/design.md`: under "Server and
+    API" add the bullet "`GET
     /api/class-race-builder?class=&race=`: MME's Build text for a class with a race, and beside
     it `exp_chart`, `hp_roll` and `steps`, the numbers that text prints."; in "Detail views"
     (U-030a) one sentence on the class and race views.
@@ -256,19 +263,32 @@ Decisions
 - The text box is gone (John: structured panels only). Copy details stays the framework's and
   yields the pane's MME text.
 - Class weapon and armour kinds are facts, not tiles: a tile holds a number.
+- The class tiles show `exp_pct`, `combat`, `hp_min` and `hp_max` as sent; U-004b makes them
+  the Classes list's figures and pins them to the list's cells.
+- "Spell book" on a class is offered here because the dialog still exists; U-040d, which
+  depends on this card, removes the action with the dialog.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
   `cargo test --workspace`, `cargo deny check`, `tools/guard.sh` pass.
 - `cargo test -p touchstone-rules builder_numbers_mirror_the_text` and
   `cargo test -p touchstone-rules builder_text_matches_mme` pass;
   `cargo test -p touchstone builder_numbers_ride_beside_the_text` and
   `cargo test -p touchstone builder_text_agrees_through_the_endpoint` pass.
-- `git diff main -- crates/touchstone-rules/src/class_race_builder.rs | grep -E '^-[^-]' | grep -c 'format!'`
+- `cargo test -p touchstone class_and_race_facts_are_the_list_figures`,
+  `cargo test -p touchstone class_and_race_panes_match_the_oracle` and
+  `cargo test -p touchstone kind_keys_are_the_contract` (all U-004b's) still pass, unedited.
+- `git diff --stat "$BASE" -- crates/touchstone-rules/src` lists only `class_race_builder.rs`, and
+  `git diff --stat "$BASE" -- fixtures` is empty.
+- `git diff "$BASE" -- crates/touchstone-rules/src/class_race_builder.rs | grep -E '^-[^-]' | grep -c 'format!'`
   prints `0` (no line that builds text was removed).
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes.
 - `(cd web && npx vitest run src/lib/builder.test.ts src/lib/classracedetail.test.ts src/lib/components/detail src/lib/controls.test.ts)` passes.
 - `test ! -e web/src/lib/components/ClassRaceBuilder.svelte && test ! -e web/src/lib/components/ExpTable.svelte` succeeds.
-- `grep -rn "ClassRaceBuilder\|components/ExpTable\|<ExpTable\|boxText\|builder-text\|exp-other" web/src web/scripts` prints nothing.
+- `grep -rnE "ClassRaceBuilder|components/ExpTable|<ExpTable([ /]|$)|boxText|builder-text|exp-other" web/src web/scripts`
+  prints nothing (`Promise<ExpTable>`, the type in `api.ts`, is not a match).
 - `for f in kinds/classes.ts kinds/classes.svelte kinds/races.ts kinds/races.svelte classrace/ClassDetail.svelte classrace/RaceDetail.svelte classrace/BuildSection.svelte classrace/ExpLevels.svelte; do test -f web/src/lib/components/detail/$f || echo "missing $f"; done` prints nothing.
 - `grep -rnE "<(input|select|textarea|button)([ >/]|$)|border-input" web/src/lib/components/detail/classrace web/src/lib/components/detail/kinds` prints nothing.

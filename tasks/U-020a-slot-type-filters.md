@@ -11,7 +11,7 @@ touches:
   - bin/touchstone/tests/all/list_filters.rs    # new
   - bin/touchstone/tests/all/evaluate.rs        # helpers become pub(crate); one new refusal case
   - bin/touchstone/tests/all/main.rs
-  - fixtures/known_gaps.json                    # only for a mismatch you cannot resolve
+  - fixtures/known_gaps.json                    # only for a mismatch you cannot resolve; not there yet
   - docs/design.md
 ---
 
@@ -112,8 +112,10 @@ repository is never named or quoted).
      pass, unchanged and in its order, followed by the ahead pass's entries for records the base
      pass does not hold (weapons: `WeaponEntry::Add` with `item: Some(n)` only; the ahead pass's
      `Built` rows and its surprise punch are dropped, the base pass has its own).
-   - A row that came only from the ahead pass carries `unlock_level`: for an item
-     `crate::usable::level_req(item)`, for a spell its `req_level`.
+   - A row that came only from the ahead pass carries `unlock_level`: for an item the highest
+     value among its ability-135 slots (the level `ItemIsUsableByChar` asks for; it is
+     `crate::usable::level_req(item)` for an item with one such slot), for a spell its
+     `req_level`.
    - Spells: the second `filter_spells` call differs only in `t_char.level`; `global_level`,
      `cast_header` and the row builder's inputs stay those of the base pass.
    - Rows are built exactly as today (same profile, same `WeaponOptions` / `SpellOptions`): only
@@ -123,9 +125,12 @@ repository is never named or quoted).
 5. **vs worn** (weapons and armour; only when `opts.vs_worn` and `ctx.state.is_some()`).
    - The slot of a row's item is `touchstone_rules::equip::main_slot(item.item_type, item.worn)`;
      a row without an item (the surprise punch, a martial-arts row) or without a slot gets no
-     `vs_worn`. For the paired slots (`FINGER_SLOTS`, `WRIST_SLOTS`) the slot compared with is
-     the first of the pair that is empty in `ctx.equipped_items`, else the first of the pair; the
-     second wrist is only considered when it holds an item.
+     `vs_worn`. The paired slots, in this order: an item that is itself in one of its slots
+     (`list_slots`) is compared with that slot, so it is its own row; otherwise a finger item is
+     compared with the first of `FINGER_SLOTS` that is empty in `ctx.equipped_items`, else with
+     the first finger; a wrist item is always compared with the first of `WRIST_SLOTS` (a second
+     wrist item is a per-character option in MME, `bInvenUse2ndWrist`, which the lists do not
+     have).
    - The compared columns, each read from a cell of the list's own row:
 
      | Tab | `id` | `header` | `of` (list column id) | `better` | value |
@@ -145,10 +150,12 @@ repository is never named or quoted).
      list shows). Find the cell by the column's index in `columns(tab)`, not by a literal index.
    - The worn item's values come from its own row, built by the same builder with the same
      arguments as a listed row: armour `add_armour_row(item, ability)` with the list's ability;
-     weapons: the row of that item if the list holds it, else `add_weapon_row` with the profile
-     request, `WeaponOptions` and `WeaponArgs` of the list's ordinary rows (the `profile_req` of
-     the loop, `ability`, `attack_type: attack`, `force_calc: false`). An empty slot compares
-     against zeros.
+     weapons: the row of that item if the base pass holds it, else `add_weapon_row` with the
+     list's `WeaponOptions` and the `ability`, `attack_type`, `force_calc` and `profile` of the
+     base pass's first `WeaponEntry::Add` that has an item (every item entry of a list carries
+     the same four); when the base pass has no item entry, `ProfileRequest { use_character:
+     true, mud: attack, weapon: 0 }`, `ability: 0`, `attack_type: attack`, `force_calc: false`.
+     An empty slot compares against zeros.
    - Per row: `"vs_worn": { "slot": 16, "worn": 44, "deltas": [3, 0, 0, -100, 20], "upgrade":
      true }`: `slot` is the equipment slot index (0..19), `worn` the item number in it (0 when
      empty), `deltas` the row's value minus the worn item's, one per compared column in table
@@ -187,10 +194,18 @@ repository is never named or quoted).
    `rows[].vs_worn`, `vs_worn`), and one sentence each on how they are produced. They are
    touchstone's own; nothing here differs from MME, so `docs/differences.md` is not touched.
 10. **Tests**: `bin/touchstone/tests/all/list_filters.rs` (new; `mod list_filters;` in
-    `main.rs`), using `evaluate.rs`'s helpers, which become `pub(crate)`. Each fixture test reads
-    the control values from the case's `inputs.forms.frmMain` (not from the case id) and compares
+    `main.rs`), using `evaluate.rs`'s helpers, which become `pub(crate)`. Every test here posts
+    to `filters_router()` (the rows fixture's world with the filters fixture's whole item
+    table); where a character is needed it is `character(&fixture(), case(&fixture(),
+    "warrior-weapons-plain"))`, with `level` or `equipped` overwritten in the JSON as the test
+    says. Each fixture test reads the control values from the case's `inputs.forms.frmMain`
+    (not from the case id; a control the case does not name is at its default) and compares
     `numbers(&got)` with `listed(case, "armour")` or `listed(case, "weapons")`, as
-    `an_untouched_bar_filters_nothing` does.
+    `an_untouched_bar_filters_nothing` does. The controls: `chkHanded(0..3)` the four types,
+    `chkWeaponOptions(0)` non-magic, `(1)` backstab only, `(2)` include limited,
+    `txtWeaponSpeed`, `txtWeaponExtras(0)` strength, `txtWeaponExtras(1)` damage,
+    `cmbWeaponCombos(0).ListIndex` the magic level; `chkArmourType(0..6)`, `chkArmourNoLimit`,
+    `chkArmourNonMagic`, `cmbArmourWorn`.
     - `armour_slot_filters_match_filter_armour`: the 18 `a-worn-N` cases (`cmbArmourWorn`
       `ItemData[ListIndex]` is the `worn_filter()` value); assert 18 were checked.
     - `armour_type_and_flag_filters_match_filter_armour`: `a-type-off-N`, `a-type-only-3`,
@@ -210,7 +225,7 @@ repository is never named or quoted).
       the same when the request itself carries a slot; weapons likewise for the four types
       (counting rows whose `number` is above 0).
     - `levels_ahead_only_adds_rows`: with the character at a level `L` chosen by the test from the
-      data (try `L` from 1 upward until the armour list at `level_ahead: 5` is longer than at 0,
+      data (try `L` from 1 to 60 until the armour list at `level_ahead: 5` is longer than at 0,
       and assert one was found): every row of the `level_ahead: 0` response is in the
       `level_ahead: 5` response with equal cells; every other row has `unlock_level` with
       `L < unlock_level <= L + 5`, equal to the number in its `level` cell (armour) or `lvl` cell
@@ -218,12 +233,18 @@ repository is never named or quoted).
       widens it); no row of the base list has `unlock_level`; `level_ahead` without
       `use_character` changes nothing.
     - `vs_worn_is_the_difference_of_the_cells`: take two armour rows of the same slot from the
-      character's list, equip the first (`character.equipped[slot]`), ask with `vs_worn: true`:
+      character's list (a slot that is not a finger or a wrist: ask with `armour.slot: "head"`,
+      then `"torso"` if head has fewer than two rows), equip the first
+      (`character.equipped[slot]`, the index `main_slot` gives), ask with `vs_worn: true`:
       the first row has `worn` equal to its own number, all deltas 0 and `upgrade: false`; for
       the second, each delta equals the number parsed from its cell text (`AC/DR` split on `/`)
       minus the same from the first row's cell, and `upgrade` follows the rule of step 5; the
       table's `vs_worn.worn` entry for that slot holds the first row's values. The same for two
-      weapons and slot 16 with `dmg_rnd`. Without a character `vs_worn` is absent everywhere.
+      weapons and slot 16 with `dmg_rnd`. Then the pairs: with two finger items of the list in
+      slots 9 and 10, each of the two rows has its own slot, `worn` equal to its own number and
+      all deltas 0, and a third finger row has `slot: 9`; with slot 9 empty and slot 10 filled,
+      a finger row that is not worn has `slot: 9` and `worn: 0`. Without a character `vs_worn`
+      is absent everywhere.
     - `upgrades_only_keeps_upgrades_and_counts_follow`: every row left has `upgrade: true`, the
       rows are a subset of the request without the flag, and the facet counts equal the per-slot
       row counts.
@@ -233,7 +254,8 @@ repository is never named or quoted).
       "tail"}}`, `{"armour": {"nonsense": 1}}` each give 400.
     A fixture case that does not match and that you cannot explain goes in
     `fixtures/known_gaps.json` with the case id and your best explanation; the test then skips
-    exactly that id.
+    exactly that id. The file does not exist yet: if you need it, create it as a JSON list of
+    `{ "fixture": "rules/filters.json", "case": "<id>", "card": "U-020a", "explanation": "..." }`.
 
 Decisions
 - Counts come from the server, as a second run of the same ported filter with only the facet's
@@ -245,7 +267,8 @@ Decisions
   nothing there and no new input is invented for it.
 - `vs_worn` values are read back from the row's own cells, so a typed number can never disagree
   with the text beside it, and calculated weapon cells are compared as calculated for this
-  character. The paired slots compare with the first empty one, else the first.
+  character. A worn item is compared with its own slot; otherwise a finger item with the first
+  empty finger, else the first, and a wrist item with the first wrist.
 - "Upgrade" is: more damage per round for a weapon; for armour, better in at least one of AC, DR,
   accuracy and crits and worse in none. Weight is shown but does not decide.
 - There is no staff chip: the item table's weapon types are the four listed.
@@ -253,11 +276,15 @@ Decisions
   needed.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
   `cargo test --workspace`, `cargo deny check` and `tools/guard.sh` pass.
 - `cargo test -p touchstone --test all list_filters` passes with the nine tests of step 10, and
   `cargo test -p touchstone --test all evaluate` still passes.
 - `grep -n "level_ahead\|vs_worn\|upgrades_only\|unlock_level\|facets" bin/touchstone/src/evaluate.rs`
   shows all five.
-- `git diff --name-only main -- crates/` prints nothing (the rules crates are untouched).
+- `git diff --name-only "$BASE" -- crates/ web/` and `git status --porcelain -- crates/ web/`
+  print nothing (the rules crates and the web are untouched).
 - `grep -n "level_ahead" docs/design.md` prints a line.

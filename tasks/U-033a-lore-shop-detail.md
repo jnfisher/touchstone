@@ -34,7 +34,7 @@ U-033 (U-033b is classes and races); closes F5 and F8 for spells and shops.
 - `docs/ui-overhaul.md`: "What does not change", "Detail views", "Lists and filters" (blank
   means no limit).
 - `tasks/U-004a-detail-api.md`, "Response shape": `SpellFacts`, `ShopFacts`, `NamedRef`,
-  `CodeLabel`, `AbilityFact`, `Tone`, `Source`. `tasks/U-004b-detail-api.md`: Do steps 3 and 4
+  `ItemRef`, `CodeLabel`, `AbilityFact`, `Tone`, `Source`. `tasks/U-004b-detail-api.md`: Do steps 3 and 4
   and, in step 7, `SAMPLE_SPELL_PANE`, `SAMPLE_SHOP_PANE`, `SAMPLE_TRAINER_PANE`.
 - `tasks/U-030a-detail-framework.md` (Do steps 1 to 5) and `tasks/U-030b-detail-framework.md`
   (steps 3 and 4: `RecordView`, and how `ExplorerView` passes the `before` snippet and
@@ -52,7 +52,7 @@ U-033 (U-033b is classes and races); closes F5 and F8 for spells and shops.
   `evaluated`).
 - `web/src/lib/menuactions.svelte.ts`: `createMenuActions` and in `run` the cases `learn`,
   `setCombatSpell`, `setBless`, `whatCasts`, `findCounters`.
-- `web/src/lib/detail.ts`: `Pane`, `SpellFacts`, `ShopFacts`, `itemSlug`.
+- `web/src/lib/detail.ts`: `Pane`, `SpellFacts`, `ShopFacts`, `ItemRef`.
 - `web/src/lib/components/ui/input/` (`Input`, `numeric`), `ui/button/`, `ui/badge/`.
 - `bin/touchstone/tests/all/calc.rs`, `mod prices` (what `/api/shops/{n}/prices` answers; read
   only, nothing in `bin/` or `crates/` changes).
@@ -72,10 +72,11 @@ registers by its two files in `kinds/`.
      `String(s.req_level)`; `mana` "Mana": `String(s.cast.mana_cost)` with `sub` `${s.mana}
      each` when `s.cast`, `s.cast.casts > 1` and `s.cast.mana_cost > 0` (a spell cast more than
      once a round: the Spells list's Mana cell is that total too), else `String(s.mana)`;
-     `energy` "Energy", `String(s.energy)` (only when above 0); with `s.cast`: `amount` "Damage" when `does_damage`, else "Heal" when
-     `does_heal` (neither: no tile), value `rangeText({ min, max })`, `sub` `average
-     ${fmt(avg)} at level ${level}`; `round` "Per round", `fmt(round_damage)` or
-     `fmt(round_heal)`, whichever is above 0 (neither: no tile); `duration` "Duration",
+     `energy` "Energy", `String(s.energy)` (only when above 0); with `s.cast`: `amount`
+     "Damage" when `does_damage`, else "Heal" when `does_heal` (neither: no tile), value
+     `rangeText({ min, max })`, `sub` `average ${fmt(avg)} at level ${level}`; `round` "Per
+     round", `fmt(round_damage)` or `fmt(round_heal)`, whichever is above 0 (neither: no
+     tile); `duration` "Duration",
      `String(duration)` with `unit` `rounds` when above 0, else `Instant`.
    - `spellFacts(s): { id: string; label: string; value: string }[]`, in this order, each only
      when it applies: `effect` "Effect" (`effect` not empty); `target` "Target"
@@ -111,8 +112,9 @@ registers by its two files in `kinds/`.
 3. **`detail/spell/SpellLevel.svelte`**: props `{ number: number; start: number }`. What
    `SpellEffect.svelte` does, on shared controls: root `data-testid="spell-effect"`; an `Input
    numeric type="number"` with `data-testid="spell-level"` (min 0, max 32767, label "Level",
-   `bind:value` to a `number | null` state) holding the level, starting at `start`; for a `validLevel` it asks `api.spellEffect(number, level)` and
-   drops answers that arrive out of order (the `ticket` pattern of the old file); a failure
+   `bind:value` to a `number | null` state) holding the level, starting at `start`; for a
+   `validLevel` it asks `api.spellEffect(number, level)` and drops answers that arrive out of
+   order (the `ticket` pattern of the old file); a failure
    shows `<p role="alert" class="text-destructive">Could not load the spell numbers:
    {error}</p>`; the answer is a `<dl data-testid="spell-numbers">` written in this file with
    `FactTable`'s grid classes (`FactTable` cannot carry a test id per value), with the rows
@@ -144,10 +146,12 @@ registers by its two files in `kinds/`.
      `String(stock.length)` (only when `training` is empty); `training` "Levels trained",
      `String(training.length)` (only when it is not empty); `class` "Class", `class.name` (only
      when `class` is not null).
-   - `interface StockRow { item: number; name: string; max: string; regen: string; buy: string;
-     buyFull: string; sell: string; sellFull: string }` and `stockRows(p: ShopPrices):
-     StockRow[]` from `p.items` (`buy` is `buy_short`, `buyFull` is `buy`, the same for sell;
-     `max` `String(max)`).
+   - `interface StockRow { item: number; name: string; section: ItemRef['section'] |
+     undefined; max: string; regen: string; buy: string; buyFull: string; sell: string;
+     sellFull: string }` and `stockRows(p: ShopPrices, stock: ShopFacts['stock']): StockRow[]`
+     from `p.items` (`buy` is `buy_short`; `buyFull` is `buy` when it differs from
+     `buy_short`, else `''`; the same for sell; `max` `String(max)`; `section` is that of the
+     `stock` entry whose `item.number` is the row's `item`, `undefined` when there is none).
    - `trainingRows(p: ShopPrices): { level: string; cost: string }[]` from `p.levels`.
 6. **`shopView`** in `explorer-state.svelte.ts` becomes `$state<{ charm: number | undefined
    }>({ charm: undefined })`, commented: the Charm typed into the shop view; `undefined`
@@ -169,14 +173,17 @@ registers by its two files in `kinds/`.
      which sets `shopView.charm = undefined`; then `buy_note` in `data-testid="charm-note"` and
      `sell_note` in `data-testid="charm-sell-note"`, muted, each only when not empty. Under it
      the table `data-testid="price-table"`: columns "Item", "In stock", "Restocks", "Buy",
-     "Sell"; the item is a `RecordLink` to `{ table: 'items', number, section }`; `buy` and
-     `sell` are `num` cells with the full wording as `title`.
+     "Sell"; the item is a `RecordLink` to `{ table: 'items', number, section }` (plain text
+     for a row without a `section`); `buy` and `sell` are `num` cells, each with the full
+     coin wording (`buyFull`, `sellFull`) on a second line in `text-muted-foreground text-xs`
+     when it is not empty. This is the cut list's "prices show converted values inline": the
+     Coin Converter is gone (U-003a) and a price shows its short form and its coins together.
+     No `title` attribute is used (U-052b bans it on elements).
    - For a trainer (`prices.training`), a `DetailSection` "Training" with the table
      `data-testid="shop-training"`: "Level", "Cost" (`num`). No Charm row: MME's trainers take
      no Charm.
-   - `section` for an item link: load `api.table('items')` once (the client caches it) into a
-     map from number to `itemSlug(item)`; until it has loaded, and for a number it lacks, the
-     name is plain text.
+   - `section` for an item link comes from `pane.shop.stock` (each entry's `item` is an
+     `ItemRef`, U-004a and U-004b), through `stockRows`; no table is loaded for it.
 8. **Register.** `kinds/shops.svelte`: `<ShopDetail {pane} {ctx} />`. `kinds/shops.ts`:
    `tiles: (pane) => (pane.shop ? shopTiles(pane.shop) : [])`; `sourcesHeading: 'Where it
    is'`; no actions of its own.
@@ -191,7 +198,8 @@ registers by its two files in `kinds/`.
    `shop` is `{ charm: shopCharm, showSell: false }`. In `paneMenu` delete the branch for
    `part: 'shopLine'` (the shop view shows no `shop_line` rows any more); the `ref` and `line`
    branches stay, and so does the parameter's type (it is `DetailContext.onMenu`'s), so a
-   `shopLine` event from `GenericBody` simply does nothing. The class and race children are U-033b's: leave them.
+   `shopLine` event from `GenericBody` simply does nothing. The class and race children are
+   U-033b's: leave them.
 10. **Delete** `web/src/lib/components/SpellEffect.svelte` and `ShopControls.svelte`.
 11. **Tests.**
     - New `web/src/lib/spelldetail.test.ts` on `SAMPLE_SPELL_PANE` and copies of its `spell`
@@ -211,9 +219,12 @@ registers by its two files in `kinds/`.
       Charm when none is typed` (`characterCharm` of `stat_values[5]` 73.6 is 74; `undefined`
       gives 0; `effectiveCharm(undefined, 74)` is 74 and `effectiveCharm(0, 74)` is 0); `builds
       the tiles of a shop and of a trainer` (ids); `rows carry both prices` (`buy` the short
-      text, `buyFull` the full one); `training rows`.
+      text, `buyFull` the full one, and `''` when the two are the same text); `rows take their
+      section from the pane's stock` (a row whose item is in `stock` with `section: 'armour'`
+      gets it; a row whose item is not there gets `undefined`); `training rows`.
     - In the same two files, one case each, `registers the kind`: `kindLogic('spells')`
-      (imported from `./components/detail/view`) has `tiles` and `actions`; `kindLogic('shops')`
+      (imported from `./components/detail/registry`, where U-030a put it) has `tiles` and
+      `actions`; `kindLogic('shops')`
       has `tiles` and the heading "Where it is". They live here, not in the framework's
       `view.test.ts`, so the kind cards of this wave do not edit one file.
 12. **Docs.** `docs/design.md`, "Detail views": one sentence each for the spell view and the
@@ -244,8 +255,10 @@ Decisions
   name it among the parameters later cards may add: it is an input of the detail view, not a
   list filter, it defaults to the character's own Charm, and a link to a shop should show the
   reader's prices.
-- A stock row is a link to the item; the old right-click on a stock line (copy the line) is not
-  carried over.
+- A stock row is a link to the item, by the `section` its `ItemRef` in `pane.shop.stock`
+  carries; the old right-click on a stock line (copy the line) is not carried over.
+- A price cell shows the short text and, under it, the full coin wording: the converted value
+  is visible, not a tooltip.
 - The spell's tiles show the cast the pane calculated (the character's level when a character
   is used); the "At caster level" picker stays for looking at other levels and starts there.
 - Spell facts are typed fields only. MME's "LVL Increases" sentence has no typed field and is
@@ -253,6 +266,9 @@ Decisions
 - A spell has one usable flag, not a requirements list, so it is one badge.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes.
 - `(cd web && npx vitest run src/lib/spelldetail.test.ts src/lib/shopdetail.test.ts src/lib/components/detail src/lib/controls.test.ts)` passes.
 - `test ! -e web/src/lib/components/SpellEffect.svelte && test ! -e web/src/lib/components/ShopControls.svelte` succeeds.
@@ -261,4 +277,4 @@ Decisions
 - `grep -rnE "pane\.rows|pane\.text" web/src/lib/spelldetail.ts web/src/lib/shopdetail.ts web/src/lib/components/detail/spell web/src/lib/components/detail/shop` prints nothing.
 - `grep -rnE "<(input|select|textarea|button)([ >/]|$)|border-input" web/src/lib/components/detail/spell web/src/lib/components/detail/shop web/src/lib/components/detail/kinds` prints nothing.
 - `grep -rn 'data-testid="price-table"\|data-testid="charm"\|data-testid="spell-level"' web/src/lib/components/detail | wc -l` prints `3`.
-- `git diff --stat main -- crates bin fixtures` is empty; `tools/guard.sh` passes.
+- `git diff --stat "$BASE" -- crates bin fixtures` is empty; `tools/guard.sh` passes.

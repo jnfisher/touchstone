@@ -54,8 +54,9 @@ and the Characters part of F7.
   (props `rows`, `columnDefs`, `getRowId`, `selectedId`, `storageKey`, `onSelect`, `rowState`).
 - `web/src/routes/rooms/` (U-011a: one optional-parameter route for a list and its records),
   `web/src/params/int.ts`, `web/src/params/section.ts`, `web/src/routes/[section=section]/+page.svelte`.
-- How a list writes its filter values to the query string:
-  `grep -rnE "searchParams|replaceState" web/src/lib/components/ExplorerView.svelte` (U-020b).
+- How a list keeps its filter values in the query string: `web/src/lib/urlstate.svelte.ts`
+  (U-011b: `query.params`, `query.set`, `query.writing`) and `tasks/U-020b-slot-type-filters.md`
+  "Do" item 5 (the `values` state of `ExplorerView.svelte`, which this page copies).
 
 ## Do
 Constraints that bite here: web only. No request and no value changes; the Sandbox store and the
@@ -87,10 +88,13 @@ only in the files this card writes, colours from theme tokens, AG Grid only thro
      ```
      Order: when `storedName` is undefined, first one row with key `sandbox` for the open,
      unsaved character (`name` `doc.name || 'Unsaved character'`, `open: true`); then one row
-     per saved character in the given order (`open` when its name is `storedName`); then the
-     realm characters in the given order (`name` from `fullName`). `active`: a sandbox row is
-     active when the active choice is the sandbox and the row is `open`; a realm row when the
-     choice is that id.
+     per saved character in the given order (key `saved:<name>`, `saved` its name, `open` when
+     its name is `storedName`); then the realm characters in the given order (key
+     `realm:<id>`, `name` from `fullName`, `race` and `class` the summary's names, `realm` the
+     summary). `level`, `raceId` and `classId` come from the document, the saved summary or the
+     realm summary; a sandbox row's `race` and `class` are `raceName(raceId)` and
+     `className(classId)`. `active`: a sandbox row is active when the active choice is the
+     sandbox and the row is `open`; a realm row when the choice is that id.
    - `selectedKey(rows: readonly CharacterRow[], shown: ActiveChoice): string | undefined`:
      `realm:<id>` for a realm choice, else the key of the `open` row.
    - `characterFilterDefs(rows: readonly CharacterRow[]): FilterDef[]`: `kind` / param `kind` /
@@ -108,7 +112,9 @@ only in the files this card writes, colours from theme tokens, AG Grid only thro
      (right aligned, number filter), and from the realm row, blank for a sandbox row: `exp`
      "Exp" (formatted with `toLocaleString('en-US')`), `gang` "Gang", `laston` "Last on"
      (`lastOnText`, sorted by `last_on`), `lives` "Lives", `differs` "Differs" (with today's
-     tooltip). The widths and types of `realmColumns` carry over.
+     tooltip). The widths and types of `realmColumns` carry over. The `name` column has
+     `cellClass: (p) => (p.data?.active ? 'font-semibold' : undefined)`: the active character
+     is the one row in bold (the sheet's header says "Active character" in words).
 2. **`realm.ts`**: delete `realmColumns` and `facets` (the list no longer uses them);
    `filterRealm`, `NO_FILTERS`, `boundOf`, `searchPicker` and `pickerLabel` stay (the top bar's
    picker reads them).
@@ -125,33 +131,49 @@ only in the files this card writes, colours from theme tokens, AG Grid only thro
    - `web/src/routes/[section=section]/+page.svelte`: drop the `character` branch and the
      `CharacterTab` import.
 5. **`CharacterTab.svelte`** (rewritten; root keeps `data-testid="character-tab"`). Props `{
-   shown?: ActiveChoice }`; the sheet on screen is `shown ?? active.choice`.
+   shown?: ActiveChoice }`; the sheet on screen is `const sheet = $derived(shown ??
+   active.choice)`.
    - On mount `void realm.load()` and `void openLastCharacter(getSandboxStore())`; it loads
      `api.table('classes')` and `api.table('races')` for the names.
-   - `rows` is `characterRows(...)` from the Sandbox store, `realm.characters` and
-     `active.choice`; `defs = characterFilterDefs(rows)`; `values` starts as
-     `fromQuery(defs, (p) => page.url.searchParams.get(p))` and every change is written back
-     with the same helper and options the explorer lists use for theirs (the grep in Read),
-     replacing the history entry. The search text stays in the component.
+   - `rows` is a `$derived` `characterRows(...)` from the Sandbox store (`doc`, `storedName`,
+     `saved`), `realm.characters` and `active.choice`. (`storedName` is a plain getter, not
+     reactive on its own; it only changes together with `doc` or `saved`, which the same
+     derived reads.) `defs = $derived(characterFilterDefs(rows))`.
+   - `values` is one `FilterValues` state, kept in the query string the way U-020b's lists
+     keep theirs, with `query` from `$lib/urlstate.svelte`: it starts as `fromQuery(defs, (p)
+     => query.params.get(p))`; a change from the bar sets `values` at once and calls
+     `query.set({ ...<every ownParams(defs) key set to null>, ...toQuery(defs, next) })`
+     (`query.set` replaces the history entry by default); an `$effect` that depends on the
+     address and on `defs` copies `fromQuery(defs, ...)` into `values` when it differs
+     (compare `JSON.stringify(toQuery(defs, a))`) and `query.writing` is false. It depends on
+     `defs` because the race and class options are only complete once the realm list has
+     arrived, and `fromQuery` drops a value its options do not list: a reload of
+     `?race=3` must pick the value up again when the options grow. The search text stays in
+     the component.
    - Layout: `<SplitPane storageKey="touchstone.split.characters">`. Left: `<FilterBar
      title="Characters" shown={filtered.length} total={rows.length} bind:search {defs} {values}
-     counts={{ kind: kindCounts(rows) }} onchange={(next) => (values = next)}>` with an
+     counts={{ kind: kindCounts(rows) }} onchange={change}>` (`change(next)` is the "sets
+     `values` and writes the address" of the item above; `filtered` is
+     `filterCharacters(rows, values, search)`) with an
      `actions` snippet holding `Button size="sm" variant="outline" data-testid="char-new"` "New
      sandbox character" (`getSandboxStore().startNew()`, then go to the sandbox sheet); under it
-     `<DataGrid rows={filtered} columnDefs={characterColumns()} getRowId={(r) => r.key}
-     selectedId={selectedKey(rows, sheet)} storageKey="characters" rowState={...} onSelect={pick}
-     />`; and, when `realm.list && !realm.available`, the muted line "This data source has no
-     realm characters. The Sandbox works on any source." with
-     `data-testid="realm-unavailable"`. `realm.error` shows as today (`role="alert"`).
+     `<DataGrid rows={filtered} columnDefs={columns} getRowId={(r) => r.key}
+     selectedId={selectedKey(rows, sheet)} storageKey="characters" onSelect={pick} />`
+     (`columns` is `characterColumns()` called once; no `rowState`); and, when `realm.list &&
+     !realm.available`, the muted line "This data source has no realm characters. The Sandbox
+     works on any source." with `data-testid="realm-unavailable"`. `realm.error` shows as
+     today (`role="alert"`).
    - `pick(row)`: a realm row goes to `characterPath({ kind: 'realm', id })`; a sandbox row
      first awaits `getSandboxStore().load(row.saved)` when it has a `saved` name and is not
      `open`, then goes to `/character/sandbox`. Every `goto` here keeps `page.url.search`.
    - Right: for a realm sheet, an `$effect` calls `realm.select(id)` when `realm.selected`
      differs; then `realm.detailError` (`role="alert"`), or `<RealmSheet detail={realm.detail}
-     input={realm.input} isActive={active.realmId === id} onActive={...} onCopy={...} />`, or
-     the muted "Loading the character..." (`data-testid="pick-hint"`). `onCopy` is today's
-     `copy` with `goto('/character/sandbox')` in place of `realm.setView('sandbox')`; its error
-     shows above the sheet. For the sandbox: `<SandboxView />`.
+     input={realm.input} isActive={active.realmId === id} onActive={() => active.select({
+     kind: 'realm', id })} onCopy={() => void copy(id)} />` once `realm.detail` is that
+     character's, or until then the muted "Loading the character..."
+     (`data-testid="pick-hint"`). `copy` is `RealmView`'s, with `goto('/character/sandbox')` in
+     place of `realm.setView('sandbox')`; its error shows above the sheet (`role="alert"`).
+     For the sandbox: `<SandboxView />`.
    Delete `RealmView.svelte`.
 6. **`SandboxView.svelte`**, toolbar row only: delete the saved-characters `<select>`
    (`char-picker`), `picked` and its uses, and the `char-new` button (both are the list's now).
@@ -174,7 +196,8 @@ only in the files this card writes, colours from theme tokens, AG Grid only thro
      realm choice); 'selects the row of the sheet on screen'; 'filters by kind, race, class,
      level and words' (use `roster` of `realm.fixture.ts` for the realm rows; blank bounds are
      no bound); 'counts the kinds'; 'has a column for each field' (the ten `colId`s in order,
-     `name` first; `exp` of a sandbox row is blank).
+     `name` first; `exp` of a sandbox row is blank; the `name` column's `cellClass` gives
+     `font-semibold` for an active row and `undefined` for the others).
    - `realm.test.ts`: delete 'lists the races and classes of the roster for the boxes' and
      'has a column for each field the card lists, sortable by value' with their imports.
    - `current.store.test.ts`, 'opens the sheet of the character in use': `go` is called with
@@ -206,11 +229,18 @@ Decisions
   only the Sandbox has a combat setup.
 
 ## Done when
+`BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
+cards are built one after another on one branch, so `main` itself would also show the cards
+before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes;
   `(cd web && npx vitest run src/lib/characters.test.ts src/lib/realm.test.ts src/lib/menuactions.test.ts src/lib/components/calc/current.store.test.ts src/lib/controls.test.ts)` passes.
-- `tools/guard.sh` passes; `git diff --stat main -- bin crates fixtures` is empty.
+- `tools/guard.sh` passes; `git diff --stat "$BASE" -- bin crates fixtures` is empty and
+  `git status --porcelain -- bin crates fixtures` prints nothing.
 - `test -f "web/src/routes/character/[[kind=sheetkind]]/[[id=int]]/+page.svelte" && test -f web/src/params/sheetkind.ts && ! test -e web/src/lib/components/character/RealmView.svelte` succeeds.
-- `grep -rnE "setView|realm\.view|RealmView|view-realm|view-sandbox|char-picker" web/src web/scripts` prints nothing.
+- `grep -rnE "setView|realm\.view|RealmView|view-realm|view-sandbox|char-picker" web/src web/scripts --exclude=controls-legacy.ts`
+  prints nothing (that list keeps the names of deleted files on purpose and is not edited).
+- `grep -c "query.writing" web/src/lib/components/character/CharacterTab.svelte` prints at
+  least `1`.
 - `grep -c "CharacterTab" "web/src/routes/[section=section]/+page.svelte"` prints `0`;
   `grep -c "character" web/src/params/section.ts` prints at least `1`.
 - `grep -nE "<(input|select|textarea|button)([ >/]|$)|border-input" web/src/lib/components/character/CharacterTab.svelte` prints nothing.
