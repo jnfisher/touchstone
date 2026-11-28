@@ -224,6 +224,10 @@ rules modules stay.
     one image (seed = the lowest item number in the group), written once per item number.
   - On the 2026-11-28 snapshot: 1,974 items, 1,882 with a description, 1,204 after the cuts,
     1,172 distinct descriptions, so about 11¾ hours in one resumable overnight run.
+  - **Masters kept on magi.** The 1024 px PNG for each generated image is kept locally as a
+    master (about 1.4 MB each, about 1.6 GB in all) so the set can be re-sized or re-cropped
+    without regenerating. Only the small WebP files (about 12 KB each at 384 px, about 14 MB in
+    all) go to the server's `art_dir`. Masters are never committed or copied off magi.
 - **Storage.** Images are never committed. They live in the server's `art_dir` (default
   `<data_dir>/art`) as `items/<number>.webp`; the server serves them and the UI shows them in the
   detail header, the item popover and the character's slot grid, with the slot or type glyph as
