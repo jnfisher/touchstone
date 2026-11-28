@@ -34,6 +34,7 @@
 		"ag-grid-community": "^36.3.0",
 		"bits-ui": "^2.20.6",
 		"clsx": "^2.1.1",
+		"svelte-sonner": "^1.2.3",
 		"tailwind-merge": "^3.7.0",
 		"tailwind-variants": "^3.3.0"
 	}
