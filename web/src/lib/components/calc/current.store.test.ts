@@ -15,7 +15,6 @@ function setup() {
 		put: vi.fn(),
 		get: vi.fn(),
 		remove: vi.fn(),
-		importMmec: vi.fn(),
 		blessSpells: vi.fn().mockResolvedValue([])
 	};
 	const inputs: Record<number, CharacterDoc> = { 3: doc('Cormac', 16), 1: doc('Aldric', 1) };

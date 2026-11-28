@@ -12,18 +12,9 @@ Places where the port reproduces MME's answer although the game (or MME's runtim
 
 ## .mmec import and export (P4-24)
 
-- Values longer than `GetPrivateProfileString`'s 255-character buffer are not cut. MME silently loses the
-  tail of a long `IM_CARRIED` or `IM_STASH` (more than about 36 rows) when it loads; touchstone keeps them.
-- `LoadCharacter` ignores the `MR` key (`RefreshMagicRes` recomputes it). touchstone keeps MR as the
-  character's `mr_text`, so import carries the file's value and export writes it back.
-- An alignment outside 0 to 3 stops MME's load with run-time error 380; import uses 0 instead.
-- MME opens a different database when the file's `DataFile` differs from the open one. touchstone keeps
-  `DataFile` and `DataFileVer` as extra keys and never switches.
-- Item Manager rows are kept when the item exists; MME also drops items that are not gettable
-  (`ObtainedFromIsGettable` is not ported).
-- A native touchstone character has no MonsterFilter or Compare data, so export leaves those sections out;
-  MME fills them with its defaults on load. Sections are separated by a blank line, as
-  `WritePrivateProfileString` appends them (assumed; no MME-written sample was available).
+Removed in U-003c. `touchstone_rules::mmec` still parses and writes the format and keeps its fixtures;
+nothing in the server or the web app reads or writes a file with it (the server only borrows its
+`ItemStack` type for a character's carried items).
 
 ## EQ tab (P4-17)
 
@@ -134,7 +125,7 @@ Places where the port reproduces MME's answer although the game (or MME's runtim
 
 - The server keeps the arrays, the stored defense description and the party flag in one store tagged with the load number
   of the data, so a reload starts from "nothing calculated" (MME clears them when it reloads its database). The page asks
-  the server to clear them when a character is loaded, pasted, started new, imported or deleted, as MME's `LoadCharacter`
+  the server to clear them when a character is loaded, pasted, started new or deleted, as MME's `LoadCharacter`
   and paste do; an edit keeps them and the pane's "sims may be stale" note and the lair-mode question compare the stored
   description with the current one, as in MME.
 - Every calculation starts the simulation generator at its initial state (MME's one `Rnd` runs on for the whole session),
@@ -252,8 +243,8 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
 
 ## Options menu and shell (P4-31)
 
-- Not ported: Import Character from NMR, Export Character to NMR and Reload MME. The web app imports `.mmec` files from
-  the Character tab, and the header's refresh button reads a live game database again.
+- Not ported: Import Character from NMR, Export Character to NMR and Reload MME. The header's refresh button reads a
+  live game database again.
 - Reset All Character Fields does not ask "Unload character file first (no save)?". The browser autosaves the open
   character, so a reset that stayed linked to the file would overwrite it; the port always starts a blank, unsaved
   character and leaves the stored file alone (MME's Yes answer). The other two questions are kept. MME asks the

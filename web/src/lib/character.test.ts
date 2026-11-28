@@ -9,9 +9,6 @@ import {
   evalRequest,
   filterChoices,
   fromServer,
-  exportUrl,
-  importUrl,
-  isMmecName,
   nameProblem,
   newCharacter,
   QUESTS,
@@ -181,54 +178,6 @@ describe("character client", () => {
   it("treats 204 as empty", async () => {
     const f = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     await expect(createCharacterClient(f).remove("a")).resolves.toBeUndefined();
-  });
-});
-
-describe("mmec import and export", () => {
-  it("builds urls", () => {
-    expect(exportUrl("Zed the Bold")).toBe(
-      "/api/characters/Zed%20the%20Bold/export.mmec",
-    );
-    expect(importUrl("C:\\a b.mmec")).toBe(
-      "/api/characters/import?file=C%3A%5Ca+b.mmec",
-    );
-    expect(importUrl("x.mmec", true)).toBe(
-      "/api/characters/import?file=x.mmec&overwrite=true",
-    );
-  });
-
-  it("accepts only .mmec names", () => {
-    expect(isMmecName("Char.MMEC")).toBe(true);
-    expect(isMmecName("Char.json")).toBe(false);
-  });
-
-  it("posts the raw bytes and maps the answer; a taken name is a 409", async () => {
-    const bytes = new Uint8Array([1, 2, 3]).buffer;
-    const fetchFn = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ name: "Imp", level: 9, extra: [] }), {
-          status: 200,
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response('a character named "Imp" already exists', { status: 409 }),
-      );
-    const client = createCharacterClient(fetchFn);
-    const file = { name: "Imp.mmec", arrayBuffer: async () => bytes };
-    const doc = await client.importMmec(file);
-    expect(doc.name).toBe("Imp");
-    expect(doc.equipped).toHaveLength(20);
-    expect(fetchFn.mock.calls[0][0]).toBe(
-      "/api/characters/import?file=Imp.mmec",
-    );
-    expect(fetchFn.mock.calls[0][1]).toMatchObject({
-      method: "POST",
-      body: bytes,
-    });
-    await expect(client.importMmec(file)).rejects.toMatchObject({
-      status: 409,
-    });
   });
 });
 

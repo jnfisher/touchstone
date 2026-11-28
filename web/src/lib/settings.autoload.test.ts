@@ -12,7 +12,6 @@ function characters() {
     get: vi.fn(async () => ({ ...newCharacter(), name: "Bob" })),
     put: vi.fn(),
     remove: vi.fn(),
-    importMmec: vi.fn(),
   } as unknown as CharacterClient;
 }
 

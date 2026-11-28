@@ -15,8 +15,7 @@ function setup(saved: string[] = [], remembered?: string) {
 		list: vi.fn(async () => [...files.keys()].map((name) => ({ name, race: null, class: null, level: 1 }))),
 		get: vi.fn(),
 		put: vi.fn(async (n: string, d: CharacterDoc) => void files.set(n, d)),
-		remove: vi.fn(),
-		importMmec: vi.fn()
+		remove: vi.fn()
 	};
 	let list: RealmList = { available: true, characters: roster };
 	let inputs: Record<number, CharacterDoc> = { 3: input('Cormac', 16), 1: input('Aldric', 1) };

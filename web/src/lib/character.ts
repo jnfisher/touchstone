@@ -49,7 +49,8 @@ export interface CharacterDoc {
   attack: AttackDoc;
   learned_spells: number[];
   learned_class: number;
-  /** `.mmec` data touchstone only carries through: Item Manager rows and unmodelled keys. */
+  /** Items carried and stashed, and extra section/key/value entries (the compare lists); the
+   * server keeps them with the character. */
   carried?: { item: number; qty: number }[];
   stash?: { item: number; qty: number }[];
   extra?: { section: string; key: string; value: string }[];
@@ -663,23 +664,6 @@ export class CharacterError extends Error {
   }
 }
 
-/** Where an exported character downloads from. */
-export function exportUrl(name: string): string {
-  return `/api/characters/${encodeURIComponent(name)}/export.mmec`;
-}
-
-/** The import request URL; the server names the character from the file unless told otherwise. */
-export function importUrl(fileName: string, overwrite = false): string {
-  const p = new URLSearchParams({ file: fileName });
-  if (overwrite) p.set("overwrite", "true");
-  return `/api/characters/import?${p}`;
-}
-
-/** True for a file name the Import picker should accept. */
-export function isMmecName(fileName: string): boolean {
-  return /\.mmec$/i.test(fileName);
-}
-
 export function createCharacterClient(
   fetchFn: FetchFn = (...a) => fetch(...a),
 ) {
@@ -737,20 +721,6 @@ export function createCharacterClient(
       );
     },
     remove: (name: string) => call<void>(enc(name), { method: "DELETE" }),
-    /** Imports an `.mmec` file's bytes as a saved character; a taken name is a 409. */
-    async importMmec(
-      file: { name: string; arrayBuffer(): Promise<ArrayBuffer> },
-      overwrite = false,
-    ) {
-      const body = await file.arrayBuffer();
-      return fromServer(
-        await call<Partial<CharacterDoc>>(importUrl(file.name, overwrite), {
-          method: "POST",
-          headers: { "content-type": "application/octet-stream" },
-          body,
-        }),
-      );
-    },
   };
 }
 

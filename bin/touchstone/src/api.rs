@@ -137,8 +137,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/realm/characters/{id}", get(realm::get_route))
         .route("/api/realm/characters/{id}/input", get(realm::input_route))
         .route("/api/characters", get(character::list))
-        .route("/api/characters/import", post(character::import))
-        .route("/api/characters/{name}/export.mmec", get(character::export))
         .route(
             "/api/characters/{name}",
             get(character::get)

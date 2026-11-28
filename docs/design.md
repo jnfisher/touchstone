@@ -67,7 +67,7 @@ MME has and silvermere lacks (for example NMR's computed references) are listed 
 `docs/data-gaps.md`, not guessed.
 
 **Characters** are saved server-side as JSON files in the data directory, one per named
-character. MME `.mmec` files (INI format) can be imported and exported.
+character.
 
 ## Formulas and profiles
 
@@ -107,9 +107,6 @@ the UI fetches whole tables once and filters and sorts in the browser:
 - `GET /api/{items,monsters,spells,rooms,shops,classes,races,lairs}`: full tables.
 - `GET /api/characters`, `GET/PUT/DELETE /api/characters/{name}`: saved characters as
   `<data_dir>/characters/<name>.json`, written atomically.
-- `POST /api/characters/import` (raw `.mmec` body; `name`, `file`, `overwrite` query) and
-  `GET /api/characters/{name}/export.mmec`: MME character files, parsed and written by
-  `touchstone_rules::mmec`. Keys touchstone does not model ride along in the character's `extra`.
 - `POST /api/character/evaluate`: a character in, MME's Char-tab captions and numbers out
   (`pipeline::refresh_all`); 422 "pick a class and race" without both.
 - `GET /api/character/bless-spells?class=&level=&alignment=&all=&include=`: `FilterBlessSpells`.

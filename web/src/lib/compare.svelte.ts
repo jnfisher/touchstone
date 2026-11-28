@@ -1,6 +1,5 @@
 // The Compare tab's lists as the page holds them: read from, and written back into, the open
-// character's `extra` (the .mmec [Compare] keys), so a change autosaves with the character and an
-// import or export carries it.
+// character's `extra` under MME's [Compare] key names, so they autosave with the character.
 import { getCharacterStore, type CharacterStore } from './character.svelte';
 import {
 	addEquipped,

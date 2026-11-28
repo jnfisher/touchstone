@@ -1,8 +1,8 @@
 // The Compare tab's lists (MME's lvWeaponCompare, lvArmourCompare, lvSpellCompare, lvMonsterCompare).
 // A list is just the record numbers in the order they were added; its rows are the explorer's rows for
-// those records (`POST /api/evaluate/{tab}` with `options.numbers`). The lists travel with the
-// character as the `.mmec` [Compare] keys, kept in the character's `extra` so autosave, export and
-// import carry them. Everything here is list bookkeeping; no game rule is computed.
+// those records (`POST /api/evaluate/{tab}` with `options.numbers`). The lists are kept under MME's
+// [Compare] key names in the character's `extra`, so they autosave with the character. Everything
+// here is list bookkeeping; no game rule is computed.
 
 export const COMPARE_KINDS = ['weapons', 'armour', 'spells', 'monsters'] as const;
 export type CompareKind = (typeof COMPARE_KINDS)[number];

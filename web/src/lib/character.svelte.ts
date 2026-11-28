@@ -3,7 +3,6 @@
 // one. Timers are plain `setTimeout`s (no effects) so the store works, and tests, outside a
 // component.
 import {
-  CharacterError,
   characterClient,
   evalRequest,
   fromServer,
@@ -47,10 +46,10 @@ export function createCharacterStore(
   let saved = $state.raw<CharacterSummary[]>([]);
   let saveStatus = $state<SaveStatus>("idle");
   let saveError = $state<string>();
-  /** Counts the times a different character was opened (load, new, import, delete), so the Item
+  /** Counts the times a different character was opened (load, new, delete), so the Item
    * Manager can rebuild its list as LoadCharacter does; a paste or an edit does not count. */
   let epoch = $state(0);
-  /** Counts every time the open character was replaced wholesale (a load, a paste, new, import, delete), as MME's
+  /** Counts every time the open character was replaced wholesale (a load, a paste, new, delete), as MME's
    * LoadCharacter and paste clear the calculated monster damage; an edit does not count. */
   let replaced = $state(0);
   /** The name the character is stored under on the server, if it is stored. */
@@ -213,28 +212,6 @@ export function createCharacterStore(
       saved = await client.list().catch(() => saved);
     },
     /**
-     * Imports an `.mmec` file as a saved character and opens it. `exists` means the name is
-     * taken; ask, then call again with `overwrite`.
-     */
-    async importMmec(
-      file: Parameters<CharacterClient["importMmec"]>[0],
-      overwrite = false,
-    ): Promise<"ok" | "exists" | "error"> {
-      await flush();
-      try {
-        const next = await client.importMmec(file, overwrite);
-        epoch++;
-        replace(next, next.name);
-        saveStatus = "saved";
-        saved = await client.list().catch(() => saved);
-        return "ok";
-      } catch (e) {
-        if (e instanceof CharacterError && e.status === 409) return "exists";
-        saveError = message(e);
-        return "error";
-      }
-    },
-    /**
      * Takes a pasted character as the open one. The previous character is saved first (MME saves
      * before a paste). A pasted name that differs from the stored one is a different character:
      * the old file stays, the new one is saved beside it.
@@ -245,7 +222,7 @@ export function createCharacterStore(
       replace(fromServer(next), keep);
       scheduleSave();
     },
-    /** Replace the document wholesale (tests, imports). */
+    /** Replace the document wholesale (tests). */
     set(next: Partial<CharacterDoc>) {
       replace(fromServer(next), undefined);
     },
@@ -428,11 +405,6 @@ export function createActiveCharacter(deps: ActiveDeps) {
     },
     async remove() {
       await sb.remove();
-    },
-    async importMmec(file, overwrite) {
-      const r = await sb.importMmec(file, overwrite);
-      if (r === "ok") select({ kind: "sandbox" });
-      return r;
     },
     async applyPasted(next) {
       await sb.applyPasted(next);

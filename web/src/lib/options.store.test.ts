@@ -33,8 +33,7 @@ function setup(answers: Record<string, string | undefined> = {}) {
 		list: vi.fn().mockResolvedValue([]),
 		get: vi.fn(),
 		put: vi.fn(async (_n: string, d: unknown) => d),
-		remove: vi.fn(),
-		importMmec: vi.fn()
+		remove: vi.fn()
 	};
 	const chars = createCharacterStore(charClient as unknown as CharacterClient);
 	chars.set({ ...newCharacter('Arden'), class: 1, race: 2, learned_spells: [3, 4] });

@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  CharacterError,
-  type CharacterClient,
-  type CharacterDoc,
-} from "./character";
+import type { CharacterClient, CharacterDoc } from "./character";
 import { newCharacter as newDoc } from "./character";
 import {
   createCharacterStore,
@@ -30,7 +26,6 @@ function fakeClient() {
       return d;
     }),
     remove: vi.fn(async (n: string) => void files.delete(n)),
-    importMmec: vi.fn(),
   };
   return { client: client as unknown as CharacterClient, files, raw: client };
 }
@@ -195,37 +190,5 @@ describe("shared store and opening the last character", () => {
     } finally {
       vi.unstubAllGlobals();
     }
-  });
-});
-
-describe("mmec import in the store", () => {
-  const file = {
-    name: "Imp.mmec",
-    arrayBuffer: async () => new ArrayBuffer(0),
-  };
-
-  it("opens the imported character as saved", async () => {
-    const { client, raw } = fakeClient();
-    raw.importMmec.mockResolvedValue({ ...newDoc(), name: "Imp", level: 9 });
-    const s = createCharacterStore(client);
-    expect(await s.importMmec(file)).toBe("ok");
-    expect(s.doc.name).toBe("Imp");
-    expect(s.storedName).toBe("Imp");
-    expect(s.saveStatus).toBe("saved");
-  });
-
-  it("reports a taken name and a failure", async () => {
-    const { client, raw } = fakeClient();
-    const s = createCharacterStore(client);
-    raw.importMmec.mockRejectedValueOnce(new CharacterError(409, "exists"));
-    expect(await s.importMmec(file)).toBe("exists");
-    raw.importMmec.mockRejectedValueOnce(
-      new CharacterError(422, "not an MMUD Explorer character file"),
-    );
-    expect(await s.importMmec(file)).toBe("error");
-    expect(s.saveError).toContain("not an MMUD");
-    raw.importMmec.mockResolvedValueOnce({ ...newDoc(), name: "Imp" });
-    expect(await s.importMmec(file, true)).toBe("ok");
-    expect(raw.importMmec).toHaveBeenLastCalledWith(file, true);
   });
 });

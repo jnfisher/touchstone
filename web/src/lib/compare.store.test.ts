@@ -6,7 +6,6 @@ import { emptyLists, type Classified, type ExtraEntry } from './compare';
 
 function fakeClient() {
 	const files = new Map<string, CharacterDoc>();
-	const importMmec = vi.fn();
 	const client = {
 		evaluate: vi.fn().mockResolvedValue({}),
 		blessSpells: vi.fn().mockResolvedValue([]),
@@ -16,13 +15,12 @@ function fakeClient() {
 			files.set(n, structuredClone({ ...d, name: n }));
 			return d;
 		}),
-		remove: vi.fn(async (n: string) => void files.delete(n)),
-		importMmec
+		remove: vi.fn(async (n: string) => void files.delete(n))
 	};
-	return { client: client as unknown as CharacterClient, files, importMmec };
+	return { client: client as unknown as CharacterClient, files };
 }
 
-/** The [Compare] section the server writes on export, from the document's `extra` (SaveCharacter's order). */
+/** The document's `extra` Compare entries laid out as MME's SaveCharacter writes its [Compare] section, to pin names, order and values at once. */
 function compareSection(doc: CharacterDoc): string {
 	const rows = (doc.extra ?? []).filter((e) => e.section === 'Compare');
 	return rows.length ? '[Compare]\r\n' + rows.map((e) => `${e.key}=${e.value}\r\n`).join('') : '';
@@ -88,14 +86,14 @@ describe('compare store', () => {
 		expect(stub.classify).toHaveBeenCalledWith([10, 20, 30, 11]);
 	});
 
-	it('loads an imported character with its lists and carries them through the next save', async () => {
-		// fixtures/data/mmec/warrior.mmec: the [Compare] section as MME wrote it, in the DTO the import answers
-		const { client, files, importMmec } = fakeClient();
+	it('loads a stored character with its lists and carries them through the next save', async () => {
+		// the [Compare] entries as MME's SaveCharacter writes them (comma-terminated lists), beside an entry the page does not own
+		const { client, files } = fakeClient();
 		const chars = createCharacterStore(client);
 		const cmp = createCompareStore(chars, classify({}));
-		importMmec.mockResolvedValue({
+		files.set('Kept', {
 			...newCharacter(),
-			name: 'Imported',
+			name: 'Kept',
 			extra: [
 				{ section: 'MonsterFilter', key: 'HP', value: '123' },
 				{ section: 'Compare', key: 'WeaponCompare', value: '310,311,' },
@@ -104,20 +102,20 @@ describe('compare store', () => {
 				{ section: 'Compare', key: 'MonsterCompare', value: '' }
 			]
 		});
-		expect(await chars.importMmec({} as never)).toBe('ok');
+		await chars.load('Kept');
 		expect(cmp.lists).toEqual({ weapons: [310, 311], armour: [101, 205], spells: [], monsters: [] });
 
 		cmp.toggle('weapons', 48);
 		cmp.removeAt('armour', 0);
 		await chars.flush();
-		const saved = files.get('Imported')!;
+		const saved = files.get('Kept')!;
 		// the entries the page does not own are kept, in place
 		expect(saved.extra![0]).toEqual({ section: 'MonsterFilter', key: 'HP', value: '123' });
 		expect(compareSection(saved)).toBe(
 			'[Compare]\r\nWeaponCompare=310,311,48,\r\nArmourCompare=205,\r\nSpellCompare=\r\nMonsterCompare=\r\n'
 		);
 		// opening it again reads the same lists back
-		await chars.load('Imported');
+		await chars.load('Kept');
 		expect(cmp.lists).toEqual({ weapons: [310, 311, 48], armour: [205], spells: [], monsters: [] });
 	});
 

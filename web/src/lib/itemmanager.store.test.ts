@@ -16,7 +16,6 @@ function setup(reply: (req: Record<string, unknown>) => Partial<ImResponse>) {
     get: vi.fn(async (n: string) => structuredClone(files.get(n)!)),
     put: vi.fn(async (n: string, d: CharacterDoc) => (files.set(n, structuredClone(d)), d)),
     remove: vi.fn(),
-    importMmec: vi.fn(),
   };
   const char = createCharacterStore(chars as unknown as CharacterClient);
   char.edit((d) => (d.name = "Zed"));
