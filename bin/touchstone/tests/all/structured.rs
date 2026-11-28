@@ -886,7 +886,22 @@ fn check_monster(what: &str, world: &World, pane: &Value, seen: &mut SeenMonster
         assert_eq!(value(label), m[field].to_string(), "{what}: {label}");
     }
     assert_eq!(value("Type"), text(&m["type"]["label"]), "{what}");
-    assert_eq!(pane["header"]["badges"][0]["label"], m["type"]["label"]);
+    // the badges say what kind of monster it is, in a fixed order
+    let mut badges = vec![
+        ("type", text(&m["type"]["label"])),
+        ("alignment", text(&m["alignment"]["label"])),
+    ];
+    if m["undead"] == true {
+        badges.push(("undead", "Undead"));
+    }
+    if !record.in_game {
+        badges.push(("not_in_game", "Not in game"));
+    }
+    let shown: Vec<(&str, &str)> = arr(&pane["header"]["badges"])
+        .iter()
+        .map(|b| (text(&b["id"]), text(&b["label"])))
+        .collect();
+    assert_eq!(shown, badges, "{what}");
     let align = value("Alignment");
     assert!(
         align.starts_with(text(&m["alignment"]["label"])),

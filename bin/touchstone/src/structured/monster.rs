@@ -149,25 +149,24 @@ pub(crate) fn header(m: &Monster) -> HeaderJson {
 /// The part of the pane each row belongs to. `PullMonsterDetail` prints its blocks under fixed
 /// headings, so a walk over the rows knows where it is: a heading moves it, and every other row
 /// (the blank separators too) stays in the block it follows. The character's damage can come
-/// before the monster's attacks or after, so the order of the blocks is not fixed.
+/// before the monster's attacks or after, so the order of the blocks is not fixed. No other row
+/// can pass for a heading: the rows under "Spawns via ..." are `GetLocations` rows, whose labels
+/// start with the kind of place ("Room: ", "Group: ", "Lair 3 ...", "Room cmd ...").
 pub(crate) fn sections(rows: &[MonsterRow]) -> Vec<&'static str> {
     let mut at = "attributes";
     rows.iter()
         .map(|r| {
-            // the spawn list ends the pane and its labels are record names, not headings
-            if at != "spawns" {
-                let label = r.label.as_str();
-                at = match label {
-                    "Item Drops" => "drops",
-                    "Mob's Attacks" => "attacks",
-                    "Lair Stats" => "lair",
-                    "Reachable" => "reach",
-                    "Spawns via ..." => "spawns",
-                    _ if label.starts_with("Damage vs ") => "damage",
-                    _ if label.starts_with("Scripting") => "scripting",
-                    _ => at,
-                };
-            }
+            let label = r.label.as_str();
+            at = match label {
+                "Item Drops" => "drops",
+                "Mob's Attacks" => "attacks",
+                "Lair Stats" => "lair",
+                "Reachable" => "reach",
+                "Spawns via ..." => "spawns",
+                _ if label.starts_with("Damage vs ") => "damage",
+                _ if label.starts_with("Scripting") => "scripting",
+                _ => at,
+            };
             at
         })
         .collect()
@@ -584,9 +583,9 @@ mod tests {
             "Attack 1 (40%)",
             "",
             "Spawns via ...",
-            // a spawn row is a record's name and cannot start a block
-            "Scripting hall",
-            "Lair Stats",
+            "Room: ",
+            // the row that says the list was cut short has no label
+            "",
         ]);
         assert_eq!(
             sections(&rows),
