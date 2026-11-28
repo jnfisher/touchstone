@@ -69,8 +69,10 @@ registers by its two files in `kinds/`.
    (import it if either exists, else `n.toLocaleString('en-US', { maximumFractionDigits: 2 })`).
    - `rangeText(r: { min: number; max: number }): string`: `"5"` when equal, else `"5 - 9"`.
    - `spellTiles(s: SpellFacts): Tile[]`, in this order: `level` "Level",
-     `String(s.req_level)`; `mana` "Mana", `String(s.mana)`; `energy` "Energy" (only when
-     above 0); with `s.cast`: `amount` "Damage" when `does_damage`, else "Heal" when
+     `String(s.req_level)`; `mana` "Mana": `String(s.cast.mana_cost)` with `sub` `${s.mana}
+     each` when `s.cast`, `s.cast.casts > 1` and `s.cast.mana_cost > 0` (a spell cast more than
+     once a round: the Spells list's Mana cell is that total too), else `String(s.mana)`;
+     `energy` "Energy", `String(s.energy)` (only when above 0); with `s.cast`: `amount` "Damage" when `does_damage`, else "Heal" when
      `does_heal` (neither: no tile), value `rangeText({ min, max })`, `sub` `average
      ${fmt(avg)} at level ${level}`; `round` "Per round", `fmt(round_damage)` or
      `fmt(round_heal)`, whichever is above 0 (neither: no tile); `duration` "Duration",
@@ -78,7 +80,8 @@ registers by its two files in `kinds/`.
    - `spellFacts(s): { id: string; label: string; value: string }[]`, in this order, each only
      when it applies: `effect` "Effect" (`effect` not empty); `target` "Target"
      (`target.label`); `attack` "Attack type" (`attack_type.label`); `resist` "Resistance"
-     (`resist.label`, when `resist` is not null); `difficulty` "Difficulty" (not 0); `cap`
+     (`resist.label`, when `resist` is not null); `difficulty` "Difficulty" (not 0 and below
+     200: MME does not print the values from 200 up, they mean "cannot fail"); `cap`
      "Level cap" (above 0); `casts` "Casts per round" (`cast.casts > 1`: `fmt(cast.casts)`);
      `chance` "Chance to cast" (`cast.uses_character && cast.chance > 0`: `${chance}%`); `oom`
      "Out of mana after" (`cast.uses_character && cast.oom_rounds > 0`: `${n} rounds`); `short`
@@ -107,19 +110,21 @@ registers by its two files in `kinds/`.
       start={startLevel(pane.spell)} />`, keyed by `ctx.number` so a new record starts over.
 3. **`detail/spell/SpellLevel.svelte`**: props `{ number: number; start: number }`. What
    `SpellEffect.svelte` does, on shared controls: root `data-testid="spell-effect"`; an `Input
-   numeric` with `data-testid="spell-level"` (min 0, max 32767, label "Level") holding the
-   level, starting at `start`; for a `validLevel` it asks `api.spellEffect(number, level)` and
+   numeric type="number"` with `data-testid="spell-level"` (min 0, max 32767, label "Level",
+   `bind:value` to a `number | null` state) holding the level, starting at `start`; for a `validLevel` it asks `api.spellEffect(number, level)` and
    drops answers that arrive out of order (the `ticket` pattern of the old file); a failure
    shows `<p role="alert" class="text-destructive">Could not load the spell numbers:
-   {error}</p>`; the answer is a `FactTable` in `data-testid="spell-numbers"` with the rows
+   {error}</p>`; the answer is a `<dl data-testid="spell-numbers">` written in this file with
+   `FactTable`'s grid classes (`FactTable` cannot carry a test id per value), with the rows
    "Level used" (`${used_level} (required ${req_level}, cap ${cap})`, the cap part only when
-   not 0, the row only when `used_level !== level`), "Damage / round" (`rangeText`),
-   "Heal / round", "Duration" (`durationText`), "Effect". The damage, duration and effect
-   values keep the ids `spell-damage`, `spell-duration` and `spell-eq`: render those three rows
-   by hand as `FactTable` cannot carry a test id per value.
+   not 0, the row only when `used_level !== level`), "Damage / round" (`rangeText`, only when
+   `damage` is not null, value `data-testid="spell-damage"`), "Heal / round" (only when `heal`
+   is not null), "Duration" (`durationText`, `data-testid="spell-duration"`), "Effect" (only
+   when not empty, `data-testid="spell-eq"`); number values carry the `num` class.
 4. **Register.** `kinds/spells.svelte`: `<SpellDetail {pane} {ctx} />`. `kinds/spells.ts`, the
    default export typed `KindLogic`: `tiles: (pane) => (pane.spell ? spellTiles(pane.spell) :
-   [])`; `sourcesHeading: 'Where it comes from'`; `actions(pane, ctx)`:
+   [])`; `sourcesHeading: 'Where it comes from'`; `actions(pane, ctx)`: nothing without
+   `pane.spell`, else
    `spellActionList(getCharacterStore().doc.learned_spells.includes(ctx.number))` with a `run`
    each, all through `createMenuActions().run(id, { list: 'spells', number: ctx.number })` with
    the ids `learn`, `setCombatSpell`, `setBless`, `whatCasts`, `findCounters` in that order.
@@ -156,8 +161,9 @@ registers by its two files in `kinds/`.
      drops answers that arrive out of order. A failure shows `<p role="alert"
      class="text-destructive">Could not load the prices: {error}</p>`.
    - For a shop with stock, a `DetailSection` "Stock" with `count`: the row
-     `data-testid="shop-controls"`: the label "Charm", an `Input numeric`
-     `data-testid="charm"` (0 to 999; typing sets `shopView.charm = clampCharm(value)`), a
+     `data-testid="shop-controls"`: the label "Charm", an `Input numeric type="number"`
+     `data-testid="charm"` (min 0, max 999, `value={charm}`; its `oninput` sets
+     `shopView.charm = clampCharm(e.currentTarget.valueAsNumber)`), a
      `Button variant="link" size="sm" data-testid="charm-mine"` reading `Use my Charm
      (${mine})`, shown when `mine > 0` and `shopView.charm` is set and differs from `mine`,
      which sets `shopView.charm = undefined`; then `buy_note` in `data-testid="charm-note"` and
@@ -177,12 +183,15 @@ registers by its two files in `kinds/`.
 
 ### Host and removal
 9. **`ExplorerView.svelte`.** Delete the `ShopControls` and `SpellEffect` imports, the `before`
-   snippet that mounts `ShopControls`, the `SpellEffect` child, and `shopNote`. The pane effect
+   snippet that mounts `ShopControls`, the `SpellEffect` child, and `shopNote`; then the
+   imports nothing uses any more (the `Shop` and `Spell` types of `$lib/api` when this card was
+   written). The pane effect
    sends `charm: isShops ? shopCharm : undefined` and no `showSell`, where `shopCharm` is
    `$derived(effectiveCharm(shopView.charm, characterCharm(store.evaluated)))`; `rowMenu`'s
    `shop` is `{ charm: shopCharm, showSell: false }`. In `paneMenu` delete the branch for
    `part: 'shopLine'` (the shop view shows no `shop_line` rows any more); the `ref` and `line`
-   branches stay. The class and race children are U-033b's: leave them.
+   branches stay, and so does the parameter's type (it is `DetailContext.onMenu`'s), so a
+   `shopLine` event from `GenericBody` simply does nothing. The class and race children are U-033b's: leave them.
 10. **Delete** `web/src/lib/components/SpellEffect.svelte` and `ShopControls.svelte`.
 11. **Tests.**
     - New `web/src/lib/spelldetail.test.ts` on `SAMPLE_SPELL_PANE` and copies of its `spell`
@@ -209,12 +218,14 @@ registers by its two files in `kinds/`.
     and sell show together.
 
 Test ids. Kept: `shop-controls`, `charm`, `charm-note`, `spell-effect`, `spell-level`,
-`spell-numbers`, `spell-damage`, `spell-duration`, `spell-eq`, and `price-table`, which
-`web/scripts/computed-shots.cjs` waits for. With these, `computed-shots.cjs` (Shops part) and
-`detail-shots.cjs` (spell part) need no change; do not edit the scripts. Removed: none that a
+`spell-numbers`, `spell-damage`, `spell-duration`, `spell-eq`. `price-table` is new in
+`web/src` although `web/scripts/computed-shots.cjs` and `layout-shots.cjs` already wait for it
+(no component has carried it since the price table left the page). With these,
+`computed-shots.cjs` (Shops part) and `detail-shots.cjs` (spell part) need no change; do not
+edit the scripts. Removed: none that a
 test or script names (the two "Show Buying" and "Show Selling" boxes had no id). New:
 `spell-detail`, `spell-usable`, `spell-facts`, `spell-classes`, `spell-abilities`,
-`shop-detail`, `shop-training`, `charm-mine`, `charm-sell-note`, and through the framework
+`shop-detail`, `price-table`, `shop-training`, `charm-mine`, `charm-sell-note`, and through the framework
 `action-learn`, `action-combat`, `action-bless`, `action-casts`, `action-counters`,
 `tile-level`, `tile-mana`, `tile-energy`, `tile-amount`, `tile-round`, `tile-duration`,
 `tile-levels`, `tile-markup`, `tile-stock`, `tile-training`, `tile-class`.
@@ -226,6 +237,10 @@ Decisions
   record page, whose request carries no Charm.
 - The Charm starts at the active character's and can be typed over; "Show Buying" and "Show
   Selling" are gone because both always show.
+- The typed Charm stays in memory (`shopView`), not in the address, although U-011b's decisions
+  name it among the parameters later cards may add: it is an input of the detail view, not a
+  list filter, it defaults to the character's own Charm, and a link to a shop should show the
+  reader's prices.
 - A stock row is a link to the item; the old right-click on a stock line (copy the line) is not
   carried over.
 - The spell's tiles show the cast the pane calculated (the character's level when a character

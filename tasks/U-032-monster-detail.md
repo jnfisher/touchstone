@@ -65,7 +65,8 @@ A kind registers by its two files in `kinds/`; no shared file is edited to regis
 2. **`web/src/lib/monsterdetail.ts`** (pure, no Svelte import):
    - `fmt(n: number): string`: `n.toLocaleString('en-US', { maximumFractionDigits: 2 })` (import
      the one in `itemdetail.ts` instead if U-031 is merged).
-   - `dodgeOf(m: MonsterFacts): number`: the `value` of the ability whose `ability` is 34, else 0.
+   - `dodgeOf(m: MonsterFacts): number`: the `value` of the last entry of `m.abilities` whose
+     `ability` is 34, else 0 (the Monsters list's Dodge cell is built the same way).
    - `monsterTiles(m): Tile[]`, in this order:
      `exp` "Exp", `fmt(m.exp)`;
      `hp` "Hit points", `fmt(m.hp)`, `sub` `+${m.hp_regen} every 18 rounds` when `hp_regen > 0`;
@@ -90,10 +91,12 @@ A kind registers by its two files in `kinds/`; no shared file is edited to regis
      labels "Before defences" (`none`), "Against you" (`character`), "Against your party"
      (`party`); `avg` `fmt(avg)`; `max` `fmt(max)` or `''`; tone `violet` unless `none`.
    - `monsterFacts(m): { id: string; label: string; value: string; numeric?: boolean }[]`, in
-     this order, each only when it applies: `hostile` "Hostile" ("Yes", "No", "Not to evil
-     characters"); `follow` "Follows" (`${m.follow_pct}%`); `charm` "Charm level"; `limit`
-     "Game limit" (`game_limit > 0`); `energy` "Energy / round" (`m.attacks.length > 0`);
-     `cash` "Cash, up to" (`m.cash.text`, when `cash` is not null).
+     this order: `hostile` "Hostile", always ("Yes", "No", "Not to evil characters" for `yes`,
+     `no`, `not_to_evil`); `follow` "Follows", always (`${m.follow_pct}%`, `numeric`); `charm`
+     "Charm level", always (`String(m.charm_level)`, `numeric`); `limit` "Game limit", only when
+     `game_limit > 0` (`String(m.game_limit)`, `numeric`); `energy` "Energy / round", only when
+     `m.attacks.length > 0` (`String(m.energy)`, `numeric`); `cash` "Cash, up to", only when
+     `cash` is not null (`m.cash.text`).
    - `itemTargets(lines: PaneLine[]): Map<number, RefTarget>`: every line target whose table is
      `items`, by number (U-004a gives those targets their `section`); `itemTarget(map, n)` is
      the entry or `{ table: 'items', number: n }`.
@@ -173,26 +176,35 @@ A kind registers by its two files in `kinds/`; no shared file is edited to regis
    `createMenuActions().run('copyDetail', { list: 'monsters', number, lines: pane.lines.map((l)
    => ({ text: l.label, subs: l.cells.map((c) => c.text) })) })` (the text the list's "Copy
    Details" gives). Change nothing else in that file.
-6. **Remove.** In `web/src/lib/monsters.ts` delete `COLOR_CLASS`, `lineColorClass` and the
-   words "and the pane's line colours" of the header comment (U-030b deleted their last user;
+6. **Remove.** In `web/src/lib/monsters.ts` delete `COLOR_CLASS`, `lineColorClass`, the
+   `// ---------- pane line colours ----------` divider above them and the words "and the
+   pane's line colours" of the header comment (U-030b deleted their last user, `DetailPane`;
    check with `grep -rn "lineColorClass" web/src`). `contextmenu.ts`, `menuactions.svelte.ts`
    and `ExplorerView.svelte` are not edited.
 7. **Tests.**
-   - New `web/src/lib/monsterdetail.test.ts`, on `SAMPLE_MONSTER_PANE` and on copies of its
-     `monster` with fields changed (invented data only):
-     `builds at most six tiles in order` (ids);
+   - New `web/src/lib/monsterdetail.test.ts`, on `SAMPLE_MONSTER_PANE`, on copies of its
+     `monster` with fields changed and, where said, on hand-written `PaneLine[]` (invented data
+     only; U-004b fixes only part of what the sample holds, so a case sets every field it
+     asserts on):
+     `builds at most six tiles in order` (a copy with `regen_hours: 2` and one `damage` entry
+     gives exactly `exp, hp, defence, mr, damage, regen`);
      `the damage tile prefers the figure against the character` (three `damage` entries give
      "against you" and tone `violet`; only `none` gives "before defences"; an empty list gives
      no `damage` tile);
      `leaves the regen tile out when the monster has no regen time`;
      `words a physical and a spell attack` (damage, accuracy, energy with and without
      `max_per_round`, `spell`, `hitSpell`);
-     `lists the facts that apply` (ids with and without cash and game limit);
-     `reads dodge from ability 34`, and `vsMobOf` gives strings;
-     `links items through the line targets` (`itemTargets` of the sample finds the drop's
-     target with its `section`; an unknown number gives a target without one);
-     `keeps the calculated lines and their positions` (no line of `attributes`, `drops`,
-     `attacks` or `spawns`; `index[k]` is the line's position in the input);
+     `lists the facts that apply` (`hostile, follow, charm` always; `limit`, `energy` and
+     `cash` each with and without its condition; the three wordings of `hostile`);
+     `reads dodge from ability 34` (none gives 0; two entries give the last), and `vsMobOf`
+     gives strings;
+     `links items through the line targets` (hand-written lines: one with a target `{ table:
+     'items', number: 7, section: 'weapons' }`, one with a spell target, one with `target:
+     null`; `itemTarget(map, 7)` has `section` `weapons`, `itemTarget(map, 8)` is `{ table:
+     'items', number: 8 }`, and the map has one entry);
+     `keeps the calculated lines and their positions` (eight hand-written lines, one per
+     section in the order `attributes, drops, attacks, damage, scripting, lair, reach, spawns`:
+     `calcLines` returns the four of `CALC_SECTIONS` and `index` is `[3, 4, 5, 6]`);
      `offers the actions that fit` (`monsterActionList(true)` is `hit-calc`, `vs-weapons`,
      `vs-spells`; `monsterActionList(false)` is `hit-calc`);
      `registers the kind` (`kindLogic('monsters')`, imported from `./components/detail/view`,
@@ -226,8 +238,12 @@ Decisions
   body loads no table.
 - "Weapons against it" and "Spells against it" use the monster's own AC, DR, dodge and MR. The
   lair-average variant stays on the list's right-click menu, which has the row.
-- "Find counters" is a button beside each spell, because the typed tables have no right-click
-  menu; the right-click on the remaining lines works as before.
+- "Find counters" is a button beside each spell of the attack tables, because the typed tables
+  have no right-click menu; the right-click on the remaining lines works as before. The
+  "Casts when it appears" and "Casts when it dies" rows link to the spell and carry no button:
+  the spell's own view has "Find counters" (U-033a).
+- `RecordView.svelte` gets one edit here (step 5). U-034a edits the same block and lists this
+  card in its `depends`, so the two do not meet in a merge.
 - Hostility is a fact row, not a badge: the header badges are the server's.
 - The greeting textblock number (`greet_textblock`) is not shown; it is in Copy details.
 - The "Reachable" route opens on the record page too; the "compute" row there stays plain
