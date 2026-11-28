@@ -1,7 +1,7 @@
 // What each context-menu item does (frmMain `mnuItemsPopUpItem_Click`, `mnuSpellsPopUpItem_Click`,
 // `mnuAuxPopUpItem_Click`), wired to the page's stores. Every rule runs on the server; this file
-// only routes: the compare lists, the character, the Item Manager, the clipboard texts, and the
-// pages the hit calculator and combat setup open on.
+// only routes: the compare lists, the character, the clipboard texts, and the pages the hit
+// calculator and combat setup open on.
 import { goto } from '$app/navigation';
 import { characterClient, BLESS_SLOT_COUNT } from './character';
 import { getCharacterStore, type CharacterStore } from './character.svelte';
@@ -12,7 +12,6 @@ import { LV_NAME, menuKind, type ActionId, type MenuList } from './contextmenu';
 import { calcPrefill, combatPrefill, vsMob } from './handoff.svelte';
 import { dialogs } from './dialogs.svelte';
 import { selection } from './explorer-state.svelte';
-import { createItemManager } from './itemmanager.svelte';
 import { getSettingsStore } from './settings.svelte';
 import { api } from './api';
 import { castRows, chestClipText, counterRows } from './spelltools';
@@ -20,7 +19,7 @@ import { castRows, chestClipText, counterRows } from './spelltools';
 /** The record a menu was opened on, and the cells of its row. */
 export interface MenuTarget {
 	list: MenuList;
-	/** The record number (item, spell, monster, shop, class or race); the Item Manager's row item number. */
+	/** The record number (item, spell, monster, shop, class or race). */
 	number?: number;
 	/** The row's headers and cell texts, the `#` column first. */
 	columns?: string[];
@@ -36,9 +35,6 @@ export interface MenuTarget {
 	shop?: { charm: number; showSell: boolean };
 	/** Monsters: the row is a lair-only group, and the numbers it shows. */
 	lairStats?: boolean;
-	/** A multi-selection (the Item Manager): every selected row's item number, and its cells. */
-	numbers?: number[];
-	rows?: string[][];
 }
 
 export interface Deps {
@@ -117,7 +113,7 @@ export function createMenuActions(deps: Deps = {}) {
 		return clipboardClient.lines({
 			list: nameCol,
 			columns: columnsOf(t),
-			rows: t.rows ? t.rows.map((c) => ({ text: c[0] ?? '', subs: c.slice(1), selected: true })) : [rowOf(t)],
+			rows: [rowOf(t)],
 			...(useDetail && t.detail !== undefined ? { detail: t.detail } : {}),
 			...(useDetail && t.references ? { locations: t.references } : {}),
 			...(exclude !== undefined ? { exclude_column: exclude } : {}),
@@ -138,12 +134,6 @@ export function createMenuActions(deps: Deps = {}) {
 		const [c] = await compareClient.classify([n]);
 		if (c?.kind === 'weapon') await addToCompare('weapons', n);
 		else if (c?.kind === 'armour') await addToCompare('armour', n);
-	}
-
-	async function addToItemManager(numbers: number[]): Promise<string> {
-		const im = createItemManager(chars);
-		for (const n of numbers) await im.add(n);
-		return im.problem ?? im.note ?? 'Added to the Item Manager';
 	}
 
 	function setBless(n: number): string {
@@ -241,14 +231,10 @@ export function createMenuActions(deps: Deps = {}) {
 			const kind = COMPARE_OF_LIST[t.list];
 			const removeOnly = t.list.endsWith('Compare');
 			switch (id) {
-				case 'equip': {
-					const msgs: string[] = [];
-					for (const k of t.numbers?.length ? t.numbers : [n]) msgs.push(await equip(k));
-					return msgs.join(' ');
-				}
+				case 'equip':
+					return equip(n);
 				case 'saveList':
-					if (t.list === 'itemManager') for (const k of t.numbers?.length ? t.numbers : [n]) await addItemToCompare(k);
-					else if (kind) await toggleList(kind, n, removeOnly);
+					if (kind) await toggleList(kind, n, removeOnly);
 					return undefined;
 				case 'monsterList':
 					if (t.list === 'monsterDetail' || t.list === 'monsterCompareLoc') {
@@ -285,8 +271,6 @@ export function createMenuActions(deps: Deps = {}) {
 					combatPrefill.set({ spell: n });
 					await go('/character');
 					return undefined;
-				case 'addToItemManager':
-					return addToItemManager(t.numbers?.length ? t.numbers : n > 0 ? [n] : []);
 				case 'learn':
 					return learn(n);
 				case 'setBless':

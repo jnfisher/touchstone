@@ -11,7 +11,6 @@
 	import DerivedPanel from './DerivedPanel.svelte';
 	import EquipPanel from './EquipPanel.svelte';
 	import IdentityPanel from './IdentityPanel.svelte';
-	import ItemManagerPanel from './ItemManagerPanel.svelte';
 	import QuestPanel from './QuestPanel.svelte';
 	import StatsPanel from './StatsPanel.svelte';
 	import VitalsPanel from './VitalsPanel.svelte';
@@ -118,7 +117,7 @@
 			type="button"
 			class="border-input h-8 rounded-md border px-3 text-sm"
 			onclick={() => options.pasteCharacter()}
-			data-testid="char-paste">Paste character</button
+			data-testid="char-paste">Import from game text</button
 		>
 		<button
 			type="button"
@@ -148,7 +147,6 @@
 		</section>
 	</div>
 	<section class="{cardCls} mt-4" aria-label="Equipment"><EquipPanel {store} {items} /></section>
-	<section class="{cardCls} mt-4" aria-label="Item Manager"><ItemManagerPanel {store} {items} onpaste={() => options.pasteCharacter()} /></section>
 	<section class="{cardCls} mt-4" aria-label="Derived stats"><DerivedPanel ev={store.evaluated} /></section>
 </div>
 

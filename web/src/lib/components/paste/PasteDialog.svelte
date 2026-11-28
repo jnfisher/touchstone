@@ -11,7 +11,6 @@
 		partyMembers,
 		pasteClient,
 		pasteIntoBox,
-		rowCells,
 		runCharacterPaste,
 		runPartyContinue,
 		runPartyPaste,
@@ -140,7 +139,6 @@
 				{
 					character: before,
 					text: charText,
-					rows: paste.rows.length ? paste.rows : undefined,
 					char_loaded: before.name !== '' && store.storedName !== undefined,
 					unequip_missing: unequipMissing
 				},
@@ -157,7 +155,6 @@
 		if (!result) return;
 		const r = result;
 		await store.applyPasted(r.character);
-		paste.setRows(r.rows);
 		onclose();
 	}
 
@@ -362,25 +359,6 @@
 									</li>
 								{/each}
 							</ul>
-						{/if}
-
-						{#if result.rows.length}
-							<h3 class="text-muted-foreground mt-2 text-[11px] font-medium tracking-wide uppercase">
-								Item Manager ({result.rows.length}{result.sort_after ? ', sorted by value' : ''})
-							</h3>
-							<table class="w-full text-xs" data-testid="paste-rows">
-								<thead>
-									<tr class="text-muted-foreground text-left"><th>Item</th><th>Flag</th><th class="text-right">Qty</th><th>Source</th><th>Value</th><th>Shop</th></tr>
-								</thead>
-								<tbody>
-									{#each result.rows as r, k (k)}
-										{@const c = rowCells(r)}
-										<tr class="border-b last:border-0">
-											<td class="py-0.5">{c.name}</td><td>{c.flag}</td><td class="text-right tabular-nums">{c.qty}</td><td>{c.source}</td><td>{c.value}</td><td>{c.shop}</td>
-										</tr>
-									{/each}
-								</tbody>
-							</table>
 						{/if}
 					{/if}
 				</section>

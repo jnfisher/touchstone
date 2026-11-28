@@ -155,7 +155,7 @@ impl Prompter for Asker {
     }
 }
 
-// ---------- the Item Manager on the wire ----------
+// ---------- the item list on the wire ----------
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 pub struct SubJson {
@@ -236,8 +236,9 @@ pub struct PasteCharacterRequest {
     pub character: CharacterDto,
     pub text: String,
     pub answers: Vec<Answer>,
-    /// The Item Manager as the page holds it; without it the rows are rebuilt from the
-    /// character's `carried` and `stash` lists, as `LoadCharacter` does.
+    /// The item list (MME's `lvItemManager`) the paste starts from; without it the rows are
+    /// rebuilt from the character's `carried` and `stash` lists, as `LoadCharacter` does. The
+    /// page leaves it out; the parity fixture cases send it.
     pub rows: Option<Vec<RowJson>>,
     /// `bCharLoaded`: a saved character is open. Defaults to "the character has a name".
     pub char_loaded: Option<bool>,
@@ -299,7 +300,7 @@ pub struct PasteCharacterResponse {
     pub prompts: Vec<Prompt>,
     /// The first question without an answer: the page asks it and posts again.
     pub needs_answer: Option<Prompt>,
-    /// The Item Manager was empty and now has rows; they are already sorted by Value, largest first.
+    /// The item list was empty and now has rows; they are already sorted by Value, largest first.
     pub sort_after: bool,
     pub rows: Vec<RowJson>,
     /// `frmMonsterAttackSim` AC/DR boxes the paste would set (the page has no such form open).
@@ -408,7 +409,7 @@ fn start_state(
     }
 }
 
-/// `LoadCharacter`'s Item Manager: the carried rows, then the stashed ones.
+/// `LoadCharacter`'s item list: the carried rows, then the stashed ones.
 pub(crate) fn rows_from_stacks(
     profile: Profile,
     world: &World,
@@ -441,40 +442,6 @@ pub(crate) fn rows_from_stacks(
         }
     }
     rows
-}
-/// `LV_AddRowByItemNumber` for the character's current charm and usability; the handled errors
-/// MME would report come back as events.
-pub(crate) fn add_rows_by_item(
-    profile: Profile,
-    world: &World,
-    dto: &CharacterDto,
-    ch: &Character,
-    rows: &mut Vec<ListRow>,
-    adds: &[(i32, &str, &str, i32)],
-    hide_record_numbers: bool,
-) -> Vec<Event> {
-    let (charm_tag, _) = charm_of(
-        profile,
-        world,
-        ch,
-        dto.options.min_item_level,
-        item_manager::gear_rows(rows),
-        hide_record_numbers,
-    );
-    let who = who_for(ch);
-    let menv = MatchEnv {
-        world,
-        only_in_game: true,
-        hide_record_numbers,
-        charm_tag: &charm_tag,
-        who: &who,
-        equipped: &ch.equipped,
-    };
-    let mut log: Vec<Event> = Vec::new();
-    for &(item, source, flag, qty) in adds {
-        lv_add_row_by_item_number(&menv, rows, item, source, flag, qty, 0, &mut log);
-    }
-    log
 }
 
 fn who_for(ch: &Character) -> touchstone_rules::gear::Character {
@@ -523,8 +490,8 @@ fn run_once(
     (out, ask)
 }
 
-/// A blank Char tab, as `LoadCharacter` with clear-selections leaves it. The saved Item Manager
-/// lists and the unmodelled `.mmec` keys belong to the file and stay.
+/// A blank Char tab, as `LoadCharacter` with clear-selections leaves it. The saved item lists and
+/// the unmodelled `.mmec` keys belong to the file and stay.
 fn blank_character(keep: &CharacterDto) -> CharacterDto {
     CharacterDto {
         level: 1,
@@ -694,7 +661,7 @@ pub fn paste_character(
         sort_by_value_desc(&mut rows);
     }
     let mut character = lossless_dto(&base, &run.st).padded();
-    // the saved lists follow the Item Manager as SaveCharacter writes them; a row it cannot write
+    // the saved lists follow the item list as SaveCharacter writes them; a row it cannot write
     // (a quantity past 32767 is its error 6) leaves the lists as they were, the paste still stands
     let _ = character.set_saved_from_rows(&rows);
     Ok(PasteCharacterResponse {

@@ -8,7 +8,6 @@ import {
   partyMembers,
   pasteIntoBox,
   PasteError,
-  rowCells,
   runCharacterPaste,
   runPartyContinue,
   runPartyPaste,
@@ -30,8 +29,6 @@ const done = (over: Partial<CharacterPasteResponse> = {}): CharacterPasteRespons
   events: [],
   prompts: [],
   needs_answer: null,
-  sort_after: false,
-  rows: [],
   sim_ac: null,
   sim_dr: null,
   ...over,
@@ -170,11 +167,6 @@ describe("text helpers", () => {
     f.name[4] = "B";
     expect(partyMembers(f)).toEqual([1, 4]);
   });
-
-  it("reads the visible cells of an Item Manager row", () => {
-    const subs = Array.from({ length: 10 }, (_, i) => ({ text: `c${i}` }));
-    expect(rowCells({ text: "5", subs })).toMatchObject({ number: "5", name: "c0", qty: "c2", value: "c8", shop: "c9" });
-  });
 });
 
 describe("preview of changes", () => {
@@ -206,5 +198,21 @@ describe("preview of changes", () => {
   it("is empty for the same character", () => {
     const c = newCharacter("A");
     expect(characterChanges(c, { ...c }, names)).toEqual([]);
+  });
+
+  it("counts carried and stashed items in the preview", () => {
+    const before = newCharacter("A");
+    const after = {
+      ...before,
+      carried: [{ item: 5, qty: 2 }, { item: 9, qty: 1 }],
+      stash: [{ item: 7, qty: 4 }],
+    };
+    const got = characterChanges(before, after, names);
+    expect(got).toContainEqual({ label: "Carried items", before: "0", after: "3" });
+    expect(got).toContainEqual({ label: "Stashed items", before: "0", after: "4" });
+    // the same stacks on both sides are not a change
+    const same = characterChanges(after, structuredClone(after), names).map((c) => c.label);
+    expect(same).not.toContain("Carried items");
+    expect(same).not.toContain("Stashed items");
   });
 });

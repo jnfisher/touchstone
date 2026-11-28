@@ -752,3 +752,90 @@ fn value_sort_is_descending_and_stable() {
     let order: Vec<&str> = rows.iter().map(|r| r.text.as_str()).collect();
     assert_eq!(order, ["2", "1", "3", "4"]);
 }
+
+// ---------- the saved carried and stash lists ----------
+
+/// One item-list row in the request's shape: the item number, then Name, Flag, QTY, Source, Enc
+/// and five empty cells.
+fn im_row(item: &str, name: &str, flag: &str, qty: &str, source: &str, enc: &str) -> Value {
+    let cells: Vec<Value> = [name, flag, qty, source, enc]
+        .iter()
+        .map(|t| json!({ "text": t }))
+        .chain((0..5).map(|_| json!({ "text": "" })))
+        .collect();
+    json!({ "text": item, "subs": cells })
+}
+
+// P4-26 follow-up: a paste's rows land in the saved lists.
+#[tokio::test]
+async fn a_paste_saves_its_carried_and_stash_rows() {
+    let fx = fixture("paste_char");
+    let (_d, app) = app_for(char_world(&fx["header"]["data"]));
+    let req = json!({
+        "character": { "level": 1, "stats": [0,0,0,0,0,0] },
+        "text": "stat",
+        "rows": [im_row("325", "hellblade", "CARRIED x2", "2", "Saved", "125"),
+                 im_row("298", "scroll", "STASH", "1", "Saved", "10")],
+    });
+    let (status, got) = post(&app, "/api/paste/character", &req).await;
+    assert_eq!(status, StatusCode::OK, "{got}");
+    assert_eq!(
+        got["character"]["carried"],
+        json!([{ "item": 325, "qty": 2 }])
+    );
+    assert_eq!(
+        got["character"]["stash"],
+        json!([{ "item": 298, "qty": 1 }])
+    );
+}
+
+/// `PUT /api/settings` with `hide_record_numbers` switched.
+async fn put_hide(app: &axum::Router, hide: bool) {
+    let get = Request::builder()
+        .uri("/api/settings")
+        .body(Body::empty())
+        .unwrap();
+    let res = app.clone().oneshot(get).await.unwrap();
+    let bytes = http_body_util::BodyExt::collect(res.into_body())
+        .await
+        .unwrap()
+        .to_bytes();
+    let mut s: Value = serde_json::from_slice(&bytes).unwrap();
+    s["hide_record_numbers"] = json!(hide);
+    let put = Request::builder()
+        .method("PUT")
+        .uri("/api/settings")
+        .header("content-type", "application/json")
+        .body(Body::from(s.to_string()))
+        .unwrap();
+    let res = app.clone().oneshot(put).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn paste_rows_follow_the_hide_record_numbers_setting() {
+    let (_d, app) = app_for(char_world(&fixture("paste_char")["header"]["data"]));
+    // a paste with no text still rebuilds the item list from the saved lists
+    let req =
+        json!({ "character": { "level": 1, "carried": [{ "item": 325, "qty": 1 }] }, "text": "" });
+    let shop = |v: &Value| v["rows"][0]["subs"][9]["text"].as_str().unwrap().to_owned();
+    let (st, shown) = post(&app, "/api/paste/character", &req).await;
+    assert_eq!(st, StatusCode::OK, "{shown}");
+    put_hide(&app, true).await;
+    let (_, hidden) = post(&app, "/api/paste/character", &req).await;
+    assert_eq!(
+        shop(&shown),
+        "Junkyard, Entrance (1/168), Portal Room (1/2337)"
+    );
+    assert_eq!(shop(&hidden), "Junkyard, Entrance, Portal Room");
+}
+
+// U-003d removed the Item Manager; nothing may answer on its old paths.
+#[tokio::test]
+async fn item_manager_routes_are_gone() {
+    let (_d, app) = app_for(char_world(&fixture("paste_char")["header"]["data"]));
+    for name in ["rows", "action", "delete", "copy", "add"] {
+        let (status, _) = post(&app, &format!("/api/item-manager/{name}"), &json!({})).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{name}");
+    }
+}

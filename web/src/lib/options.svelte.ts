@@ -12,7 +12,6 @@ import { getGlobalFilterStore, type GlobalFilterStore } from './globalfilter.sve
 import { getMonsterFilterStore, type MonsterFilterStore } from './monsters.svelte';
 import { canCalculate, damageWho } from './monsterdamage';
 import { getDamageStore, type DamageStore } from './monsterdamage.svelte';
-import { getPasteStore, type PasteStore } from './paste.svelte';
 import { getSettingsStore, type SettingsStore } from './settings.svelte';
 
 export type Ask = (
@@ -28,7 +27,6 @@ export interface OptionsDeps {
 	boxes?: MonsterFilterStore;
 	bar?: GlobalFilterStore;
 	settings?: SettingsStore;
-	paste?: PasteStore;
 	ask?: Ask;
 	reachability?: Pick<typeof api, 'reachabilityStatus' | 'computeReachability'>;
 }
@@ -47,7 +45,6 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 	const boxes = deps.boxes ?? getMonsterFilterStore();
 	const bar = deps.bar ?? getGlobalFilterStore();
 	const settings = deps.settings ?? getSettingsStore();
-	const paste = deps.paste ?? getPasteStore();
 	const ask: Ask = deps.ask ?? ((t, x, c) => dialogs.ask(t, x, c));
 	const reachApi = deps.reachability ?? api;
 
@@ -164,8 +161,8 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 			return true;
 		},
 		/**
-		 * Reset All Character Fields: a blank character, the Item Manager emptied, the global filter back to its
-		 * defaults; the saved compare lists stay unless the second question says to clear them.
+		 * Reset All Character Fields: a blank character, the global filter back to its defaults; the saved
+		 * compare lists stay unless the second question says to clear them.
 		 */
 		async resetAllCharacterFields(): Promise<boolean> {
 			if ((await ask('Reset All Character Fields', 'Are you sure?', YES_NO)) !== 'yes') return false;
@@ -174,7 +171,7 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 			if (Object.values(lists).some((l) => l.length > 0)) {
 				const a = await ask(
 					'Reset All Character Fields',
-					'Clear saved weapon, armour, spell, and monsters lists?  The item manager is cleared regardless.',
+					'Clear saved weapon, armour, spell, and monsters lists?',
 					YES_NO
 				);
 				// Cancel stops here
@@ -189,7 +186,6 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 					d.extra = writeLists(d.extra, keep);
 				});
 			}
-			paste.setRows([]);
 			bar.reset();
 			return true;
 		},

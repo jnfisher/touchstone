@@ -9,7 +9,6 @@ import { createMonsterFilterStore } from './monsters.svelte';
 import { createDamageStore } from './monsterdamage.svelte';
 import { emptyStatus, type DamageClient } from './monsterdamage';
 import { createOptionsStore } from './options.svelte';
-import { createPasteStore } from './paste.svelte';
 import { createSettingsStore } from './settings.svelte';
 import { defaultSettings, type Settings, type SettingsClient } from './settings';
 
@@ -54,7 +53,6 @@ function setup(answers: Record<string, string | undefined> = {}) {
 		put: vi.fn(async (s: Settings) => ((server = structuredClone(s)), structuredClone(s)))
 	};
 	const settings = createSettingsStore(settingsClient as unknown as SettingsClient);
-	const paste = createPasteStore();
 	const asked: string[] = [];
 	const ask = vi.fn(async (title: string, text: string) => {
 		asked.push(`${title}: ${text}`);
@@ -65,9 +63,9 @@ function setup(answers: Record<string, string | undefined> = {}) {
 		reachabilityStatus: vi.fn(async () => reached(false)),
 		computeReachability: vi.fn(async () => reached(reachOk))
 	};
-	const opts = createOptionsStore({ chars, cmp, damage, boxes, bar, settings, paste, ask, reachability });
+	const opts = createOptionsStore({ chars, cmp, damage, boxes, bar, settings, ask, reachability });
 	return {
-		opts, chars, cmp, damage, boxes, bar, settings, paste, asked, ask, dmgClient, settingsClient, reachability,
+		opts, chars, cmp, damage, boxes, bar, settings, asked, ask, dmgClient, settingsClient, reachability,
 		failReach: () => (reachOk = false)
 	};
 }
@@ -138,17 +136,18 @@ describe('Options menu actions', () => {
 		expect(yes.chars.doc.learned_spells).toEqual([]);
 	});
 
-	it('Reset All Character Fields blanks the character and the Item Manager, and keeps the lists on No', async () => {
-		const listQ = 'Clear saved weapon, armour, spell, and monsters lists?  The item manager is cleared regardless.';
+	it('Reset All Character Fields blanks the character and keeps the lists on No', async () => {
+		const listQ = 'Clear saved weapon, armour, spell, and monsters lists?';
 		const x = setup({ 'Are you sure?': 'yes', [listQ]: 'no' });
 		x.cmp.toggle('weapons', 5);
-		x.paste.setRows([{ number: 1 } as never]);
+		x.chars.edit((d) => (d.carried = [{ item: 1, qty: 2 }]));
 		x.bar.set({ level: 40 });
 		await x.opts.resetAllCharacterFields();
 		expect(x.chars.doc.name).toBe('');
 		expect(x.chars.doc.class).toBeNull();
 		expect(x.chars.doc.learned_spells).toEqual([]);
-		expect(x.paste.rows).toEqual([]);
+		// a new character carries nothing, which is what the Item Manager's reset used to do
+		expect(x.chars.doc.carried ?? []).toEqual([]);
 		expect(x.bar.filter.level).toBe(999);
 		expect(x.cmp.lists.weapons).toEqual([5]);
 		expect(x.asked).toHaveLength(2);

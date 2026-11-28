@@ -70,16 +70,14 @@ nothing in the server or the web app reads or writes a file with it (the server 
 
 ## Item Manager (P4-19)
 
-- `LV_CopySelectedActionsToClipboard` builds its text in memory; a flag with a quantity near 2 billion would
-  make VB6 run out of memory (error 7) long before it finished. The port returns error 7 past one million
-  commands instead of allocating gigabytes.
-- The Item Manager request takes at most 2000 rows and 64 answers; MME's ListView has no limit but the list
-  holds what one character carries, stashes or sees.
+Removed in U-003d; `touchstone_rules::item_manager` and its fixture stay.
+
+- In the rules module, which no endpoint reaches now: `LV_CopySelectedActionsToClipboard` builds its text in
+  memory; a flag with a quantity near 2 billion would make VB6 run out of memory (error 7) long before it
+  finished. The port returns error 7 past one million commands instead of allocating gigabytes.
 - `SaveCharacter` keeps the saved quantity in an Integer, so a CARRIED/STASH row with a quantity past 32767 is
-  run-time error 6 there. The Item Manager and paste endpoints leave the saved `carried`/`stash` lists as they
-  were for such a list and say why in `messages`; the rows themselves still change.
-- The selection is the page's state and `lvItemManager_ItemClick` (the detail pane) is not ported: delete reports
-  the row MME selects next.
+  run-time error 6 there. `POST /api/paste/character` leaves the saved `carried`/`stash` lists as they were
+  for such a list; the rest of the paste still applies.
 
 ## Monster Attack Simulator window (P4-28b)
 

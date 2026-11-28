@@ -13,8 +13,8 @@ use serde_json::json;
 use crate::state::AppState;
 use crate::{
     calc, character, chests, class_race_builder, clipboard, combat_setup, compare, detail, equip,
-    evaluate, gear_plan, item_manager, map, monster_damage, monster_sim, panes, paste, profile,
-    reach, realm, rooms, route, settings, spell_tools, weapon_sim,
+    evaluate, gear_plan, map, monster_damage, monster_sim, panes, paste, profile, reach, realm,
+    rooms, route, settings, spell_tools, weapon_sim,
 };
 
 pub fn router(state: Arc<AppState>) -> Router {
@@ -104,11 +104,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/character/equip", post(equip::equip_route))
         .route("/api/character/equip-state", post(equip::equip_state_route))
         .route("/api/character/find-best", post(equip::find_best_route))
-        .route("/api/item-manager/rows", post(item_manager::rows_route))
-        .route("/api/item-manager/action", post(item_manager::action_route))
-        .route("/api/item-manager/delete", post(item_manager::delete_route))
-        .route("/api/item-manager/copy", post(item_manager::copy_route))
-        .route("/api/item-manager/add", post(item_manager::add_route))
         .route("/api/reachability/status", get(reach::status_route))
         .route("/api/reachability/compute", post(reach::compute_route))
         .route("/api/reachability/route", post(route::route_route))

@@ -9,7 +9,6 @@ export type MenuList =
 	| 'weaponCompare'
 	| 'armour'
 	| 'armourCompare'
-	| 'itemManager'
 	| 'spells'
 	| 'spellCompare'
 	| 'spellBook'
@@ -30,7 +29,6 @@ export type MenuList =
 	| 'weaponCompareLoc'
 	| 'armourCompareLoc'
 	| 'spellCompareLoc'
-	| 'itemManagerLoc'
 	| 'otherItemLoc';
 
 /** The `lv...` name MME gives each list (`CopyLVLinetoClipboard` reads it). */
@@ -39,7 +37,6 @@ export const LV_NAME: Record<MenuList, string> = {
 	weaponCompare: 'lvWeaponCompare',
 	armour: 'lvArmour',
 	armourCompare: 'lvArmourCompare',
-	itemManager: 'lvItemManager',
 	spells: 'lvSpells',
 	spellCompare: 'lvSpellCompare',
 	spellBook: 'lvSpellBook',
@@ -60,13 +57,12 @@ export const LV_NAME: Record<MenuList, string> = {
 	weaponCompareLoc: 'lvWeaponCompareLoc',
 	armourCompareLoc: 'lvArmourCompareLoc',
 	spellCompareLoc: 'lvSpellCompareLoc',
-	itemManagerLoc: 'lvItemManagerLoc',
 	otherItemLoc: 'lvOtherItemLoc'
 };
 
 export type MenuKind = 'items' | 'spells' | 'aux';
 
-const ITEMS_LISTS: readonly MenuList[] = ['weapons', 'weaponCompare', 'armour', 'armourCompare', 'itemManager'];
+const ITEMS_LISTS: readonly MenuList[] = ['weapons', 'weaponCompare', 'armour', 'armourCompare'];
 const SPELL_LISTS: readonly MenuList[] = ['spells', 'spellCompare', 'spellBook'];
 
 /** Which of MME's three menus a list opens (`lvWeapons_MouseUp` and the others). */
@@ -83,7 +79,6 @@ export type ActionId =
 	| 'copyNames'
 	| 'copyDetails'
 	| 'setBackstabWeapon'
-	| 'addToItemManager'
 	// the spells menu
 	| 'whatCasts'
 	| 'learn'
@@ -94,14 +89,12 @@ export type ActionId =
 	| 'copyDetail'
 	| 'copyName'
 	| 'lookUpMonster'
-	| 'addShopItems'
 	| 'monsterList'
 	| 'copyChest'
 	| 'recalcDamage'
 	| 'hitCalc'
 	| 'setWeaponCalc'
-	| 'setSpellCalc'
-	| 'setShop';
+	| 'setSpellCalc';
 
 export interface MenuItem {
 	id: ActionId;
@@ -122,8 +115,6 @@ export interface MenuContext {
 }
 
 export const NO_CHEST_HERE = 'MME does nothing for a row of the chest list.';
-export const NO_SHOP_ASSIGN = "Assigning a shop to Item Manager rows is not in touchstone yet.";
-export const NO_ADD_SHOP_ITEMS = 'MME never shows this item.';
 
 const REMOVE_ONLY: readonly MenuList[] = [
 	'weaponCompare',
@@ -144,8 +135,6 @@ function itemsMenu(list: MenuList): MenuItem[] {
 		{ id: 'copyDetails', label: 'Copy Details to Clipboard' }
 	];
 	if (weapon) out.push({ id: 'setBackstabWeapon', label: 'Set Combat Backstab Weapon' });
-	// the Item Manager's own menu has no "Add to Item Manager"
-	if (list !== 'itemManager') out.push({ id: 'addToItemManager', label: 'Add to Item Manager' });
 	return out;
 }
 
@@ -212,39 +201,22 @@ function auxMenu(c: MenuContext): MenuItem[] {
 			);
 			return out;
 		}
-		case 'shopDetail':
-			return [
-				{ id: 'copyDetail', label: detail },
-				{ id: 'copyName', label: 'Copy Name to Clipboard' },
-				{ id: 'addToItemManager', label: 'Add to Item Manager' }
-			];
 		case 'otherItemLoc':
 			return [
 				{ id: 'copyName', label: 'Copy Name to Clipboard' },
 				...(c.chestsEnabled ? [{ id: 'copyChest' as const, label: 'Copy Chest to Clipboard', disabled: NO_CHEST_HERE }] : [])
 			];
-		case 'itemManagerLoc':
-			return [
-				{ id: 'copyName', label: 'Copy Text to Clipboard' },
-				{ id: 'setShop', label: 'Set Row(s) to This Shop', disabled: NO_SHOP_ASSIGN }
-			];
 		case 'otherItems':
 			return [
 				{ id: 'copyDetail', label: detail },
 				{ id: 'copyName', label: 'Copy Name to Clipboard' },
-				{ id: 'copyChest', label: 'Copy Chest to Clipboard' },
-				{ id: 'addToItemManager', label: 'Add to Item Manager' }
+				{ id: 'copyChest', label: 'Copy Chest to Clipboard' }
 			];
 		default:
 			if ((LOC_LISTS as readonly string[]).includes(list)) {
-				return [
-					{ id: 'copyName', label: 'Copy Text to Clipboard' },
-					...(list === 'spellLoc' || list === 'spellCompareLoc'
-						? [{ id: 'addToItemManager' as const, label: 'Add to Item Manager' }]
-						: [])
-				];
+				return [{ id: 'copyName', label: 'Copy Text to Clipboard' }];
 			}
-			// shops, classes, races, the spell book: the plain pair
+			// shops and their stock lines, classes, races: the plain pair
 			return [
 				{ id: 'copyDetail', label: detail },
 				{ id: 'copyName', label: 'Copy Name to Clipboard' }

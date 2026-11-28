@@ -5,15 +5,14 @@ const labels = (list: MenuList, extra: object = {}) => buildMenu({ list, ...extr
 
 describe('items menu (PopUpItemsMenu)', () => {
 	it('weapons get the weapon items, in MME order', () => {
-		// PopUpItemsMenu case lvWeapons, less its two calculator items (those windows are cut, U-003a);
-		// captions from the menu designer
+		// PopUpItemsMenu case lvWeapons, less its two calculator items (those windows are cut, U-003a)
+		// and "Add to Item Manager" (cut, U-003d); captions from the menu designer
 		expect(labels('weapons')).toEqual([
 			'Equip / Unequip Item',
 			'Add/Remove Save List',
 			'Copy Name(s) to Clipboard',
 			'Copy Details to Clipboard',
-			'Set Combat Backstab Weapon',
-			'Add to Item Manager'
+			'Set Combat Backstab Weapon'
 		]);
 	});
 	it('armour has no weapon items', () => {
@@ -21,8 +20,7 @@ describe('items menu (PopUpItemsMenu)', () => {
 			'Equip / Unequip Item',
 			'Add/Remove Save List',
 			'Copy Name(s) to Clipboard',
-			'Copy Details to Clipboard',
-			'Add to Item Manager'
+			'Copy Details to Clipboard'
 		]);
 	});
 	it('compare lists can only remove', () => {
@@ -30,14 +28,6 @@ describe('items menu (PopUpItemsMenu)', () => {
 		expect(labels('armourCompare')[1]).toBe('Remove From Save List');
 		expect(labels('weaponCompare')).toContain('Set Combat Backstab Weapon');
 		expect(labels('armourCompare')).not.toContain('Set Combat Backstab Weapon');
-	});
-	it("the Item Manager's menu does not offer Add to Item Manager", () => {
-		expect(labels('itemManager')).toEqual([
-			'Equip / Unequip Item',
-			'Add/Remove Save List',
-			'Copy Name(s) to Clipboard',
-			'Copy Details to Clipboard'
-		]);
 	});
 });
 
@@ -99,28 +89,19 @@ describe('aux menu (PopUpAuxMenu)', () => {
 		expect(l[3]).toBe('Add to Monster List');
 	});
 	it('shop stock lines', () => {
-		expect(labels('shopDetail')).toEqual([
-			'Copy Details to Clipboard',
-			'Copy Name to Clipboard',
-			'Add to Item Manager'
-		]);
+		expect(labels('shopDetail')).toEqual(['Copy Details to Clipboard', 'Copy Name to Clipboard']);
 	});
-	it('reference lists copy text; spell references can add the item', () => {
+	it('reference lists copy text', () => {
 		expect(labels('weaponLoc')).toEqual(['Copy Text to Clipboard']);
 		expect(labels('mapLoc')).toEqual(['Copy Text to Clipboard']);
-		expect(labels('spellLoc')).toEqual(['Copy Text to Clipboard', 'Add to Item Manager']);
-		expect(labels('spellCompareLoc')).toEqual(['Copy Text to Clipboard', 'Add to Item Manager']);
+		expect(labels('spellLoc')).toEqual(['Copy Text to Clipboard']);
+		expect(labels('spellCompareLoc')).toEqual(['Copy Text to Clipboard']);
 	});
-	it('the Item Manager reference list sets a shop', () => {
-		expect(labels('itemManagerLoc')).toEqual(['Copy Text to Clipboard', 'Set Row(s) to This Shop']);
-		expect(buildMenu({ list: 'itemManagerLoc' })[1].disabled).toBeTruthy();
-	});
-	it('sundry items copy the chest and can be added', () => {
+	it('sundry items copy the chest', () => {
 		expect(labels('otherItems')).toEqual([
 			'Copy Details to Clipboard',
 			'Copy Name to Clipboard',
-			'Copy Chest to Clipboard',
-			'Add to Item Manager'
+			'Copy Chest to Clipboard'
 		]);
 		expect(labels('otherItemLoc')).toEqual(['Copy Name to Clipboard']);
 		expect(buildMenu({ list: 'otherItems' }).find((i) => i.id === 'copyChest')?.disabled).toBeUndefined();
@@ -139,9 +120,7 @@ describe('aux menu (PopUpAuxMenu)', () => {
 describe('menuKind', () => {
 	it('sends each list to its menu', () => {
 		expect(menuKind('weapons')).toBe('items');
-		expect(menuKind('itemManager')).toBe('items');
 		expect(menuKind('spellCompare')).toBe('spells');
 		expect(menuKind('shops')).toBe('aux');
-		expect(menuKind('itemManagerLoc')).toBe('aux');
 	});
 });

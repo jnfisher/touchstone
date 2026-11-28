@@ -23,18 +23,6 @@ export interface Prompt {
   answer: Answer | null;
 }
 
-export interface SubCell {
-  text: string;
-  tag?: number | string | null;
-}
-
-/** An Item Manager row: `text` is the item number; cells are Name, Flag, QTY, Source, Enc, Type,
- * Worn, Usable, Value, Shop. */
-export interface ItemRow {
-  text: string;
-  subs: SubCell[];
-}
-
 export type PasteEvent =
   | { kind: "message"; text: string }
   | { kind: "save"; prompt: boolean; file: string }
@@ -45,7 +33,6 @@ export interface CharacterPasteRequest {
   character: CharacterDoc;
   text: string;
   answers: Answer[];
-  rows?: ItemRow[];
   char_loaded?: boolean;
   unequip_missing?: boolean;
   hold?: boolean[];
@@ -58,8 +45,6 @@ export interface CharacterPasteResponse {
   events: PasteEvent[];
   prompts: Prompt[];
   needs_answer: Prompt | null;
-  sort_after: boolean;
-  rows: ItemRow[];
   sim_ac: number | null;
   sim_dr: number | null;
 }
@@ -384,21 +369,11 @@ export function characterChanges(
   SLOTS.forEach((s, i) => add(s, item(before.equipped[i] ?? 0), item(after.equipped[i] ?? 0)));
   add("Extra weight", before.add_weight, after.add_weight);
   add("Use extra weight", before.use_add_weight, after.use_add_weight);
+  // the Sandbox has no list of what is carried, so the preview is where a change to it shows
+  const count = (l?: { item: number; qty: number }[]) => (l ?? []).reduce((n, s) => n + s.qty, 0);
+  add("Carried items", count(before.carried), count(after.carried));
+  add("Stashed items", count(before.stash), count(after.stash));
   const learned = (d: CharacterDoc) => d.learned_spells.filter((n) => n > 0).length;
   add("Learned spells", learned(before), learned(after));
   return out;
-}
-
-/** A row's visible cells for the Item Manager table. */
-export function rowCells(r: ItemRow): { number: string; name: string; flag: string; qty: string; source: string; value: string; shop: string } {
-  const s = (i: number) => r.subs[i]?.text ?? "";
-  return {
-    number: r.text,
-    name: s(0),
-    flag: s(1),
-    qty: s(2),
-    source: s(3),
-    value: s(8),
-    shop: s(9),
-  };
 }
