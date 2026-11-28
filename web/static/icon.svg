@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+	<title>touchstone</title>
+	<rect width="64" height="64" fill="#14181b"/>
+	<g transform="translate(9.6 9.6) scale(0.7)">
+		<path d="M30 7C46 5 59 17 58 33C57 48 46 58 31 58C16 58 6 47 6 32C6 18 15 9 30 7Z" fill="#232b31" stroke="#55626a" stroke-width="3" stroke-linejoin="round"/>
+		<path d="M14 30L33 13" fill="none" stroke="#e3b341" stroke-width="6" stroke-linecap="round"/>
+	</g>
+</svg>

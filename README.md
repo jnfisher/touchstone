@@ -1,4 +1,5 @@
 # touchstone
+<img src="web/static/icon.svg" alt="The touchstone mark: a dark pebble with a streak of gold" width="96" align="right">
 
 touchstone is a web-based database viewer and combat/experience calculator for MajorMUD. It is
 a port of [MMUD Explorer](https://github.com/syntax53/MMUD-Explorer) (MME) by **syntax53**, rewritten
@@ -12,6 +13,9 @@ It reads game data from:
   non-stock content.
 
 **Status:** early development. Nothing runs yet. See [`docs/plan.md`](docs/plan.md).
+
+The name is the assayer's touchstone: a slab of dark stone that gold is rubbed across, so that
+the streak it leaves shows the gold's quality. The pebble with eyes in the app is Basil.
 
 ## Install
 
