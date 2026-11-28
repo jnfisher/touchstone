@@ -16,6 +16,7 @@ mod monster_damage;
 mod monster_sim;
 mod monsters;
 mod panes;
+mod party;
 mod paste;
 mod profile;
 mod reachability;

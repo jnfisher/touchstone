@@ -1,6 +1,6 @@
-//! `/api/paste/*`: the dialog's endpoints against cases of fixtures/rules/paste_char.json and
-//! paste_party.json (worlds rebuilt from the fixture headers), the question loop, and the
-//! Char-tab reset.
+//! `/api/paste/character`: the dialog's endpoint against cases of fixtures/rules/paste_char.json
+//! (the world rebuilt from the fixture header), the question loop, and the Char-tab reset. The
+//! world builders here also serve the party tests (`party.rs`).
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
@@ -351,7 +351,7 @@ pub(crate) fn fixture(name: &str) -> Value {
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
-fn party_world(data: &Value, nmr: &str) -> World {
+pub(crate) fn party_world(data: &Value, nmr: &str) -> World {
     let keys: Vec<&str> = data["spell_keys"]
         .as_array()
         .unwrap()
@@ -624,112 +624,6 @@ async fn bad_requests_are_rejected() {
     )
     .await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
-}
-
-fn party_request(fx: &Value, id: &str) -> Value {
-    let t = case(fx, id)["inputs"]["forms"]["frmPasteChar"]["txtText"]["Text"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    json!({ "text": t })
-}
-
-#[tokio::test]
-async fn party_no_data_asks_then_follows_the_answer() {
-    let fx = fixture("paste_party");
-    let (_d, app) = app_for(party_world(&fx["header"]["data"], "v1.83"));
-    // fixtures/rules/paste_party.json: nomatch-total0 asks "Continue to party screen anyway?"
-    let req = party_request(&fx, "nomatch-total0");
-    let (status, first) = post(&app, "/api/paste/party", &req).await;
-    assert_eq!(status, StatusCode::OK, "{first}");
-    assert_eq!(first["needs_answer"]["kind"], "no_data");
-    let mut yes = req.clone();
-    yes["no_data_continue"] = json!(true);
-    let (_, done) = post(&app, "/api/paste/party", &yes).await;
-    assert!(done["needs_answer"].is_null());
-    assert_eq!(done["status"], "done");
-    let mut no = req.clone();
-    no["no_data_continue"] = json!(false);
-    let (_, done) = post(&app, "/api/paste/party", &no).await;
-    assert_eq!(done["status"], "no_data_exit");
-}
-
-#[tokio::test]
-async fn party_member_rows_and_attack_prompt() {
-    let fx = fixture("paste_party");
-    // fixtures/rules/paste_party.json: one-01 (nNMRVer 1.83, default attack accepted) gives AC 78
-    let (_d, app) = app_for(party_world(&fx["header"]["data"], "v1.83"));
-    let mut req = party_request(&fx, "one-01");
-    let (_, first) = post(&app, "/api/paste/party", &req).await;
-    assert_eq!(first["needs_answer"]["kind"], "attack", "{first}");
-    assert_eq!(first["needs_answer"]["index"], 0);
-    req["attack_answers"] = json!([null]);
-    let (_, done) = post(&app, "/api/paste/party", &req).await;
-    assert!(done["needs_answer"].is_null(), "{done}");
-    let o = &case(&fx, "one-01")["outputs"];
-    assert_eq!(done["form"]["ac"][1], o["txtPastePartyAC"][1]);
-    assert_eq!(done["form"]["ac"][0], o["txtPastePartyAC"][0]);
-    assert_eq!(done["form"]["party_total"], o["partyTotal"]);
-}
-
-#[tokio::test]
-async fn party_edits_recount_the_averages() {
-    let fx = fixture("paste_party");
-    let (_d, app) = app_for(party_world(&fx["header"]["data"], "v1.83"));
-    let form = json!({
-        "ac": ["", "40", "60", "", "", "", ""],
-        "name": ["", "A", "B", "", "", "", ""],
-    });
-    let (status, got) = post(&app, "/api/paste/party", &json!({ "form": form })).await;
-    assert_eq!(status, StatusCode::OK, "{got}");
-    assert_eq!(got["form"]["ac"][0], "50");
-    assert_eq!(got["form"]["party_total"], "2");
-}
-
-#[tokio::test]
-async fn party_continue_builds_the_filter() {
-    let fx = fixture("paste_party");
-    let (_d, app) = app_for(party_world(&fx["header"]["data"], "v1.83"));
-    let one = json!({ "form": { "party_total": "1" } });
-    let (_, got) = post(&app, "/api/paste/party/continue", &one).await;
-    assert_eq!(got["status"], "info");
-    // cmdContinue_Click: regen 12 -> Round(12/6)=2, heals 5 -> 7 (all given, so no question)
-    let form = json!({
-        "party_total": "3",
-        "ac": ["50", "", "", "", "", "", ""],
-        "regen_hp": ["12", "", "", "", "", "", ""],
-        "heals": ["5", "", "", "", "", "", ""],
-        "dmg": ["80", "", "", "", "", "", ""],
-    });
-    let req = json!({ "form": form, "current_damage": 99999 });
-    let (_, got) = post(&app, "/api/paste/party/continue", &req).await;
-    assert_eq!(got["status"], "applied", "{got}");
-    assert_eq!(got["filter"]["damage"], "7");
-    assert_eq!(got["filter"]["ac"], "50");
-    assert_eq!(got["filter"]["party_size"], "3");
-    assert_eq!(got["filter"]["damage_out_phys"], "80");
-    // only one of regen/heals given and a different value on the filter: the question comes first
-    let form = json!({
-        "party_total": "2",
-        "regen_hp": ["12", "", "", "", "", "", ""],
-    });
-    let req = json!({ "form": form, "current_damage": 10 });
-    let (_, ask) = post(&app, "/api/paste/party/continue", &req).await;
-    assert_eq!(ask["status"], "needs_answer");
-    assert!(
-        ask["question"]["text"]
-            .as_str()
-            .unwrap()
-            .contains("[HEALS]")
-    );
-    let mut cancel = req.clone();
-    cancel["answer"] = json!(2);
-    let (_, got) = post(&app, "/api/paste/party/continue", &cancel).await;
-    assert_eq!(got["status"], "canceled");
-    let mut no = req.clone();
-    no["answer"] = json!(7);
-    let (_, got) = post(&app, "/api/paste/party/continue", &no).await;
-    assert!(got["filter"]["damage"].is_null());
 }
 
 #[test]

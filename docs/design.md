@@ -115,6 +115,14 @@ the UI fetches whole tables once and filters and sorts in the browser:
   line up with `columns` (the `#` column first), each `{text, sort, color?}`. A character is used
   when sent with `global_filter: true`; without one, MME's no-character view. Cached per request
   until the data reloads. Monsters (exp/hr, damage) are a later card.
+- `POST /api/paste/character` with `{character, text, answers}`: the game's `stat`, `inventory`,
+  `spells` and `powers` output in, the character and MME's question boxes out ("Import from game
+  text"). A question that has no answer yet comes back as `needs_answer`; the page asks it and
+  posts again with the answer appended.
+- `POST /api/party/{average,continue}`: the Monsters tab's party boxes built from realm
+  characters. `average` takes `{form}` and recounts the average boxes; `continue` takes
+  `{form, current_damage, current_damage_out, answer}` and answers what the boxes get as
+  `{status, filter, question, message}`.
 - `POST /api/calc/{exp,hit,monster-sim}` (and `monster-sim/defender`): the three MME calculator windows
   that are kept.
 - `POST /api/calc/weapon-sim` with `{character, ignore_level, ignore_alignment, include_limited, target, rounds,

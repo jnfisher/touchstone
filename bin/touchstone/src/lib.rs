@@ -17,6 +17,7 @@ pub mod map;
 pub mod monster_damage;
 pub mod monster_sim;
 pub mod panes;
+pub mod party;
 pub mod paste;
 pub mod profile;
 pub mod reach;

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { newCharacter, type CharacterDoc } from './character';
 import { boxesFromFilter, buildPartyForm, partyFromRealm, PARTY_MAX, type PartyDeps } from './partyrealm';
-import { emptyPartyForm, type PartyFilter } from './paste';
+import { emptyPartyForm, type PartyFilter } from './party';
 
 const doc = (name: string): CharacterDoc => ({ ...newCharacter(name), class: 5, race: 2, level: 10 });
 const who = (f: string) => ({ first_name: f, last_name: 'Fixture' });
@@ -24,8 +24,8 @@ function deps(over: Partial<{ damage: number; spell: number }> = {}): PartyDeps 
 				attack: { damage: over.damage ?? 0, spell_value: over.spell ?? 0, swings: 2.5 }
 			})
 		},
-		paste: {
-			party: vi.fn(async (b: { form: unknown }) => ({ form: b.form })),
+		party: {
+			average: vi.fn(async (form: unknown) => ({ form })),
 			partyContinue: vi.fn()
 		}
 	} as unknown as PartyDeps;
@@ -73,11 +73,11 @@ describe('party from realm characters', () => {
 
 	it('applies the server filter, or passes on MME\'s note for a party of one', async () => {
 		const d = deps();
-		(d.paste.partyContinue as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ status: 'info', message: 'Data only updated when party size > 1.' });
+		(d.party.partyContinue as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ status: 'info', message: 'Data only updated when party size > 1.' });
 		const one = await partyFromRealm([{ summary: who('A'), doc: doc('A') }], d);
 		expect(one.boxes).toBeUndefined();
 		expect(one.note).toBe('Data only updated when party size > 1.');
-		(d.paste.partyContinue as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ status: 'applied', filter: { ...emptyFilter(), party_size: '2', ac: '40' } });
+		(d.party.partyContinue as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ status: 'applied', filter: { ...emptyFilter(), party_size: '2', ac: '40' } });
 		const two = await partyFromRealm([{ summary: who('A'), doc: doc('A') }, { summary: who('B'), doc: doc('B') }], d);
 		expect(two.boxes).toEqual({ size: '2', ac: '40' });
 		expect(emptyPartyForm().name).toHaveLength(7);

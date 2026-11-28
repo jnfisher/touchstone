@@ -1,11 +1,11 @@
 // A party from realm characters. MME averages a pasted party's members into the Monsters party boxes; here
 // each member's numbers come from the realm character instead (its evaluation and its combat preview), go
-// into the same party form, and the server's own paste-party code recounts the averages and decides what the
-// boxes get. Nothing is calculated here beyond reading a caption.
+// into the same party form, and the server's party code recounts the averages and decides what the boxes
+// get. Nothing is calculated here beyond reading a caption.
 import { characterClient, evalRequest, type CharacterClient, type CharacterDoc } from './character';
 import { captionNumber } from './calc';
 import { combatClient, recoveryOnly, type CombatClient } from './combat';
-import { emptyPartyForm, pasteClient, runPartyContinue, type PartyFilter, type PartyForm, type PasteClient } from './paste';
+import { emptyPartyForm, partyClient, runPartyContinue, type PartyClient, type PartyFilter, type PartyForm } from './party';
 import { fullName, realmClient, type RealmClient, type RealmSummary } from './realm';
 import type { PartyBoxes } from './monsters';
 
@@ -16,10 +16,10 @@ export interface PartyDeps {
 	realm: Pick<RealmClient, 'input'>;
 	chars: Pick<CharacterClient, 'evaluate'>;
 	combat: Pick<CombatClient, 'preview'>;
-	paste: Pick<PasteClient, 'party' | 'partyContinue'>;
+	party: Pick<PartyClient, 'average' | 'partyContinue'>;
 }
 
-export const defaultPartyDeps: PartyDeps = { realm: realmClient, chars: characterClient, combat: combatClient, paste: pasteClient };
+export const defaultPartyDeps: PartyDeps = { realm: realmClient, chars: characterClient, combat: combatClient, party: partyClient };
 
 /** A damage figure the combat preview did not really calculate (the one-shot attack's 999999). */
 const real = (n: number) => n > 0 && n < 999_999;
@@ -117,15 +117,15 @@ export interface PartyResult {
 	form: PartyForm;
 }
 
-/** Recounts the averages (the paste-party code), then Continue. */
+/** Recounts the averages on the server, then Continue. */
 export async function partyFromRealm(
 	picks: { summary: Pick<RealmSummary, 'first_name' | 'last_name'>; doc: CharacterDoc }[],
 	deps: PartyDeps = defaultPartyDeps
 ): Promise<PartyResult> {
 	const built = await buildPartyForm(picks, deps);
-	const counted = await deps.paste.party({ text: '', form: built });
+	const counted = await deps.party.average(built);
 	const res = await runPartyContinue(
-		deps.paste,
+		deps.party,
 		{ form: counted.form, current_damage: 99999, current_damage_out: [0, 0] },
 		async () => undefined
 	);
