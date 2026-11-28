@@ -666,7 +666,6 @@ fn line_json(world: &World, r: &MonsterRow) -> LineJson {
 
 /// `PullMonsterDetail` for the current character and the lair/party boxes, over the damage arrays and flags in `sh.damage`
 /// (what a calculation left, or MME's start-up values).
-#[allow(clippy::too_many_arguments)] // one pane's inputs, each from a different source
 fn monster_pane(
     profile: Profile,
     world: &World,
@@ -675,7 +674,6 @@ fn monster_pane(
     exp: &ExpPerHourSettings,
     sim_rounds: i32,
     loaded_reach: Option<std::sync::Arc<touchstone_rules::reachability::Reach>>,
-    waypoint_interval: i32,
 ) -> Result<PaneJson, (StatusCode, String)> {
     let ctx = sh.ctx;
     let controls = &sh.body.options.monsters;
@@ -700,7 +698,7 @@ fn monster_pane(
                 touchstone_vb6::val(&ctx.level_text) as i32
             },
             hide_record_numbers: sh.hide,
-            waypoint_interval,
+            waypoint_interval: crate::route::ROUTE_WAYPOINT_INTERVAL,
         },
         names: &names,
     };
@@ -745,7 +743,6 @@ fn monster_pane(
     Ok(out)
 }
 
-#[allow(clippy::too_many_arguments)]
 fn build(
     loaded: &crate::state::Loaded,
     pane: Pane,
@@ -753,7 +750,6 @@ fn build(
     body: DetailBody,
     exp: &ExpPerHourSettings,
     sim_rounds: i32,
-    waypoint_interval: i32,
     damage: &Snapshot,
 ) -> Result<(PaneJson, Option<DamageCaches>), (StatusCode, String)> {
     let world = &loaded.world;
@@ -823,7 +819,6 @@ fn build(
                 exp,
                 sim_rounds,
                 loaded.reach.get(),
-                waypoint_interval,
             )?
         }
     };
@@ -841,23 +836,13 @@ async fn run(state: Arc<AppState>, kind: String, number: i32, body: DetailBody) 
             .unwrap_or_else(|| state.hide_record_numbers()),
     );
     let (exp, sim_rounds) = run_settings(&state, body.character.as_ref());
-    let waypoint_interval = state.settings().map_or(25, |s| s.route_waypoint_interval);
     let damage = state
         .monster_damage()
         .snapshot(loaded.info.load_count, &loaded.world);
     // The lair cache is built on first use and the item pane can be long: keep it off the reactor.
     let held = loaded.clone();
     let (out, written) = tokio::task::spawn_blocking(move || {
-        build(
-            &held,
-            pane,
-            number,
-            body,
-            &exp,
-            sim_rounds,
-            waypoint_interval,
-            &damage,
-        )
+        build(&held, pane, number, body, &exp, sim_rounds, &damage)
     })
     .await
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))??;

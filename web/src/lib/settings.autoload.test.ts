@@ -24,7 +24,6 @@ beforeEach(() => {
       Response.json({
         exp_per_hour: { global: {}, by_character: false },
         monster_sim_rounds: 500,
-        route_waypoint_interval: 25,
         auto_load_last_char: false,
       }),
     ),

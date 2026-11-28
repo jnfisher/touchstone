@@ -3,7 +3,6 @@ import {
   SettingsError,
   clampKnob,
   clampSimRounds,
-  clampWaypoint,
   createSettingsClient,
   defaultBlock,
   defaultSettings,
@@ -17,7 +16,6 @@ import {
   normalizeModels,
   predictKnob,
   predictSimRounds,
-  predictWaypoint,
   resetExpFields,
   round2,
   toDraft,
@@ -49,10 +47,6 @@ describe("VB number rules", () => {
     expect(clampSimRounds(5)).toBe(100);
     expect(clampSimRounds(99999)).toBe(10000);
     expect(clampSimRounds(500.9)).toBe(500);
-    expect(clampWaypoint(0)).toBe(25);
-    expect(clampWaypoint(-3)).toBe(25);
-    expect(clampWaypoint(5000)).toBe(1000);
-    expect(clampWaypoint(40)).toBe(40);
   });
 
   it("number boxes take digits and one point", () => {
@@ -65,7 +59,6 @@ describe("live validation", () => {
   it("says nothing for a good value", () => {
     expect(predictKnob("1.5")).toEqual({ value: 1.5 });
     expect(predictSimRounds("500")).toEqual({ value: 500 });
-    expect(predictWaypoint("25")).toEqual({ value: 25 });
   });
 
   it("explains what will be saved", () => {
@@ -74,8 +67,6 @@ describe("live validation", () => {
     expect(predictKnob("").note).toContain("blank");
     expect(predictKnob("1.234").note).toContain("rounded");
     expect(predictSimRounds("20").note).toContain("saved as 100");
-    expect(predictWaypoint("").note).toContain("25");
-    expect(predictWaypoint("2000").note).toContain("1000");
   });
 });
 
@@ -129,6 +120,16 @@ describe("draft", () => {
     const d = toDraft(s);
     expect(draftBlock(d)).toEqual(s.exp_per_hour.global);
     expect(draftSettings(d, s.exp_per_hour.global)).toEqual(s);
+    // the page sends these keys and no retired one (the server still reads one from older pages)
+    expect(Object.keys(draftSettings(toDraft(defaultSettings()), defaultBlock())).sort()).toEqual([
+      "auto_load_last_char",
+      "exp_per_hour",
+      "hide_record_numbers",
+      "jump_to_compare",
+      "map_presets",
+      "monster_sim_rounds",
+      "shops_first",
+    ]);
   });
 
   it("carries Hide record numbers (off until ticked)", () => {
@@ -143,12 +144,10 @@ describe("draft", () => {
     d.knobs.knob_dmg = "0.004";
     d.knobs.knob_xp = "";
     d.simRounds = "20";
-    d.waypoint = "";
     const out = draftSettings(d, draftBlock(d));
     expect(out.exp_per_hour.global.knob_dmg).toBe(0.01);
     expect(out.exp_per_hour.global.knob_xp).toBe(0.01);
     expect(out.monster_sim_rounds).toBe(100);
-    expect(out.route_waypoint_interval).toBe(25);
   });
 
   it("resets the exp/hr fields only", () => {

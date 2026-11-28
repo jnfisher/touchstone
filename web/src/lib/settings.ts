@@ -21,7 +21,6 @@ export interface ExpHrBlock {
 export interface Settings {
   exp_per_hour: { global: ExpHrBlock; by_character: boolean };
   monster_sim_rounds: number;
-  route_waypoint_interval: number;
   auto_load_last_char: boolean;
   /** `HideRecordNumbers` (`bHideRecordNumbers`): names print without their "(n)". */
   hide_record_numbers: boolean;
@@ -37,8 +36,6 @@ export const KNOB_MIN = 0.01;
 export const KNOB_MAX = 10;
 export const SIM_ROUNDS_MIN = 100;
 export const SIM_ROUNDS_MAX = 10000;
-export const WAYPOINT_DEFAULT = 25;
-export const WAYPOINT_MAX = 1000;
 
 export const MODELS = ["model_a", "model_b", "model_c", "model_d"] as const;
 export type ModelKey = (typeof MODELS)[number];
@@ -65,7 +62,6 @@ export function defaultSettings(): Settings {
   return {
     exp_per_hour: { global: defaultBlock(), by_character: false },
     monster_sim_rounds: 500,
-    route_waypoint_interval: WAYPOINT_DEFAULT,
     auto_load_last_char: true,
     hide_record_numbers: false,
     jump_to_compare: false,
@@ -98,12 +94,6 @@ export function clampKnob(x: number): number {
 
 export function clampSimRounds(n: number): number {
   return Math.min(SIM_ROUNDS_MAX, Math.max(SIM_ROUNDS_MIN, Math.trunc(n)));
-}
-
-/** Blank or below 1 means the default 25; above 1000 is 1000. */
-export function clampWaypoint(n: number): number {
-  const i = Math.trunc(n);
-  return i < 1 ? WAYPOINT_DEFAULT : Math.min(WAYPOINT_MAX, i);
 }
 
 /** Digits (and one point for knobs) only: `NumberKeysOnly`. */
@@ -153,21 +143,6 @@ export function predictSimRounds(text: string): Predicted {
   return { value };
 }
 
-export function predictWaypoint(text: string): Predicted {
-  const typed = vbVal(text);
-  const value = clampWaypoint(typed);
-  if (value !== Math.trunc(typed)) {
-    return {
-      value,
-      note:
-        typed < 1
-          ? `blank or 0 means the default, saved as ${value}`
-          : `at most ${WAYPOINT_MAX}, saved as ${value}`,
-    };
-  }
-  return { value };
-}
-
 /** The save rule: with no model ticked, A, B and C are turned on. */
 export function normalizeModels(b: ExpHrBlock): ExpHrBlock {
   if (MODELS.some((m) => b[m])) return b;
@@ -201,7 +176,6 @@ export interface Draft {
   knobs: Record<KnobKey, string>;
   byCharacter: boolean;
   simRounds: string;
-  waypoint: string;
   autoLoad: boolean;
   hideNumbers: boolean;
   /** Not on the Settings window (they are Options menu items); carried so a save keeps them. */
@@ -220,7 +194,6 @@ export function toDraft(s: Settings, block: ExpHrBlock = s.exp_per_hour.global):
     },
     byCharacter: s.exp_per_hour.by_character,
     simRounds: fmt(s.monster_sim_rounds),
-    waypoint: fmt(s.route_waypoint_interval),
     autoLoad: s.auto_load_last_char,
     hideNumbers: s.hide_record_numbers,
     jumpToCompare: s.jump_to_compare,
@@ -244,7 +217,6 @@ export function draftSettings(
   return {
     exp_per_hour: { global: globalBlock, by_character: d.byCharacter },
     monster_sim_rounds: clampSimRounds(vbVal(d.simRounds)),
-    route_waypoint_interval: clampWaypoint(vbVal(d.waypoint)),
     auto_load_last_char: d.autoLoad,
     hide_record_numbers: d.hideNumbers,
     jump_to_compare: d.jumpToCompare,

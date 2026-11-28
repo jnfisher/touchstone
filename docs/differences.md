@@ -225,6 +225,8 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
 - The fixture runs on a slice of the stock database (about 5,000 rooms; the whole map is too large to commit). The
   port was also compared with the oracle on the full stock map (26,694 rooms, 87,147 edges): every edge column, the
   level breakpoints and every monster's level bands matched.
+- Route lists show a waypoint row every 25 steps, MME's default. MME's Settings window can change the interval;
+  touchstone has no such setting (U-003b). An old `settings.json` that holds one is read and the value ignored.
 
 ## Rooms tab (P4-13)
 

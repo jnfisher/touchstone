@@ -13,7 +13,6 @@
 		noModelTicked,
 		predictKnob,
 		predictSimRounds,
-		predictWaypoint,
 		QUICKSILVER_MODEL_NOTE,
 		resetExpFields,
 		shownModels,
@@ -81,10 +80,9 @@
 	function byCharacterChanged() {
 		const s = settings.current;
 		const block = draft.byCharacter && characterName ? (character.doc.exp_hr ?? defaultBlock()) : s.exp_per_hour.global;
-		const keep = { simRounds: draft.simRounds, waypoint: draft.waypoint, autoLoad: draft.autoLoad, hideNumbers: draft.hideNumbers, by: draft.byCharacter };
+		const keep = { simRounds: draft.simRounds, autoLoad: draft.autoLoad, hideNumbers: draft.hideNumbers, by: draft.byCharacter };
 		draft = toDraft(s, block);
 		draft.simRounds = keep.simRounds;
-		draft.waypoint = keep.waypoint;
 		draft.autoLoad = keep.autoLoad;
 		draft.hideNumbers = keep.hideNumbers;
 		draft.byCharacter = keep.by;
@@ -92,7 +90,6 @@
 
 	const knobNote = (k: KnobKey) => predictKnob(draft.knobs[k]).note;
 	const roundsNote = $derived(predictSimRounds(draft.simRounds).note);
-	const waypointNote = $derived(predictWaypoint(draft.waypoint).note);
 
 	async function save() {
 		problem = undefined;
@@ -245,8 +242,8 @@
 			</section>
 
 			<section data-testid="settings-sim">
-				<h3 class={legend}>Simulation and routes</h3>
-				<div class="grid grid-cols-2 gap-3">
+				<h3 class={legend}>Simulation</h3>
+				<div class="grid grid-cols-1 gap-3">
 					<div class="flex flex-col gap-1">
 						<label for="sim-rounds" class="text-muted-foreground text-xs font-medium">Monster sim rounds</label>
 						<input
@@ -264,24 +261,6 @@
 						/>
 						<span class={noteCls}>100 to 10000, more is steadier but slower.</span>
 						{#if roundsNote}<span class="text-foreground font-medium text-xs" data-testid="settings-sim-rounds-note">{roundsNote}</span>{/if}
-					</div>
-					<div class="flex flex-col gap-1">
-						<label for="waypoint" class="text-muted-foreground text-xs font-medium">Route waypoint interval</label>
-						<input
-							id="waypoint"
-							class={inputCls}
-							inputmode="numeric"
-							autocomplete="off"
-							value={draft.waypoint}
-							oninput={(e) => {
-								const f = filterNumberText(e.currentTarget.value, false);
-								draft.waypoint = f;
-								e.currentTarget.value = f;
-							}}
-							data-testid="settings-waypoint"
-						/>
-						<span class={noteCls}>Rooms between waypoints in a MegaMUD route (1 to 1000).</span>
-						{#if waypointNote}<span class="text-foreground font-medium text-xs" data-testid="settings-waypoint-note">{waypointNote}</span>{/if}
 					</div>
 				</div>
 			</section>

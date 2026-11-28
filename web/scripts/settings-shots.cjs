@@ -42,7 +42,6 @@ const out = process.argv[3] ?? '/tmp/P4-29/shots';
 	// The shot shows the live notes: type new out-of-range values, a model help open.
 	await page.getByTestId('settings-knob_dmg').fill('12.345');
 	await page.getByTestId('settings-sim-rounds').fill('20');
-	await page.getByTestId('settings-waypoint').fill('0');
 	await page.getByRole('button', { name: 'About Model D' }).click();
 	await page.waitForTimeout(300);
 	await page.screenshot({ path: path.join(out, 'settings.png') });
@@ -50,7 +49,6 @@ const out = process.argv[3] ?? '/tmp/P4-29/shots';
 	// Put the server back to defaults.
 	await page.getByTestId('settings-reset').click();
 	await page.getByTestId('settings-sim-rounds').fill('500');
-	await page.getByTestId('settings-waypoint').fill('25');
 	await page.getByTestId('settings-show-all').uncheck();
 	await page.getByTestId('settings-save').click();
 	await page.getByTestId('settings-dialog').waitFor({ state: 'detached' });

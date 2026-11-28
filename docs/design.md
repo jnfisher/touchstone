@@ -125,9 +125,9 @@ the UI fetches whole tables once and filters and sorts in the browser:
 - `POST /api/calc/gear-plan` with `{character, goal, ignore_level, ignore_alignment, include_limited,
   only_obtainable, second_wrist, target, min_ac, max_encum, locked, skipped}`: the Gear Planner, touchstone's own (see below).
 - `GET/PUT /api/settings`: the options that change results (exp/hr models and knobs, monster sim
-  rounds, route waypoint interval, open-last-character), stored as `<data_dir>/settings.json`. PUT
-  applies MME's Save rules (knob clamp, round and interval ranges, A+B+C when no model is ticked)
-  and returns what it stored; a damaged file is reported by GET and moved aside by the next PUT.
+  rounds, open-last-character), stored as `<data_dir>/settings.json`. PUT applies MME's Save rules
+  (knob clamp, round range, A+B+C when no model is ticked) and returns what it stored; a damaged
+  file is reported by GET and moved aside by the next PUT.
   `?character=NAME` adds the exp/hr block that character calculates with. With "by character" on,
   that is the character's own `exp_hr` block (missing keys read as defaults, as in MME). View
   options (theme, name in the page title) stay in browser storage. `tasks/P4-29-settings.md` maps

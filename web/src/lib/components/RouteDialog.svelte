@@ -1,5 +1,5 @@
 <script lang="ts">
-	// MME's route results window: the caption, then one row per action (and per waypoint), each opening its room.
+	// MME's route results window: the caption, then one row per action (and one every 25 steps in between), each opening its room.
 	import { goto } from '$app/navigation';
 	import { dialogs } from '$lib/dialogs.svelte';
 	import { selection } from '$lib/explorer-state.svelte';
