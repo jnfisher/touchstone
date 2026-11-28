@@ -76,7 +76,10 @@ registry the session may not reach).
    `select-group.svelte`, `select-group-heading.svelte`, `select-separator.svelte`,
    `simple-select.svelte`, `index.ts`. The index exports `Root` (bits-ui `Select.Root`
    re-exported), `Trigger`, `Content`, `Item`, `Group`, `GroupHeading`, `Separator`,
-   `SimpleSelect`.
+   `SimpleSelect`. `Group` and `GroupHeading` wrap `Select.Group` and `Select.GroupHeading`
+   (heading `px-2 py-1 text-xs font-medium text-muted-foreground`). bits-ui 2.20 has no
+   `Select.Separator`: `select-separator.svelte` is a plain `<div data-slot="select-separator"
+   aria-hidden="true">` with `bg-border -mx-1 my-1 h-px`.
    - Trigger: looks like the input (`h-8`, border, `px-2`, `text-sm`, `justify-between`) with
      `@lucide/svelte/icons/chevron-down` (`size-4 text-muted-foreground`) at the end; prop
      `size?: 'default' | 'sm'` (`sm` is `h-7 text-xs`).
@@ -134,7 +137,9 @@ registry the session may not reach).
       `radio-group`, `select`, `badge`, `chip`, `skeleton` (U-001c checks its own directories in
       its own test file; do not list them here).
     Fill `LEGACY_CONTROL_FILES` by running the test with an empty list and listing exactly the
-    files it names (about 50 `.svelte` files and `calc/styles.ts` today). The glob gives source
+    files it names (42 `.svelte` files and `calc/styles.ts` when this card was written; cards
+    merged since may have removed some). Each failure message ends with "use the shared controls
+    in $lib/components/ui". The glob gives source
     text: vite-plugin-svelte leaves `?raw` requests to Vite, and `@sveltejs/kit` already pulls
     in the `vite/client` types for `import.meta.glob`.
 
@@ -162,6 +167,8 @@ Decisions
 - `cd web && npx vitest run src/lib/controls.test.ts` passes with the three cases.
 - `for d in input textarea checkbox switch radio-group select badge chip skeleton; do test -f web/src/lib/components/ui/$d/index.ts || echo "missing $d"; done` prints nothing.
 - `grep -rnE "bg-black|bg-white|#[0-9a-fA-F]{6}|rgb\(" web/src/lib/components/ui/{input,textarea,checkbox,switch,radio-group,select,badge,chip,skeleton}` prints nothing.
-- `grep -n "text-primary" web/src/lib/components/ui/button/button.svelte` prints nothing.
+- `grep -c 'link: "text-info underline-offset-4 hover:underline"' web/src/lib/components/ui/button/button.svelte`
+  prints `1`, and `git diff main -- web/src/lib/components/ui/button/button.svelte | grep -c "^[-+][^-+]"`
+  prints `2` (one line out, one line in: the `default` variant's `text-primary-foreground` stays).
 - `git diff --name-only main -- web/src/lib/components ':!web/src/lib/components/ui'` prints nothing.
 - `tools/guard.sh` passes.

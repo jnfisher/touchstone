@@ -6,6 +6,7 @@ phase: 7
 depends: []
 touches:
   - web/src/app.css
+  - web/vite.config.ts
   - web/components.json
   - web/package.json
   - web/package-lock.json
@@ -26,7 +27,8 @@ U-001b and U-001c); closes the colour and type half of F11.
 - `web/src/lib/grid/DataGrid.svelte` lines 1-35 only, to see that the grid reads the same tokens
   by name (`--card`, `--muted`, `--accent`, `--ring`, `--input`). Do not edit it.
 - `web/src/lib/theme.svelte.ts` (the `.dark` class on `<html>` is the switch; dark is the default).
-- `web/vite.config.ts` (Vitest runs `src/**/*.test.ts` in Node; there is no DOM).
+- `web/vite.config.ts` (Vitest runs `src/**/*.test.ts` in Node; there is no DOM; step 9 adds
+  one `test.css` line to it).
 
 ## Do
 1. **Fonts.** In `web/`: `npm install @fontsource/inter @fontsource/jetbrains-mono
@@ -83,11 +85,21 @@ U-001b and U-001c); closes the colour and type half of F11.
    is the assay stone of `docs/ui-overhaul.md`, that `--primary` is the gold streak (selected,
    active, best) and that `web/src/lib/tokens.test.ts` pins the values.
 8. `web/components.json`: `"baseColor": "slate"`.
-9. **Test** `web/src/lib/tokens.test.ts` (new). It reads the stylesheet as text with
+9. **Vitest must not blank the stylesheet.** Vitest replaces every import whose id matches
+   `.css` or `.css?...` with an empty string unless `test.css.include` matches it, and that
+   includes `?raw` (its `vitest:css-disable` and `vitest:css-empty-post` plugins), so
+   `import css from '../app.css?raw'` gives `''` today. In `web/vite.config.ts` add to `test`:
+   `css: { include: [/\.css\?raw$/] }`, with a comment saying that the token test (and later
+   lints) read `app.css` as text. Nothing else in the file changes. With that line neither Vite's
+   CSS plugins nor Tailwind's touch a `?raw` request, and the import is the file's source.
+10. **Test** `web/src/lib/tokens.test.ts` (new). It reads the stylesheet as text with
    `import css from '../app.css?raw'`, parses the `:root { ... }` and `.dark { ... }` blocks into
-   `Map<string, string>` of `--name` to value, and converts `oklch(L C H)` to sRGB itself (OKLab
+   `Map<string, string>` of `--name` to value (only declarations whose property starts with
+   `--`; `color-scheme` is skipped), and converts `oklch(L C H)` to sRGB itself (OKLab
    to linear sRGB matrix, then the sRGB transfer curve; the helper functions live in the test
-   file). Cases:
+   file). A "colour token" below is a `--name` whose value starts with `oklch(` (so not
+   `--radius`). The first assertion of the file is that the `:root` map is not empty, so a
+   blanked import fails loudly. Cases:
    - `keeps every token name`: each of these is defined in both blocks: `--background`,
      `--foreground`, `--card`, `--card-foreground`, `--popover`, `--popover-foreground`,
      `--primary`, `--primary-foreground`, `--secondary`, `--secondary-foreground`, `--muted`,
@@ -113,7 +125,8 @@ U-001b and U-001c); closes the colour and type half of F11.
    `/// <reference types="vite/client" />` as the first line of the test file.
 
 Constraints that bite here:
-- Do not edit any `.svelte` file, `app.html` or anything under `web/src/lib/components/`. Existing
+- Do not edit any `.svelte` file, `app.html` or anything under `web/src/lib/components/`; in
+  `vite.config.ts` only the `test.css` line of step 9 is added. Existing
   components keep working because no token is renamed; they are restyled by later cards. Gold
   buttons (the `default` button variant uses `--primary`) are intended.
 - All colours stay in `app.css` as tokens; no hex in the stylesheet (hex appears only in the test,
@@ -132,10 +145,14 @@ Decisions
   `--primary`.
 - List density (28 px and 36 px rows) is not a token here; U-012 and U-043 own it.
 - `<html class="dark">` before hydration is set by U-002, which owns `app.html`.
+- The token test reads `app.css` through a `?raw` import with `test.css.include`, not through
+  `node:fs`: the web has no `@types/node`, and adding Node's globals to a browser project's
+  type check is not worth one file read. U-052b's lint reads `app.css` the same way.
 
 ## Done when
 - `cd web && npm ci && npm run check && npm test && npm run build` pass.
 - `cd web && npx vitest run src/lib/tokens.test.ts` passes with the six cases above.
+- `grep -cF 'css\?raw' web/vite.config.ts` is at least `1` (the `test.css.include` line of step 9).
 - `grep -c "@fontsource/" web/src/app.css` prints `7`; `grep -n "http" web/src/app.css` prints nothing.
 - `grep -nE "#[0-9a-fA-F]{3,8}\b" web/src/app.css` prints nothing.
 - `ls web/build/_app/immutable/assets | grep -c "woff2"` is at least `7` after the build.

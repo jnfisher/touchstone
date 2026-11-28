@@ -64,7 +64,10 @@ texts as today: the code moves, it is not rewritten.
      `paste_party::calculate_average_party(&mut form, 0)`, then `from_form` (the branch
      `paste_party` ran for an empty text);
    - `average_route` (`Body<PartyAverageRequest>`, no state needed) and `continue_route` (the
-     body of today's `party_continue_route`).
+     body of today's `party_continue_route`). Both answer through `crate::calc::json`.
+   `party.rs` also needs `crate::detail::nmr_ver`, `touchstone_vb6 as vb`,
+   `touchstone_rules::paste_party::{self, PartyForm}` and `touchstone_model::World`. In `paste.rs`
+   `Answer` and `Prompt` are already `pub` with `pub` fields; nothing there changes visibility.
 2. **Server: routes.** In `api.rs` delete `/api/paste/party` and `/api/paste/party/continue`; add
    `.route("/api/party/average", post(party::average_route))` and
    `.route("/api/party/continue", post(party::continue_route))`; add `party` to the `use crate::{...}` list.
@@ -132,7 +135,10 @@ texts as today: the code moves, it is not rewritten.
     `POST /api/party/{average,continue}` (the Monsters tab's party boxes from realm characters).
     `docs/differences.md`: in "## Paste party (P3-41)" add a first bullet: the Paste Party screen
     and `POST /api/paste/party` were removed in U-003e; the rules module stays, and its averaging
-    and Continue serve realm parties at `/api/party/average` and `/api/party/continue`.
+    and Continue serve realm parties at `/api/party/average` and `/api/party/continue`. In
+    "## Calculators on realm characters (R-003)" delete the bullet "The paste dialog's Continue now
+    writes the party boxes of the Monsters tab too ..." (that dialog tab is gone), and in the bullet
+    before it say "The server's party code then averages them" where it says "paste-party code".
 
 Test ids. Removed: `paste-tab-character`, `paste-tab-party`, `party-text`, `party-clipboard`,
 `party-preview`, `party-note`, `party-filter`, `party-continue`, `party-table`, `party-average`,

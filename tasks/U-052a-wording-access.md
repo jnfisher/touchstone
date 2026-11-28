@@ -3,7 +3,7 @@ id: U-052a
 title: Words for columns and labels
 model: sonnet
 phase: 7
-depends: [U-033, U-040, U-041, U-042, U-043]
+depends: [U-021, U-022, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044]
 touches:
   - web/src/lib/wording.ts
   - web/src/lib/wording.test.ts
@@ -14,8 +14,7 @@ touches:
   - web/src/lib/components/
   - web/src/routes/
   - web/scripts/
-  - web/package.json        # only if the node:fs fallback of step 5 is needed
-  - web/package-lock.json
+  - web/vite.config.ts      # only if the fs.allow fallback of step 5 is needed
 ---
 
 ## Goal
@@ -53,7 +52,7 @@ the words live in the web. Closes F12. (Accessibility is U-052b.)
      | Tab | id (MME header) → label; hint |
      |---|---|
      | every tab | `num` (`#`, `Number`) → `No.`; "Record number". `name` → `Name`. |
-     | weapons | `type` → `Type`. `min` → `Min`; "Lowest damage of one swing". `max` → `Max`; "Highest damage of one swing". `speed` → `Speed`; "Weapon speed; lower swings more often". `lvl` (`LVL`) → `Level`; "Level needed to use it". `str` (`Str`) → `Strength`; "Strength needed to use it". `enc` (`Enc`) → `Weight`; "Encumbrance". `ac` → `AC`; "Armour class it adds". `acc` (`Acc`) → `Accuracy`. `bs` (`BS`) → `Backstab`; "Backstab accuracy". `crits` → `Crits`; "Critical hit bonus". `limit` → `Limit`; "How many can exist in the realm; 0 is no limit". `dmg_spd` (`Dmg/Spd`) → `Damage per speed`; "Damage a round for each point of weapon speed, times 1,000". `swings` (`#Swings`) → `Swings`; "Swings a round". `xswings` (`xSwings`) → `Swing damage`; "Damage a round from the swings themselves (the average hit for a backstab)". `extra` → `Extra damage`; "Damage a round that the weapon adds on a hit". `dmg_rnd` (`Dmg/Rnd`) → `Damage per round`. `dmg_1st` (`Dmg/1st`) → `First round`; "Damage in the first round". `ability` → `Ability`. |
+     | weapons | `type` → `Type`. `min` → `Min`; "Lowest damage of one swing". `max` → `Max`; "Highest damage of one swing". `speed` → `Speed`; "Weapon speed; lower swings more often". `lvl` (`LVL`) → `Level`; "Level needed to use it". `str` (`Str`) → `Strength`; "Strength needed to use it". `enc` (`Enc`) → `Weight`; "Encumbrance". `ac` → `AC`; "Armour class it adds". `acc` (`Acc`) → `Accuracy`. `bs` (`BS`) → `Backstab`; "Backstab accuracy". `crits` → `Crits`; "Critical hit bonus". `limit` → `Limit`; "How many can exist in the realm; 0 is no limit". `dmg_spd` (`Dmg/Spd`) → `Damage per speed`; "Damage of one swing for each point of weapon speed, times 1,000". `swings` (`#Swings`) → `Swings`; "Swings a round". `xswings` (`xSwings`) → `Swing damage`; "Damage a round from the swings themselves (the average hit for a backstab)". `extra` → `Extra damage`; "Damage a round that the weapon adds on a hit". `dmg_rnd` (`Dmg/Rnd`) → `Damage per round`. `dmg_1st` (`Dmg/1st`) → `First round`; "Damage in the first round". `ability` → `Ability`. |
      | armour | `worn` → `Slot`; "Where it is worn". `type` (`Armr Type`) → `Armour type`. `level` → `Level`; "Level needed to wear it". `enc` → `Weight`; "Encumbrance". `ac_dr` (`AC/DR`) → `AC / DR`; "Armour class and damage resistance". `acc` → `Accuracy`. `crits` → `Crits`; "Critical hit bonus". `limit` → `Limit`; as weapons. `ac_enc` (`AC/Enc`) → `AC per weight`; "Armour class for each point of encumbrance". `ability` → `Ability`. |
      | spells | `short` → `Command`; "What you type to cast it". `magery` → `Magery`; "The kind and level of magic it needs". `lvl` → `Level`; "Level needed to learn it". `mana` → `Mana`. `diff` (`Diff`) → `Difficulty`. `dmg` (`Dmg`) → `Damage`. `dmg_m` (`Dmg/M`) → `Damage per mana`. `heal` → `Heal`. `heal_m` (`Heal/M`) → `Heal per mana`. `detail` → `Detail`. |
      | monsters | `rgn` (`Rgn`) → `Regen`; "Regeneration time". `exp` → `Exp`; "Experience for a kill". `hp` → `HP`; "Hit points". `ac_dr` → `AC / DR`; "Armour class and damage resistance". `dodge` → `Dodge`. `mr` → `MR`; "Magic resistance". `acc` (`Acc (Maj/Mx)`) → `Accuracy`; "Accuracy of its attacks: the most common value, then the highest when they differ". `damage` → `Damage`; "Damage it deals a round". `exp_dmg_hp` → `Exp value`; "Exp divided by its damage plus hit points". `lair_exp` → `Lair exp`; "Exp of its average lair". `lairs` → `Lairs`; "Lairs it spawns in". `mobs` → `Mobs`; "Monsters in its average lair, with the spawn chance where the data has it". `magic` (`Mag.`) → `Magic level`; "Magic level a weapon needs to hit it". `bs_def` (`BS Defense`) → `Backstab defence`. `undead` → `Undead`. `spell_atk` (`Spell Atk.`) → `Spell attacks`. |
@@ -71,16 +70,25 @@ the words live in the web. Closes F12. (Accessibility is U-052b.)
      Wording`: `HEADER_WORDS["<tab>:<header>"]`, else `COLUMN_WORDS[tab][col.id]`, else `{
      label: col.header }`.
    - `export function copyHeader(def: { headerName?: string; colId?: string; context?: unknown
-     }): string`: `context.mmeHeader` when it is a string, else `headerName`, else `colId`, else
-     `''`.
+     }): string`: `context.mmeHeader` when `context` is an object whose `mmeHeader` is a string,
+     else `headerName`, else `colId`, else `''`.
    - `export const BANNED_TERMS: { pattern: RegExp; use: string }[]` (step 4).
-2. `web/src/lib/evaluate.ts` `toColDefs`: take the tab (add a leading `tab: EvalTab` parameter
-   if it has none, and pass it from every caller); for each column set `headerName` to the
-   wording's label, `headerTooltip` to its hint when there is one, and `context: { mmeHeader:
-   c.header }`. `EvalColumn` and the request are unchanged.
-3. The grid wrapper's copy function builds its header line with `copyHeader(colDef)`, so text
-   copied from a list still starts with MME's own header line. Column width measuring keeps
-   using `headerName` (the label is what is drawn).
+2. `web/src/lib/evaluate.ts` `toColDefs`: take the tab as a new leading parameter, `tab:
+   EvalTab` (its other parameters, `sort` and the `opts` of U-012 and U-020b, keep their order
+   after it), and pass it from every caller (`grep -rn "toColDefs(" web/src`; the function of
+   the same name in `grid/columns.ts` is a different one and does not change). For each server
+   column set `headerName` to the wording's label, `headerTooltip` to its hint when there is
+   one, and `context: { mmeHeader: c.header }`. Columns that earlier cards add in the web
+   ("Unlocks at", the "vs worn" group) keep their definitions, except that a vs-worn child whose
+   id is a key of `COLUMN_WORDS` for the tab takes that label, so one column has one name.
+   `EvalColumn` and the request are unchanged. Every other place that shows an
+   `EvalColumn.header` as a label (`grep -rnE "\.header\b" web/src --include=*.svelte
+   --include=*.ts`; the Compare table's row labels from U-034b are one) shows
+   `columnWording(tab, col).label` instead.
+3. The grid wrapper's copy function builds its header line with `copyHeader(c.getColDef()) ||
+   c.getColId()` in place of `c.getColDef().headerName ?? c.getColId()`, so text copied from a
+   list still starts with MME's own header line. Column width measuring keeps using
+   `headerName` (the label is what is drawn).
 4. **The lint and the sweep.** `BANNED_TERMS`, each with the words to use instead:
    `\bRgn\b` (Regen), `\bArmr\b` (Armour), `\bBSAccu\b` and `\bBS\b` (Backstab), `\bAccy\b`
    (Accuracy), `\bCalc\.` (Calculate), `\bDmg\b` and `\bDMG\b` (Damage), `\bLVL\b` and `\bLvl\b`
@@ -93,10 +101,14 @@ the words live in the web. Closes F12. (Accessibility is U-052b.)
    true })`, skips `*.test.ts`, `*.fixture.ts`, `/src/lib/map-fixtures/`, `/src/lib/wording.ts`
    and `/src/lib/components/ui/`, and checks:
    - in a `.svelte` file: the markup, that is the file with `<script>` and `<style>` blocks and
-     `<!-- -->` comments removed, against every pattern, plus `/\b9{4,}\b/` (no "9999 is no
-     limit" in text, placeholders or tooltips);
-   - in a `.ts` file and in a `.svelte` file's `<script>`: the contents of string literals
-     (single, double and backtick quoted) on lines that are not comments, against every pattern.
+     `<!-- -->` comments removed and with every `{...}` expression (matched by brace depth,
+     outside quotes) cut out, against every pattern, plus `/\b9{4,}\b/` (no "9999 is no limit"
+     in text, placeholders or tooltips). What is left is text nodes and quoted attribute values;
+     `data-testid="..."` attributes are removed before matching;
+   - in a `.ts` file, in a `.svelte` file's `<script>` and in the `{...}` expressions cut out of
+     the markup: the contents of string literals (single, double and backtick quoted) on lines
+     that are not comments, against every pattern. Code is not text: a number such as `9999` or
+     an identifier such as `form.bsMin` in an expression is not checked.
    The failure message lists file, term and the words to use. Then fix every hit:
    - a label or header: use the words (`'Punch Accy'` becomes `'Punch accuracy'`, `'BS Min
      Damage'` becomes `'Backstab min damage'`, a `headerName` of `'Dmg/Rnd'` becomes `'Damage
@@ -122,8 +134,12 @@ the words live in the web. Closes F12. (Accessibility is U-052b.)
        (`import rs from '../../../bin/touchstone/src/evaluate.rs?raw'`), collects every id
        matching `/(?:col|tagged)\(\s*"([a-z0-9_]+)"/g`, and expects each to be a key of
        `COLUMN_WORDS` for at least one tab; no label or hint in `COLUMN_WORDS` or `HEADER_WORDS`
-       matches a banned pattern. If Vite refuses a path outside `web/`, read the file with
-       `node:fs` instead and add `@types/node` to `devDependencies`.
+       matches a banned pattern. The `?raw` import of a file outside `web/` works under
+       Vitest: its module runner loads through Vite's server-side environment, which skips the
+       dev server's `server.fs.allow` check. Should the import be refused all the same ("Denied
+       ID"), add `server: { fs: { allow: ['../bin/touchstone/src'] } }` beside the proxy in
+       `web/vite.config.ts`; do not add `@types/node` or read with `node:fs` (the web's type
+       check has no Node types).
      - `words for MME headers` (the line above each expectation names `fn columns` or `fn
        monster_columns` of `bin/touchstone/src/evaluate.rs` as the source of the header):
        armour `{id: 'type', header: 'Armr Type'}` gives `Armour type`; monsters `{id: 'rgn',
@@ -145,14 +161,18 @@ the words live in the web. Closes F12. (Accessibility is U-052b.)
 Constraints that bite here:
 - No Rust changes. `Column.header`, every cell text and every MME line in a detail response stay
   byte for byte; "Copy details" and the list copy keep MME's text.
-- data-testid attributes are unchanged (they are not visible text). `web/scripts/*.cjs` match
-  option and detail text in three places (`calc-shots.cjs`, `detail-shots.cjs`,
-  `settings-shots.cjs`); if a string they match is reworded here, update the script's string in
-  the same commit (the scripts run only in the manual tools workflow).
+- data-testid attributes are unchanged (they are not visible text). Some `web/scripts/*.cjs`
+  wait on visible text (`grep -nE "getByText|hasText|name: '|label: '" web/scripts/*.cjs`; when
+  this card was written: `calc-shots.cjs`, `computed-shots.cjs`, `detail-shots.cjs`,
+  `settings-shots.cjs`, `spell-tools-shots.cjs`); if a string they match is reworded here,
+  update the script's string in the same commit (the scripts run only in the manual tools
+  workflow).
 - Text the server sends is not reworded here. If a server-sent string shown in the UI contains a
   banned term, list it under `## Follow-ups` in the PR body with the Rust file that produces it.
 - U-050, U-051 and U-052b are in the same wave and edit many of the same components: change
   only strings.
+- The lint is absolute, so this card runs after every card that writes labels (hence the long
+  `depends`, which adds U-021, U-022, U-032, U-034b and U-044 to the brief's list).
 
 Decisions
 - The words live in the web, keyed by tab and column id, instead of a new server field: the
@@ -168,7 +188,8 @@ Decisions
 ## Done when
 - `cd web && npm ci && npm run check && npm test && npm run build` pass.
 - `cd web && npx vitest run src/lib/wording.test.ts src/lib/evaluate.test.ts` passes.
-- `grep -rnE "Armr|BSAccu|Calc\. |works as in MME" web/src --include=*.svelte --include=*.ts | grep -v "\.test\.ts" | grep -vE "^\S+:[0-9]+:\s*(//|\*|/\*|<!--)" | grep -v "lib/wording.ts"` prints nothing.
+- `grep -rnE "Armr|BSAccu|Calc\. |works as in MME" web/src --include=*.svelte --include=*.ts | grep -v "\.test\.ts" | grep -vE "^\S+:[0-9]+:\s*(//|\*|/\*|<!--)" | grep -v "lib/wording.ts" | grep -v "// wire text"` prints nothing.
+- `grep -c "mmeHeader" web/src/lib/evaluate.ts` and `grep -c "copyHeader" web/src/lib/grid/DataGrid.svelte` are each at least `1`.
 - `git diff --name-only main -- crates bin fixtures` prints nothing.
 - `cargo test -p touchstone --test all evaluate::columns_follow_the_list_views` still passes (the
   server's headers are untouched).

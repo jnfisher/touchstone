@@ -3,7 +3,7 @@ id: U-050
 title: Empty, loading and error states
 model: sonnet
 phase: 7
-depends: [U-002, U-030]
+depends: [U-001b, U-001c, U-002, U-021, U-022, U-030b, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044]
 touches:
   - web/src/lib/components/state/
   - web/src/lib/states.ts
@@ -39,8 +39,10 @@ the "question and message box" leftovers of F10.
   "nothing selected" and a failed request).
 - `web/src/routes/+layout.svelte` (the theme store `theme`, where dialogs are mounted, and, if it
   is still there, the `options.notice` box with `data-testid="options-notice"`).
-- `web/src/lib/info.svelte.ts` (`createInfoStore`: `current`, `error`, `refresh`): `error` set
-  while `current` is undefined means the server cannot be reached.
+- `web/src/lib/info.svelte.ts` (`createInfoStore`: `current`, `error`, `refresh`; the layout
+  holds the shared one from `getInfoStore()`, named `infoStore` when this card was written):
+  `error` set while `current` is undefined means the server cannot be reached. The store keeps
+  polling every 30 seconds, so the state clears by itself when the server answers.
 - `web/src/lib/controls.test.ts` (U-001b) as the model for a source lint with
   `import.meta.glob(..., { query: '?raw', import: 'default', eager: true })`.
 - The sites, found by step 1's greps. When this card was written they were: list loading in
@@ -74,7 +76,9 @@ the "question and message box" leftovers of F10.
    - `UNREACHABLE = { title: 'The server is not answering', text: 'touchstone keeps trying.
      Check that the service is running.' }`.
 3. **Components** in `web/src/lib/components/state/` (Svelte 5 runes; shared controls only;
-   theme tokens only), exported from `state/index.ts`:
+   theme tokens only), exported from `state/index.ts`. `LoadingState`, `EmptyState` and
+   `ErrorState` each also take `class?: string`, merged onto the root with `cn`, so a site keeps
+   its own margin or text size (`class="mt-2 text-xs"`):
    - `LoadingState.svelte`. Props: `label: string`, `verb: string = 'Loading'`, `shape: 'rows' |
      'panel' | 'inline' = 'rows'`, `rows: number = 8`, `working: boolean = false`, `testid:
      string = 'loading'`. Root: `role="status" aria-live="polite" aria-busy="true"
@@ -133,11 +137,15 @@ the "question and message box" leftovers of F10.
      list-and-detail view: `<EmptyState {...pickOne(noun)} />`. "Nothing here" inside a table,
      a tile, a popover or a dialog: `<EmptyState size="sm" pose="none" ... />` (Basil never
      appears inside lists, tiles or tables).
-   - The server cannot be reached (`info.error` set and `info.current` undefined): the layout
-     shows `<ErrorState title={UNREACHABLE.title} text={UNREACHABLE.text} error={info.error}
-     onretry={() => void infoStore.refresh()} testid="unreachable" />` in place of the page.
-   - A record URL whose id the server does not know (the detail framework's 404 path):
-     `<EmptyState pose="stumped" {...notFound(kind, id)} testid="not-found" />`.
+   - The server cannot be reached (the layout's info store has `error` set and `current`
+     undefined): the layout shows `<ErrorState title={UNREACHABLE.title}
+     text={UNREACHABLE.text} error={infoStore.error} onretry={() => void infoStore.refresh()}
+     testid="unreachable" />` where it renders the page's `children`, in the full shell and in
+     the bare `/map` layout; the rail and top bar stay.
+   - A record URL whose id the server does not know (the `data-testid="not-found"` lines that
+     U-011a and U-030b put on the record page and in the detail view): `<EmptyState
+     pose="stumped" {...notFound(kind, id)} testid="not-found" />`, keeping whatever link back
+     to the list the line had as a `Button variant="outline" size="sm"` child.
    - `web/src/routes/+error.svelte` (new): `<EmptyState pose="stumped" {...PAGE_NOT_FOUND}
      testid="not-found">` with a `Button href="/"` reading "Go to Weapons" for status 404, and
      `<ErrorState error={page.error?.message ?? ''} />` otherwise (`page` from `$app/state`).
@@ -153,10 +161,13 @@ the "question and message box" leftovers of F10.
 7. **Test ids.** Every existing id is kept by passing it as `testid`: `loading`, `pane-loading`,
    and each `*-error`, `*-errors` and `*-empty` id found in step 1 (for example `gear-error`,
    `wsim-error`, `sim-error`, `hit-errors`, `map-error`, `equip-error`, `char-save-error`,
-   `char-eval-error`, `compare-empty`, `room-empty`, `map-empty`, `wsim-empty`). Removed:
-   `options-notice`. New: `empty`, `error`, `unreachable`, `not-found`, `<id>-retry`,
-   `confirm-dialog`, `confirm-ok`, `confirm-cancel`. No file under `web/scripts/` refers to any
-   of these, so no script changes.
+   `char-eval-error`, `compare-empty`, `room-empty`, `map-empty`, `wsim-empty`). `not-found`
+   (U-011a, U-030b) is kept the same way. Removed: `options-notice`. New: `empty`, `error`,
+   `unreachable`, `<id>-retry`, `confirm-dialog`, `confirm-ok`, `confirm-cancel`. When this card
+   was written no file under `web/scripts/` referred to any of these; confirm with
+   `grep -nE "loading|not-found|options-notice|-(error|errors|empty)\b" web/scripts/*.cjs` and,
+   if a script waits on text or an element this card replaced, list it under `## Follow-ups`
+   (the scripts are outside this card).
 8. **Tests.**
    - `web/src/lib/states.test.ts`: `article`, both branches of `listEmpty`, `pickOne('item')`
      reads "Pick an item to see its details.", `loadFailed`, `notFound`.
@@ -187,6 +198,9 @@ Constraints that bite here:
 - No server change. No new dependency.
 - U-051 and U-052a/b are in the same wave and edit many of the same components: keep each edit
   to the state markup itself so that the branches merge.
+- The sweep lint is absolute, so this card runs after every card that writes UI (hence the long
+  `depends`): the cards of waves 2 to 5 are told to write `role="alert"` paragraphs and
+  "Loading..." lines, and would fail `npm test` if they merged after it.
 
 Decisions
 - Errors are one component with an `inline` form, so `role="alert"` has exactly one owner and

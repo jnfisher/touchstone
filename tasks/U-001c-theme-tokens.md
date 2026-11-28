@@ -81,8 +81,8 @@ not reach). Floating surfaces are `bg-popover text-popover-foreground border sha
      h-full w-full flex-col overflow-hidden rounded-md`.
    - Dialog: `open = $bindable(false)`, `title = 'Search'`, `description = 'Search every
      record'`; it renders `ui/dialog` `Root` and `Content` (class `overflow-hidden p-0
-     max-w-xl`) with the title and description in `sr-only` elements and the command `Root`
-     inside, passing `children` through.
+     max-w-xl`) with `ui/dialog`'s `Title` and `Description` (both `class="sr-only"`) and the
+     command `Root` inside, passing `children` through.
    - Input: a row `flex h-10 items-center gap-2 border-b px-3` with
      `@lucide/svelte/icons/search` (`size-4 text-muted-foreground`) and bits-ui `Command.Input`
      (`value = $bindable('')`, `h-10 w-full bg-transparent text-sm outline-none

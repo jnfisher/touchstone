@@ -56,22 +56,30 @@ forwards it to its interactive element). Colours come from theme tokens. Do not 
      onValueChange={() => (form.table = null)} />
    ```
    A select whose value can be `null` (`hit-char-class`, `sim-class`) maps `null` to `''` and back.
-   The selects: `exp-class`, `exp-race`, `hit-char-class`, the Hit Calculator's Attack select,
-   `sim-class`, `wsim-candidates`, `wsim-rounds`, `gear-goal`, `gear-order`. A native `onchange`
-   becomes `onValueChange`; the `title` on `gear-goal` goes to the trigger.
+   The nine selects: `exp-class`, `exp-race`, `hit-char-class`, `hit-char-strike`, `sim-class`,
+   `wsim-candidates`, `wsim-rounds`, `gear-goal`, `gear-order`. A native `onchange` becomes
+   `onValueChange`, `disabled` stays `disabled`, and the `title` on `gear-goal` is passed as a
+   prop (it lands on the trigger). A select that is the control of a wrapping `<label>` keeps
+   that label; where it had none, give the trigger an `aria-label` with the visible caption.
 3. **Checkboxes.** Every `<input type="checkbox">` becomes `Checkbox` from
    `$lib/components/ui/checkbox` with the same `bind:checked`, or `checked` plus
    `onCheckedChange` where the markup has a change handler today, and the same `disabled`. It stays
    inside its `<label>` so the text still toggles it.
-4. **Radios.** The Hit Calculator's `radios` snippet renders a `RadioGroup` from
-   `$lib/components/ui/radio-group` (`value={current}`, `onValueChange={(v) => set(v as T)}`,
-   `aria-label` the legend's text, `class="flex flex-wrap gap-x-4 gap-y-1"`) with one
-   `RadioGroupItem` per option carrying the option's `data-testid` and `disabled`, each in a
-   `<label>` with the option text (bold when chosen, as today).
+4. **Radios.** The Hit Calculator's `radios` snippet (parameters `name`, `options`, `current`,
+   `pick`, and the optional `disabled`) gains a parameter `label: string` right after `name`, and
+   its three call sites pass the text of the `<legend>` above them (`radios('type', 'Calculate',
+   ...)`, `'attacker', 'Attacker'`, `'defender', 'Defender'`); the `<fieldset>` and `<legend>`
+   stay. The snippet renders a `RadioGroup` from `$lib/components/ui/radio-group`
+   (`value={current}`, `onValueChange={(v) => pick(v as T)}`, `aria-label={label}`,
+   `class="flex flex-wrap gap-x-4 gap-y-1 text-sm"`) with one `RadioGroupItem` per option
+   (`value={o.value}`, `disabled={disabled(o.value)}`, `data-testid="hit-{name}-{o.value}"`), each
+   in a `<label>` with the option text (bold when chosen and dimmed when disabled, as today). The
+   native `name` attribute goes.
 5. **Buttons.** Every `<button>` becomes `Button` from `$lib/components/ui/button`:
-   - bordered actions: `variant="outline" size="sm"`;
-   - the one primary action of a tool (`sim-run`, and the run or refresh button of the Weapon
-     Simulator and of the Gear Planner): `size="sm"`, default variant;
+   - bordered actions (a `border` class today: `sim-reset`, `wsim-reroll` and the like):
+     `variant="outline" size="sm"`;
+   - a button that is `bg-primary` today (`sim-run` is the only one): `size="sm"`, default
+     variant. `gear-where` and `gear-where-close` are already `Button`s and do not change;
    - text links (`class="text-primary underline"`, the `link` class string in `GearPlanCalc`, "Open
      in Weapons", "Allow all again"): `variant="link" class="h-auto p-0"`; delete the `link` constant;
    - the Hit Calculator's arrow buttons: `variant="outline" size="icon-sm"`;

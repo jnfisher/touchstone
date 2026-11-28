@@ -3,7 +3,7 @@ id: U-052b
 title: Accessibility pass and the last hand-written controls
 model: sonnet
 phase: 7
-depends: [U-052a, U-033, U-040, U-041, U-042, U-043]
+depends: [U-052a, U-021, U-022, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044]
 touches:
   - web/package.json
   - web/src/lib/a11y.test.ts
@@ -33,8 +33,9 @@ strings instead of shared controls") and the accessibility half of this card pai
   (sizes `icon`, `icon-xs`, `icon-sm`, `icon-lg`).
 - `web/src/routes/+layout.svelte` (the shell of U-010: rail, top bar, `<main>`; and the bare
   layout used by `/map`).
-- The sites, found by step 1. When this card was written there were 83 `title=` attributes in 28
-  components, 12 hand-built `role="dialog"` overlays (`MenuDialogs.svelte`, `ResultsDialog`,
+- The sites, found by step 1. When this card was written there were 83 `title=` attributes (69
+  on HTML elements in 21 components, 2 on shared controls, the rest component props), 12
+  hand-built `role="dialog"` overlays (`MenuDialogs.svelte`, `ResultsDialog`,
   `RouteDialog`, `map/LeadsHereDialog`, `map/PresetEditDialog`, `map/MapLegend`, and others) and
   7 `svelte-ignore a11y_*` comments (`SplitPane.svelte`, `map/MapGrid.svelte`,
   `map/MapView.svelte`, `calc/GearPlanCalc.svelte`, `calc/MonsterSimCalc.svelte`,
@@ -45,7 +46,8 @@ strings instead of shared controls") and the accessibility half of this card pai
 1. **Survey** (keep the counts for the PR body):
    `cd web && npx svelte-check --tsconfig ./tsconfig.json --fail-on-warnings`,
    `grep -rn "svelte-ignore a11y" web/src`,
-   `grep -rnE "<[a-z][a-z0-9]*[^>]*\stitle=" web/src --include=*.svelte | grep -v "components/ui/"`,
+   `grep -rnE "<[a-z][a-z0-9]*[^>]*\stitle=" web/src --include=*.svelte | grep -v "components/ui/"`
+   (a tag split over several lines escapes this grep; the test of step 10 finds those),
    `grep -rn 'role="dialog"' web/src --include=*.svelte | grep -v "components/ui/"`,
    and the list in `web/src/lib/controls-legacy.ts`.
 2. **Warnings fail.** `web/package.json`: `"check": "svelte-kit sync && svelte-check --tsconfig
@@ -57,10 +59,21 @@ strings instead of shared controls") and the accessibility half of this card pai
    - a `<label>` without a control: wrap the control or use `for`/`id`;
    - an image or icon that carries meaning: `alt` or `aria-label`; a decorative one:
      `aria-hidden="true"`.
-   A `svelte-ignore a11y_*` comment may stay only for `a11y_no_noninteractive_tabindex` on a
-   scrollable region or a canvas-like surface that takes keyboard input (the map, a resize
-   handle, a log), with the reason in parentheses inside the comment. No other a11y rule is
-   ignored anywhere.
+   `--fail-on-warnings` fails on every compiler warning, not only the a11y ones: fix the others
+   at their cause too (an unused CSS selector is deleted; `state_referenced_locally` keeps the
+   `svelte-ignore` it has today where reading the first value is the intent).
+   A `svelte-ignore a11y_*` comment may stay in two cases only, each with the reason in
+   parentheses inside the comment:
+   - a scrollable region that must take focus to scroll by keyboard (a log, a long table):
+     `a11y_no_noninteractive_tabindex`;
+   - a surface whose keyboard path already exists and must not be doubled or moved: the map (its
+     `<svg>` takes the mouse, the element around it takes the keys) and the split pane's
+     `role="separator"` resize handle. These may name `a11y_no_noninteractive_tabindex`,
+     `a11y_no_noninteractive_element_interactions`, `a11y_no_static_element_interactions` and
+     `a11y_click_events_have_key_events`. Do not restructure them to silence the compiler:
+     behaviour does not change in this card.
+   No other a11y rule is ignored anywhere, and at most 6 such comments remain in `web/src`
+   (4 when this card was written, once the dialogs of step 5 are rebuilt).
 3. **Icon buttons are named.** Every `<Button>` whose `size` is `icon`, `icon-xs`, `icon-sm` or
    `icon-lg` has an `aria-label` that says what it does ("Close", "Reload the game data",
    "Remove filter").
@@ -69,19 +82,26 @@ strings instead of shared controls") and the accessibility half of this card pai
    snippet that receives the trigger props. It renders `Tooltip.Root`, `Tooltip.Trigger` with
    its `child` snippet calling `children(props)`, and `Tooltip.Content {side}` with the text.
    Use: `<Hint text="Reload the game data">{#snippet children(props)}<Button {...props}
-   ...>...</Button>{/snippet}</Hint>`. Then replace every `title=` attribute on an HTML element
-   outside `ui/`:
+   ...>...</Button>{/snippet}</Hint>`. `Hint` relies on the `Tooltip.Provider` the layout
+   already wraps the app in. Then replace every `title=` attribute that reaches the DOM outside
+   `ui/`: on an HTML element, on a shared control (`Button`, `Input`, `Textarea`, `Checkbox`,
+   `Switch`, `SimpleSelect`, `Badge`, `Chip`, which spread it onto their element) and on a
+   namespaced part (`<Tabs.Trigger title=...>`, `<Select.Trigger title=...>`):
    - on a control (button, input, chip, switch, select trigger, link): wrap it in `Hint`;
    - on a `<label>` or a table header that explains a field: move the text into a visible
      `text-muted-foreground text-xs` line under the control, or a `Hint` on the control;
    - on plain text that is only decoration or repeats the visible text: delete it.
-   `title` as a prop of a component (`<EmptyState title=...>`, `<Mark title=...>`) and the
-   `<title>` element are not affected.
+   `title` as a prop of any other component (`<EmptyState title=...>`, `<Mark title=...>`,
+   a tool frame's heading) and the `<title>` element are not affected.
 5. **Dialogs.** Every hand-built overlay (`role="dialog"` outside `ui/`) is rebuilt on
    `ui/dialog` (`Dialog.Root` with `open` bound, `Dialog.Content`, `Dialog.Title`, and
    `Dialog.Description` or `aria-describedby={undefined}`), which brings the focus trap, Escape
    and focus return. Each keeps its `data-testid` on `Dialog.Content`. A window-level `keydown`
-   handler that only closed such an overlay on Escape is deleted.
+   handler that only closed such an overlay on Escape is deleted. A panel that is not modal (it
+   has no backdrop and sits in the page beside what it explains: the map legend,
+   `data-testid="map-legend"`) is not a dialog and does not become one: its root becomes
+   `<section aria-label="...">` with the same label and test id, and its close control a
+   `Button`.
 6. **Landmarks.** In `+layout.svelte`, both the full shell and the bare `/map` layout: the first
    focusable element is `<a href="#main" class="bg-background text-foreground sr-only
    focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:rounded-md
@@ -109,16 +129,19 @@ strings instead of shared controls") and the accessibility half of this card pai
     case). It needs a tag scanner, because attributes hold `=>` and `{...}`: from a `<Name`
     start, read to the `>` that closes the tag at brace depth 0 and outside quotes. Cases:
     - `a11y ignores are rare and explained`: every `svelte-ignore a11y` comment in any file
-      names only `a11y_no_noninteractive_tabindex` and contains a `(` reason `)`.
+      names only rules from the four of step 2 and contains a `(` reason `)`, and there are at
+      most 6 of them.
     - `icon buttons have a name`: every `<Button` tag with `size="icon`... has `aria-label`.
-    - `no title attribute on elements`: no tag whose name starts with a lower-case letter has
-      a `title=` attribute.
+    - `no title attribute on elements`: no tag whose name starts with a lower-case letter,
+      contains a `.` (a namespaced part) or is one of `Button`, `Input`, `Textarea`,
+      `Checkbox`, `Switch`, `SimpleSelect`, `Badge`, `Chip` has a `title=` attribute.
     - `dialogs are the shared dialog`: no file contains `role="dialog"`.
     - `the shell has landmarks`: `/src/routes/+layout.svelte` contains `href="#main"`,
       `id="main"` and `aria-label="Sections"`.
     - `counts are live`: every tag with `data-testid="count"` has `aria-live`.
-    - `reduced motion is honoured`: `app.css` (through `../app.css?raw`) contains
-      `prefers-reduced-motion`.
+    - `reduced motion is honoured`: `app.css` (through `../app.css?raw`, which gives the
+      source because of the `test.css.include` line U-001a put in `web/vite.config.ts`;
+      without that line Vitest hands back an empty string) contains `prefers-reduced-motion`.
     - `no legacy controls left`: `LEGACY_CONTROL_FILES` has length 0.
 
 Constraints that bite here:
@@ -141,8 +164,15 @@ Decisions
   has no browser, and a rule that runs on every PR does more than one audit.
 - `title` attributes go: they do not show on keyboard focus or touch. One `Hint` wrapper keeps
   the replacement to three lines a site.
-- The only a11y ignore allowed is the focusable scroll or canvas region, which is correct
-  practice that the compiler cannot see.
+- The only a11y ignores allowed are the focusable scroll region and the two surfaces whose
+  keyboard path lives on another element (the map, the resize handle): correct practice that
+  the compiler cannot see, and rebuilding them here would change behaviour. The cap of 6 keeps
+  the exception from spreading.
+- The map legend stops claiming to be a dialog instead of becoming a modal one: a modal legend
+  would cover the map it is the key to.
+- The absolute lints (no `title=`, no hand-built dialog, no legacy control) need every card
+  that writes UI merged first, hence `depends` adds U-021, U-022, U-032, U-034b and U-044 to
+  the brief's list.
 - Sign or icon beside a better/worse colour, and met/unmet marks, belong to the detail and
   filter cards (U-020, U-031, U-032) that draw them; this card does not re-audit them.
 - An axe run in a real browser belongs with the screenshot check (U-053, manual workflow).
@@ -154,5 +184,7 @@ Decisions
 - `grep -rn 'role="dialog"' web/src --include=*.svelte | grep -v "components/ui/"` prints nothing.
 - `grep -rnE "<[a-z][a-z0-9]*[^>]*\stitle=" web/src --include=*.svelte | grep -v "components/ui/"` prints nothing.
 - `grep -rn "border-input" web/src --include=*.svelte --include=*.ts | grep -v "components/ui/"` prints nothing.
-- `grep -rn "svelte-ignore a11y" web/src | grep -v "a11y_no_noninteractive_tabindex"` prints nothing.
+- `grep -rn "svelte-ignore a11y" web/src --include=*.svelte | grep -v "("` prints nothing, and
+  `grep -rn "svelte-ignore a11y" web/src --include=*.svelte | wc -l` prints at most `6`.
+- `grep -rnE "<(Button|Input|Textarea|Checkbox|Switch|SimpleSelect|Badge|Chip|[A-Z][A-Za-z]*\.[A-Za-z]+)\b[^>]*\stitle=" web/src --include=*.svelte | grep -v "components/ui/"` prints nothing.
 - `tools/guard.sh` passes.

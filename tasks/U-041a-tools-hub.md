@@ -3,19 +3,19 @@ id: U-041a
 title: Tools hub, /tools routes and one tool frame
 model: sonnet
 phase: 7
-depends: [U-010]
+depends: [U-010b]
 touches:
   - web/src/lib/tools.ts
   - web/src/lib/tools.test.ts
   - web/src/lib/calc.ts
   - web/src/lib/calc.test.ts
+  - web/src/lib/nav.ts                 # the Tools group: the hub and the /tools/<slug> links
+  - web/src/lib/nav.test.ts
   - web/src/lib/menuactions.svelte.ts
   - web/src/params/tool.ts
-  - web/src/params/calc.ts
+  - web/src/params/calc.ts             # deleted
   - web/src/routes/tools/
   - web/src/routes/calc/
-  - web/src/routes/+layout.svelte      # only the links to the tools
-  - web/src/lib/components/            # only U-010's rail and bottom bar files that link to /calc/
   - web/src/lib/components/calc/ToolFrame.svelte
   - web/src/lib/components/calc/ToolCharacter.svelte
   - web/src/lib/components/calc/CalcFrame.svelte
@@ -34,8 +34,9 @@ touches:
 The five tools (Weapon Simulator, Gear Planner, Hit Calculator, Exp Calculator, Monster Attack
 Simulator) live at `/tools/<slug>`, are listed with a sentence each on a hub at `/tools`, and all
 sit in one frame: the same header, the same line saying which character the tool is using, the same
-inputs-beside-results body. `/calc` and `/calc/<name>` redirect. Closes the Tools part of F7 (tools
-get stable addresses) and F10 (no Calculators dropdown); U-041b then restyles the controls inside.
+inputs-beside-results body. `/calc` and `/calc/<name>` redirect, and the rail's Tools group gains
+the hub and points at the new addresses. Closes the Tools part of F7 (tools get the addresses the
+brief gives them); U-041b then restyles the controls inside.
 
 ## Read
 - `docs/ui-overhaul.md`: "Navigation" (the Tools row) and "Cut list".
@@ -50,8 +51,13 @@ get stable addresses) and F10 (no Calculators dropdown); U-041b then restyles th
   `attackName`, `useAnother`, `clearOverride`, `openSheet`), and the first lines of the markup of
   `ExpCalc`, `HitCalc`, `MonsterSimCalc` (`<CalcFrame ...>`, where `<UseCharacter>` sits) and of
   `WeaponSimCalc`, `GearPlanCalc` (the root `<div>` and `<PlanHeader ...>`).
-- The shell U-010 built: run `grep -rnE "/calc/|CALCULATORS|isCalc|calc-menu|calc-link" web/src`
-  and read each file it names.
+- The shell U-010b built: `web/src/lib/nav.ts` whole (`NavItem`, `NAV_GROUPS`, `isActive`,
+  `activeItem`, `activeGroup`: the Tools group is one item per `CALCULATORS` entry,
+  `id: 'tool-<slug>'`, `href: '/calc/<slug>'`) and `nav.test.ts`. `Rail.svelte` and
+  `BottomBar.svelte` under `web/src/lib/components/shell/` draw `NAV_GROUPS` with `isActive` and
+  need no edit here. Then run `grep -rnE "/calc/|CALCULATORS|CalcSlug|isCalc" web/src web/scripts`:
+  when this card was written the hits outside tests were `calc.ts`, `nav.ts`, `params/calc.ts`,
+  `routes/calc/` and `menuactions.svelte.ts` (case `hitCalc`).
 
 ## Do
 Constraints: web only. No request a tool sends and no number it shows changes. Svelte 5 runes,
@@ -94,26 +100,43 @@ import them).
    - `web/src/routes/tools/[slug=tool]/+page.svelte`: today's `[name=calc]/+page.svelte` with
      `page.params.slug`, keyed by slug, one branch per tool.
    - `web/src/routes/calc/+page.ts`: `redirect(307, '/tools')`.
-   - `web/src/routes/calc/[name]/+page.ts` (new, no matcher):
-     `export const load = ({ params, url }) => { redirect(307, legacyCalcPath(params.name) + url.search); };`
+   - `web/src/routes/calc/[name]/+page.ts` (new, no matcher; a `+page.ts` alone is a page here,
+     as `routes/+page.ts` and `routes/calc/+page.ts` already are):
+     ```ts
+     import { redirect } from '@sveltejs/kit';
+     import { legacyCalcPath } from '$lib/tools';
+     import type { PageLoad } from './$types';
+     export const load: PageLoad = ({ params, url }) => {
+       redirect(307, legacyCalcPath(params.name) + url.search);
+     };
+     ```
      Delete `web/src/routes/calc/[name=calc]/`.
 3. **`ToolCharacter.svelte`** replaces `UseCharacter.svelte` and the character half of
    `PlanHeader.svelte`. Props `{ current: CurrentCharacter; toggle?: boolean; ready?: boolean; prefix?: string }`
    (`toggle` false and `ready` true by default). One row, `data-testid="use-character"`:
    - with `toggle`: "Use current character" as a `Switch` (`$lib/components/ui/switch`) inside
-     its `<label>`, `data-testid="use-character-toggle"`, `checked={current.use}`,
-     `onCheckedChange={(v) => (current.use = v)}`, disabled while `current.character === undefined`;
-   - the note, `data-testid="use-character-note"`, in this order of cases: no character and an
-     override pending: "Loading {name}..."; no character: "No character is loaded. Pick one in the
-     top bar, or give the Sandbox a class and race."; with `toggle` and not `current.active`: "Off:
-     type the numbers in yourself."; otherwise (and, without `toggle`, only when `ready`) the who
-     text "{name}, {kind}, level {level}" in a span with
-     `data-testid={prefix ? `${prefix}-who` : 'use-character-who'}`, " (chosen for this tool)" for an
-     override, and for a realm character with `current.attackName` the sentence "Attack assumed:
-     {attackName} (a realm character has no saved attack)." exactly as `UseCharacter` words it;
+     its `<label>`, `data-testid="use-character-toggle"`,
+     `bind:checked={() => current.use, (v) => (current.use = v)}`, disabled while
+     `current.character === undefined`;
+   - the note, `data-testid="use-character-note"`. Let `src = current.source` and
+     `has = toggle ? current.character !== undefined : ready` (a calculator needs the evaluated
+     character, a planner only a class and race, which is what `PlanHeader` tested). Cases, first
+     match wins:
+     1. not `has` and `current.override !== undefined`: "Loading {src.name}...";
+     2. not `has`, with `toggle`: "No character is loaded. Pick one in the top bar, or give the
+        Sandbox a class and race."; without `toggle`: nothing (the planner's own
+        `*-no-character` card says it);
+     3. `toggle` and not `current.active`: "Off: type the numbers in yourself.";
+     4. otherwise the who text "{src.name}, {src.kind}, level {src.level}" (the kind and its comma
+        left out while `src.kind` is empty) in a span with
+        `data-testid={prefix ? `${prefix}-who` : 'use-character-who'}`, then " (chosen for this
+        tool)" when `src.via === 'override'`, and, when `src.realmId !== undefined` and
+        `current.attackName` is set, the sentence "Attack assumed: {attackName} (a realm character
+        has no saved attack)." exactly as `UseCharacter` words it;
    - "Open sheet" (`Button variant="link" class="h-auto p-0"`, `data-testid="use-character-sheet"`,
      `current.openSheet((p) => void goto(p))`) whenever the who text shows;
-   - when `current.realmAvailable`: `<CharacterDropdown characters={current.choices} selected=...
+   - when `current.realmAvailable`: `<CharacterDropdown characters={current.choices}
+     selected={current.override === undefined ? [] : [current.override]}
      label="Use another character" testid={prefix ? `${prefix}-use-another` : 'use-another'}
      onpick={([id]) => void current.useAnother(id)} />`, "Back to the active character"
      (`Button variant="outline" size="sm"`, `data-testid="use-another-reset"`) while an override is
@@ -154,11 +177,27 @@ import them).
    - Delete `CalcFrame.svelte`, `UseCharacter.svelte`, `PlanHeader.svelte`.
    - The two "No character is loaded" cards (`wsim-no-character`, `gear-no-character`) say "Pick one
      in the top bar, or give the Sandbox a class and race, and ..." (no "header", no "Character tab").
-6. **Links.** `menuactions.svelte.ts`, case `hitCalc`: `await go(toolHref('hit'))`. In the shell
-   files the Read grep named: the Tools group links to `/tools`, and its tool links are
-   `TOOLS.map` with `toolHref`; remove any Calculators dropdown that is left (`calc-menu`,
-   `calc-link-*`). A tools link is marked active when `page.url.pathname` starts with `/tools`.
-7. **Tests.** New `web/src/lib/tools.test.ts`:
+6. **Links.** `menuactions.svelte.ts`, case `hitCalc`: `await go(toolHref('hit'))`. In `nav.ts`:
+   - `NavItem` gains `exact?: boolean`; `isActive(item, pathname)` answers, for an `exact` item,
+     only whether the path is the `href` itself (a trailing slash ignored); other items are
+     unchanged (the `href` or a path under it).
+   - The Tools group's items become, in this order:
+     `{ id: 'tools', label: 'All tools', href: '/tools', exact: true }`, then
+     `TOOLS.map((t) => ({ id: `tool-${t.slug}`, label: t.label, href: toolHref(t.slug) }))`.
+     `nav.ts` imports `TOOLS` and `toolHref` from `./tools` and no longer imports `./calc`
+     (`tools.ts` imports neither `nav.ts` nor `calc.ts`).
+   So `/tools` marks "All tools", `/tools/hit` marks only "Hit Calculator", and both belong to the
+   Tools group. `Rail.svelte` and `BottomBar.svelte` are not edited: they draw whatever
+   `NAV_GROUPS` holds, which gives the new ids `rail-tools` and `bar-link-tools` and keeps
+   `rail-tool-<slug>` and `bar-link-tool-<slug>`.
+7. **Tests.** In `nav.test.ts`: 'lists a link per calculator' becomes 'lists the hub and a link per
+   tool' (the Tools items' hrefs are `['/tools', ...TOOLS.map((t) => toolHref(t.slug))]`, and the
+   first has `exact`); in 'marks the item a path belongs to' the tool lines read
+   `activeItem('/tools/hit')?.id` is `tool-hit`, `activeItem('/tools')?.id` is `tools`,
+   `activeGroup('/tools/hit')?.id` and `activeGroup('/tools')?.id` are `tools`, and
+   `isActive` of the `tools` item is false for `/tools/hit`; wherever else the file names
+   `/calc/hit` (the global-filter case, if U-020b has not removed it) it names `/tools/hit`.
+   New `web/src/lib/tools.test.ts`:
    - 'lists the five tools, planners first': the slugs are
      `['weapon-sim', 'gear-plan', 'hit', 'exp', 'monster-sim']` and every tool's group is in `TOOL_GROUPS`;
    - 'recognises tool slugs': `isTool('hit')` true; `isTool('coin')`, `isTool('weapons')` false;
@@ -167,22 +206,27 @@ import them).
      `/tools/hit`; `'swing'`, `'coin'`, `'backstab'`, `''` and `undefined` give `/tools`.
    In `calc.test.ts` delete 'knows the calculator slugs' and 'is in the calculators menu' (their
    subject moved) and the `CALCULATORS`/`isCalc` imports.
-8. **Script.** `web/scripts/calc-shots.cjs`: every `calc-menu` click followed by a `calc-link-<x>`
-   click becomes `await page.goto(`${base}/tools/<x>`)`. `use-character-toggle` is now a switch:
-   read it with `getAttribute('aria-checked')` and change it with `.click()` wherever the script
-   used `.isChecked()`, `.uncheck()` or the element's `checked` property.
+8. **Script.** `web/scripts/calc-shots.cjs` reaches each tool by clicking `rail-tool-<x>` (U-010b),
+   which still works; leave those clicks. `use-character-toggle` is now a switch: read it with
+   `(await toggle.getAttribute('aria-checked')) === 'true'` and change it with `.click()` wherever
+   the script used `.isChecked()`, `.uncheck()` or the element's `checked` property. Fix the
+   header comment's "Use current character" sentence if it no longer fits.
 9. **Docs.** `docs/design.md`, "Web UI": add that the tools are `/tools` (hub) and `/tools/<slug>`,
    listed in `web/src/lib/tools.ts`, all in `ToolFrame`, and that `/calc/*` redirects.
 
 Test ids. New: `tools-hub`, `tool-card-<slug>`, `tool-header`, `tool-back`, `tool-title`,
-`tool-inputs`, `tool-results`. Kept: `calc-exp`, `calc-hit`, `calc-monster-sim`, `calc-weapon-sim`,
-`calc-gear-plan`, `use-character`, `use-character-toggle`, `use-character-note`,
-`use-character-who`, `use-character-sheet`, `use-another`, `use-another-reset`, `wsim-who`,
-`gear-who`, `wsim-use-another`, `gear-use-another`, and every id inside the five tools. Removed:
-`calc-menu`, `calc-link-*`.
+`tool-inputs`, `tool-results`, and through `nav.ts` `rail-tools` and `bar-link-tools`. Kept:
+`rail-tool-<slug>`, `bar-link-tool-<slug>`, `calc-exp`, `calc-hit`, `calc-monster-sim`,
+`calc-weapon-sim`, `calc-gear-plan`, `use-character`, `use-character-toggle`,
+`use-character-note`, `use-character-who`, `use-character-sheet`, `use-another`,
+`use-another-reset`, `wsim-who`, `gear-who`, `wsim-use-another`, `gear-use-another`, and every id
+inside the five tools. Removed: none (`calc-menu` and `calc-link-*` went in U-010b).
 
 Decisions
 - Planners come first on the hub and in the rail: the brief calls them the front of the app.
+- The rail keeps a link per tool and gains "All tools" for the hub, rather than one "Tools" link:
+  the brief lists both the hub and each tool under the Tools group. The hub item is `exact` so a
+  tool page marks one rail item, not two.
 - The character line moves into the frame header for every tool; in the Monster Attack Simulator
   it used to sit inside the Defender block.
 - `cardCls` and `headingCls` from `styles.ts` are still used here; U-041b removes the control
@@ -193,10 +237,13 @@ Decisions
 
 ## Done when
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes;
-  `(cd web && npx vitest run src/lib/tools.test.ts src/lib/calc.test.ts src/lib/controls.test.ts)` passes.
+  `(cd web && npx vitest run src/lib/tools.test.ts src/lib/nav.test.ts src/lib/calc.test.ts src/lib/shell.test.ts src/lib/controls.test.ts)` passes.
   `tools/guard.sh` passes.
+- `grep -c "toolHref" web/src/lib/nav.ts` prints at least `1`, and `grep -n "exact" web/src/lib/nav.ts` prints at least two lines (the field and the hub item).
 - `grep -nE "<(input|select|textarea|button)([ >/]|$)|border-input" web/src/lib/components/calc/ToolFrame.svelte web/src/lib/components/calc/ToolCharacter.svelte web/src/routes/tools/+page.svelte "web/src/routes/tools/[slug=tool]/+page.svelte"` prints nothing.
-- `grep -rnE "CalcFrame|UseCharacter\b|PlanHeader|CALCULATORS|isCalc|calc-menu|calc-link" web/src web/scripts` prints nothing.
+- `grep -rnE "CalcFrame|UseCharacter\.svelte|<UseCharacter|PlanHeader|CALCULATORS|CalcSlug|isCalc" web/src web/scripts | grep -v "\.test\.ts"` prints nothing
+  (test files are left out because `shell.test.ts` names banned strings on purpose).
+- `ls web/src/lib/components/calc/CalcFrame.svelte web/src/lib/components/calc/UseCharacter.svelte web/src/lib/components/calc/PlanHeader.svelte web/src/params/calc.ts 2>/dev/null | wc -l` prints `0`.
 - `grep -rnE "['\"\`]/calc/" web/src --include=*.svelte --include=*.ts | grep -v "\.test\.ts"` prints nothing.
 - `test -f web/src/routes/tools/+page.svelte && test -f "web/src/routes/tools/[slug=tool]/+page.svelte" && test -f "web/src/routes/calc/[name]/+page.ts" && ! test -e "web/src/routes/calc/[name=calc]"` succeeds.
 - `grep -c "<ToolFrame" web/src/lib/components/calc/{ExpCalc,HitCalc,MonsterSimCalc,WeaponSimCalc,GearPlanCalc}.svelte` prints `1` for each file.

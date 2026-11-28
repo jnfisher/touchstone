@@ -76,9 +76,11 @@ The drawing is fixed below; do not redesign it. All shapes live in a `0 0 64 64`
    order: the two `FEET` ellipses, the stone and streak exactly as in `Mark`, then
    `POSE_PARTS[pose]` (all strokes `stroke-linecap="round"`, `fill="none"` on stroked parts).
    Same `title` rule as `Mark`. In the `working` pose the streak path has the class
-   `basil-streak`, animated in the component's `<style>`: opacity 1 to 0.45 and back, 1.2 s,
-   ease-in-out, infinite, alternate; inside `@media (prefers-reduced-motion: reduce)` the
-   animation is `none`.
+   `basil-streak`, set with the directive `class:basil-streak={pose === 'working'}` (a class
+   built in an expression makes the compiler report the selector as unused, and warnings fail
+   the check from U-052b on). It is animated in the component's `<style>`: opacity 1 to 0.45
+   and back, 1.2 s, ease-in-out, infinite, alternate; inside `@media (prefers-reduced-motion:
+   reduce)` the animation is `none`.
 4. `brand/Wordmark.svelte`: props `size: 'sm' | 'md' = 'md'`, `class?: string`. A `<span
    data-slot="wordmark" class="inline-flex items-center gap-2 font-display font-bold
    tracking-tight">` holding `<Mark>` (22 px for `md`, 18 px for `sm`, decorative) and the text

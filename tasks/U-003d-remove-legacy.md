@@ -65,8 +65,11 @@ the answer. `carried` and `stash` stay on the character document and keep feedin
 1. **Server.** Delete `bin/touchstone/src/item_manager.rs`, `pub mod item_manager;` in `lib.rs`,
    and in `api.rs` the five `/api/item-manager/{rows,action,delete,copy,add}` routes and
    `item_manager` in the `use crate::{...}` list. In `paste.rs` delete `add_rows_by_item` (its only
-   caller is gone) and the imports that become unused; everything else stays, including
-   `rows_from_stacks` and `character.set_saved_from_rows(&rows)` at the end of `paste_character`.
+   caller is gone), then any other `pub(crate)` item or import the compiler reports as unused
+   (`Asker`, `row_to_json`, `row_from_json`, `rows_from_stacks` and `sort_by_value_desc` are all
+   still used by `paste_character` and stay; `use touchstone_rules::item_manager;` stays for
+   `item_manager::gear_rows`). Everything else stays, including
+   `character.set_saved_from_rows(&rows)` at the end of `paste_character`.
    In the module comment and the field comments say "the item list" where they say the page holds
    an Item Manager.
 2. **Server tests.** Move from `tests/all/item_manager.rs` into `tests/all/paste.rs`: the helper
@@ -76,7 +79,9 @@ the answer. `carried` and `stash` stay on the character document and keep feedin
    old file called its own `app()`. Then
    delete `tests/all/item_manager.rs` and `mod item_manager;` in `tests/all/main.rs`. Add to
    `tests/all/paste.rs` `item_manager_routes_are_gone`: POST `{}` to each of the five removed
-   paths with `post` and assert `StatusCode::NOT_FOUND`.
+   paths with `post` (on an app from `app_for`) and assert `StatusCode::NOT_FOUND`. The eight
+   tests of the old file that drive `/api/item-manager/*` are not moved: their rules stay pinned by
+   `fixtures/rules/item_manager.json` in the rules crate.
 3. **Web: delete** `itemmanager.ts`, `itemmanager.svelte.ts`, `itemmanager.test.ts`,
    `itemmanager.store.test.ts`, `components/character/ItemManagerPanel.svelte`.
 4. **`paste.ts`.** Delete `SubCell`, `ItemRow`, `rowCells`, `rows?` from `CharacterPasteRequest`,
@@ -160,6 +165,8 @@ Decisions
   `cargo test -p touchstone paste_character_matches_fixture_cases` pass.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes;
   `(cd web && npx vitest run src/lib/paste.test.ts src/lib/contextmenu.test.ts src/lib/options.store.test.ts)` passes.
-- `grep -rnE "item-manager|itemmanager|[iI]temManager|setShop|addShopItems" web/src bin/touchstone/src/api.rs bin/touchstone/src/lib.rs` prints nothing.
+- `grep -rnE "item-manager|itemmanager|[iI]temManager|setShop|addShopItems" web/src bin/touchstone/src/api.rs bin/touchstone/src/lib.rs` prints nothing,
+  and `grep -n "item_manager" bin/touchstone/src/api.rs bin/touchstone/src/lib.rs bin/touchstone/tests/all/main.rs` prints nothing.
+- `grep -rn "paste-rows\|rowCells\|setRows" web/src` prints nothing.
 - `ls bin/touchstone/src/item_manager.rs bin/touchstone/tests/all/item_manager.rs 2>/dev/null | wc -l` prints `0`.
 - `git diff --stat main -- crates fixtures` is empty.

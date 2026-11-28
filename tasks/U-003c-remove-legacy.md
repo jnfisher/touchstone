@@ -57,8 +57,11 @@ changes.
 1. **Server.** In `api.rs` delete the routes `/api/characters/import` and
    `/api/characters/{name}/export.mmec`. In `character.rs` delete `CharacterDto::to_mmec`,
    `CharacterDto::from_mmec`, `apply_world`, `stem`, `ImportQuery`, `import`, `percent_encode`,
-   `export`, and the imports that become unused (`mmec`, `ExtraEntry`, `Mmec`; `ItemStack` stays
-   for `gear_rows` and `set_saved_from_rows`). Keep `equip_slot` (`realm.rs` uses it) and
+   `export`, and the imports that become unused. The `mmec` import shrinks to
+   `use touchstone_rules::mmec::ItemStack;` (`gear_rows` and `set_saved_from_rows` still build
+   `ItemStack`s, and the type is defined in that module); `unprocessable`, `Query`, `IntoResponse`,
+   `Profile`, `spell_is_bless_spell` and `LEARNED` are still used elsewhere in the file. Keep
+   `equip_slot` (`realm.rs` uses it) and
    `usable_env` (`combat_setup.rs` uses it); rename the section comment to
    `// ---------- placing items in slots ----------`. Reword the doc comments on the fields:
    `carried`/`stash`: "Items the character carries or has stashed (MME's Item Manager lists). A
@@ -73,9 +76,10 @@ changes.
    "value": "311,48,310,"}, {"section": "Compare", "key": "MonsterCompare", "value": "7,3,"}]}`,
    then `GET` it and assert both entries come back unchanged (comment above it: the entry names
    are the ones `web/src/lib/compare.ts` writes). Add `mmec_routes_are_gone`: `GET
-   /api/characters/Zed/export.mmec` is 404, and `POST /api/characters/import` with a body is not a
-   success (axum answers 405: the path now only matches `/api/characters/{name}`, which has no
-   POST) and leaves `data/characters` without a file. Keep `raw` only if a test still uses it.
+   /api/characters/Zed/export.mmec` is 404, and `POST /api/characters/import` with a body is
+   `StatusCode::METHOD_NOT_ALLOWED` (the path now only matches `/api/characters/{name}`, which has
+   no POST) and `e.dir.path().join("data/characters/import.json")` does not exist afterwards. Keep
+   `raw` (the new test needs it for the POST with a raw body).
 3. **Web client.** In `character.ts` delete `exportUrl`, `importUrl`, `isMmecName` and the client's
    `importMmec`; the comment above `carried` becomes "Items carried and stashed, and extra
    section/key/value entries (the compare lists); the server keeps them with the character." In
@@ -91,14 +95,26 @@ changes.
 6. **Web tests.** `character.test.ts`: delete the block 'mmec import and export'.
    `character.store.test.ts`: delete the block 'mmec import in the store' and `importMmec` from its
    fake client. Remove the `importMmec: vi.fn()` line from the fake clients in
-   `active.store.test.ts`, `compare.store.test.ts`, `options.store.test.ts`,
-   `settings.autoload.test.ts`, `itemmanager.store.test.ts` and
-   `components/calc/current.store.test.ts` (whichever of them have it).
+   `active.store.test.ts`, `options.store.test.ts`, `settings.autoload.test.ts`,
+   `itemmanager.store.test.ts` and `components/calc/current.store.test.ts`.
+   `compare.store.test.ts` uses the import in a test, so it needs more than a line:
+   - `fakeClient` loses the `importMmec` mock, its entry in `client` and in the returned object;
+   - 'loads an imported character with its lists and carries them through the next save' becomes
+     'loads a saved character with its lists and carries them through the next save': instead of
+     the import, put the same document straight into the fake's files
+     (`files.set('Imported', { ...newCharacter(), name: 'Imported', extra: [...the five entries...] })`)
+     and `await chars.load('Imported')`; every assertion after that stays as it is. The comment
+     above it reads "the [Compare] entries as MME's SaveCharacter writes them (comma-terminated
+     lists)";
+   - the doc comment of the helper `compareSection` reads "The [Compare] entries of a document's
+     `extra`, laid out as an INI section so the expected text stays readable."
+   No file under `web/src` may name the format after this step (the "Done when" grep).
 7. **Docs.** `docs/design.md`: in "Data" the sentence "MME `.mmec` files (INI format) can be
    imported and exported." goes; in "Server and API" delete the import/export bullet.
    `docs/differences.md`: replace the body of "## .mmec import and export (P4-24)" with one line:
    "Removed in U-003c. `touchstone_rules::mmec` still parses and writes the format and keeps its
-   fixtures; nothing in the server or the web app uses it." In "## Options menu and shell (P4-31)"
+   fixtures; the server uses only its `ItemStack` type, for a character's carried and stashed
+   items." In "## Options menu and shell (P4-31)"
    change "The web app imports `.mmec` files from the Character tab, and the header's refresh
    button" to "The header's refresh button".
 
@@ -120,5 +136,6 @@ Decisions
   `cargo test -p touchstone carried_stacks_feed_the_gear_pass` pass.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes.
 - `grep -rni "mmec" web/src web/scripts` prints nothing.
-- `grep -rnE "to_mmec|from_mmec|export\.mmec|characters/import|rules::mmec|apply_world" bin/touchstone/src` prints nothing.
+- `grep -rnE "to_mmec|from_mmec|export\.mmec|characters/import|apply_world|Mmec\b|mmec::(parse|write|LOAD_ORDER|fix_attack_for_weapon)" bin/touchstone/src` prints nothing,
+  and `grep -rn "rules::mmec" bin/touchstone/src` prints exactly one line (the `ItemStack` import in `character.rs`).
 - `git diff --stat main -- crates fixtures` is empty.
