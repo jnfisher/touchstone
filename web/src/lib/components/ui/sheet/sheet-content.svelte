@@ -2,7 +2,8 @@
 	export type SheetSide = "top" | "right" | "bottom" | "left";
 
 	const SIDE_CLASSES: Record<SheetSide, string> = {
-		top: "inset-x-0 top-0 border-b",
+		// Capped like the other three sides, or the content's own scrolling never starts and a long sheet runs off screen.
+		top: "inset-x-0 top-0 max-h-full border-b",
 		right: "inset-y-0 right-0 h-full w-3/4 max-w-sm border-l",
 		// Height-capped and rounded: the phone navigation opens from here and must leave the page visible.
 		bottom: "inset-x-0 bottom-0 max-h-[85vh] rounded-t-xl border-t",

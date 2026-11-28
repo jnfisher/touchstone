@@ -30,3 +30,16 @@
 	style={style ? `${TOKEN_STYLE} ${style}` : TOKEN_STYLE}
 	{...restProps}
 />
+
+<style>
+	/* The variables above only reach the dark close button; svelte-sonner's light one is fixed greys. */
+	:global([data-slot="sonner"] [data-sonner-toast][data-styled="true"] [data-close-button]) {
+		color: var(--normal-text);
+		border-color: var(--normal-border);
+	}
+
+	:global([data-slot="sonner"] [data-sonner-toast][data-styled="true"]:hover [data-close-button]:hover) {
+		background: var(--normal-bg-hover);
+		border-color: var(--normal-border-hover);
+	}
+</style>
