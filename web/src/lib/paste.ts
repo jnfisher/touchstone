@@ -370,9 +370,24 @@ export function characterChanges(
   add("Extra weight", before.add_weight, after.add_weight);
   add("Use extra weight", before.use_add_weight, after.use_add_weight);
   // the Sandbox has no list of what is carried, so the preview is where a change to it shows
-  const count = (l?: { item: number; qty: number }[]) => (l ?? []).reduce((n, s) => n + s.qty, 0);
-  add("Carried items", count(before.carried), count(after.carried));
-  add("Stashed items", count(before.stash), count(after.stash));
+  type Stack = { item: number; qty: number };
+  const count = (l?: Stack[]) => (l ?? []).reduce((n, s) => n + s.qty, 0);
+  // the quantity of each item, whatever the order or the split into stacks: a paste can swap one
+  // item for another and leave the count where it was, and that still changes weight and abilities
+  const held = (l?: Stack[]) => {
+    const m = new Map<number, number>();
+    for (const s of l ?? []) m.set(s.item, (m.get(s.item) ?? 0) + s.qty);
+    return [...m]
+      .filter(([, q]) => q !== 0)
+      .sort((x, y) => x[0] - y[0])
+      .join(";");
+  };
+  const stacks = (label: string, b?: Stack[], a?: Stack[]) => {
+    const swapped = count(b) === count(a) && held(b) !== held(a);
+    add(label, count(b), swapped ? `${count(a)} (different items)` : count(a));
+  };
+  stacks("Carried items", before.carried, after.carried);
+  stacks("Stashed items", before.stash, after.stash);
   const learned = (d: CharacterDoc) => d.learned_spells.filter((n) => n > 0).length;
   add("Learned spells", learned(before), learned(after));
   return out;

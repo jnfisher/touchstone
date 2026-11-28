@@ -78,6 +78,8 @@ Removed in U-003d; `touchstone_rules::item_manager` and its fixture stay.
 - `SaveCharacter` keeps the saved quantity in an Integer, so a CARRIED/STASH row with a quantity past 32767 is
   run-time error 6 there. `POST /api/paste/character` leaves the saved `carried`/`stash` lists as they were
   for such a list; the rest of the paste still applies.
+- Reset All Character Fields asks "Clear saved weapon, armour, spell, and monsters lists?" without MME's second
+  sentence, "The item manager is cleared regardless."; the blank character it starts carries and stashes nothing.
 
 ## Monster Attack Simulator window (P4-28b)
 
@@ -234,8 +236,8 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
 
 - `bHideRecordNumbers` is the `hide_record_numbers` key of `settings.json` (MME: `HideRecordNumbers` in settings.ini, off
   unless 1). The server reads it for the explorer lists, detail panes, the ability list, spell casts, chests and the Rooms
-  tab; the Rooms tab's own checkbox is gone. The monster-heal text of the character's combat setup and the Item Manager and
-  paste paths still show record numbers (they pass false; follow-up).
+  tab; the Rooms tab's own checkbox is gone. The monster-heal text of the character's combat setup still shows record
+  numbers (it passes false; follow-up).
 - The Spells list's "remove filters" call (the Spell Book's) and the Kai auto-learn switch are not endpoint options.
 - The class/race builder's text is shrunk (8 to 12 px) to fit the detail pane instead of scrolling; the text is unchanged.
 

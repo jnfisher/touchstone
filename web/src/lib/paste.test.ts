@@ -215,4 +215,19 @@ describe("preview of changes", () => {
     expect(same).not.toContain("Carried items");
     expect(same).not.toContain("Stashed items");
   });
+
+  it("shows carried items that changed without the count changing", () => {
+    const before = { ...newCharacter("A"), carried: [{ item: 5, qty: 1 }], stash: [{ item: 7, qty: 2 }] };
+    // one item swapped for another: the count is the same and the weight and abilities are not
+    const swapped = { ...before, carried: [{ item: 9, qty: 1 }] };
+    expect(characterChanges(before, swapped, names)).toEqual([
+      { label: "Carried items", before: "1", after: "1 (different items)" },
+    ]);
+    // the same items split into other stacks are not a change
+    const rewritten = {
+      ...before,
+      stash: [{ item: 7, qty: 1 }, { item: 7, qty: 1 }],
+    };
+    expect(characterChanges(before, rewritten, names)).toEqual([]);
+  });
 });

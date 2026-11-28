@@ -789,6 +789,34 @@ async fn a_paste_saves_its_carried_and_stash_rows() {
     );
 }
 
+// The page sends no `rows`: the paste starts from the saved lists and writes them back.
+#[tokio::test]
+async fn a_paste_without_rows_keeps_the_saved_lists() {
+    let (_d, app) = app_for(char_world(&fixture("paste_char")["header"]["data"]));
+    let req = json!({
+        "character": { "level": 1, "stats": [0,0,0,0,0,0],
+            "carried": [{ "item": 325, "qty": 2 }], "stash": [{ "item": 298, "qty": 1 }] },
+        "text": "stat",
+    });
+    let (status, got) = post(&app, "/api/paste/character", &req).await;
+    assert_eq!(status, StatusCode::OK, "{got}");
+    let rows = got["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 2, "{got}");
+    // LoadCharacter adds the carried rows first; the flag carries the quantity
+    assert_eq!(rows[0]["text"], "325");
+    assert_eq!(rows[0]["subs"][1]["text"], "CARRIED x2");
+    assert_eq!(rows[1]["text"], "298");
+    assert_eq!(rows[1]["subs"][1]["text"], "STASH");
+    assert_eq!(
+        got["character"]["carried"],
+        json!([{ "item": 325, "qty": 2 }])
+    );
+    assert_eq!(
+        got["character"]["stash"],
+        json!([{ "item": 298, "qty": 1 }])
+    );
+}
+
 /// `PUT /api/settings` with `hide_record_numbers` switched.
 async fn put_hide(app: &axum::Router, hide: bool) {
     let get = Request::builder()
@@ -823,6 +851,7 @@ async fn paste_rows_follow_the_hide_record_numbers_setting() {
     assert_eq!(st, StatusCode::OK, "{shown}");
     put_hide(&app, true).await;
     let (_, hidden) = post(&app, "/api/paste/character", &req).await;
+    // the shop cell is GetShopRoomNames(shop, 0, bHideRecordNumbers)
     assert_eq!(
         shop(&shown),
         "Junkyard, Entrance (1/168), Portal Room (1/2337)"
