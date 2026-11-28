@@ -1,6 +1,6 @@
 ---
 id: U-004b
-title: Structured detail API: monsters, spells, shops, classes and races
+title: Structured detail API (monsters, spells, shops, classes, races)
 model: sonnet
 phase: 7
 depends: [U-004a]
@@ -11,6 +11,7 @@ touches:
   - bin/touchstone/src/panes.rs
   - bin/touchstone/tests/all/structured.rs
   - bin/touchstone/tests/all/monsters.rs
+  - bin/touchstone/tests/all/panes.rs
   - web/src/lib/detail.samples.ts
   - web/src/lib/detail.test.ts
   - docs/design.md
@@ -149,7 +150,7 @@ named, not pasted. The web samples are invented records, never MME data.
    (not 0; a class also skips 59), worded on the env `class_race_pane` builds; empty when the
    pane's `text` is empty. No badges.
 6. **Tests**, added to `bin/touchstone/tests/all/structured.rs` (make the helpers of
-   `monsters.rs` you need `pub(crate)`):
+   `monsters.rs` and `panes.rs` you need `pub(crate)`; change nothing else in `panes.rs`):
    - `monster_facts_mirror_the_lines`: every monster of case `nochar` of
      `fixtures/rules/monster_detail.json` and of the character case
      `monster_panes_match_the_oracle_with_a_character` uses. For each: the "HPs" cell starts with

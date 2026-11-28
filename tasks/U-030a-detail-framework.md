@@ -1,6 +1,6 @@
 ---
 id: U-030a
-title: Detail framework: the view and its parts
+title: Detail framework (the view and its parts)
 model: opus
 phase: 7
 depends: [U-004a, U-004b, U-001b]
@@ -45,7 +45,13 @@ nothing outside `web/src/lib/components/detail/` except the docs paragraph.
 
 1. **`view.ts`** (pure, no Svelte import), exporting:
    ```ts
-   export interface Tile { id: string; label: string; value: string; unit?: string; hint?: string; tone?: Tone }
+   export interface Tile {
+     id: string; label: string; value: string;
+     unit?: string;      // after the value, muted ("/ round")
+     sub?: string;       // a second, smaller line under the value
+     hint?: string;      // tooltip
+     tone?: Tone;
+   }
    export interface DetailAction {
      id: string; label: string;
      href?: string;                                   // a link; otherwise run
@@ -58,7 +64,8 @@ nothing outside `web/src/lib/components/detail/` except the docs paragraph.
      mode: 'panel' | 'page';
      hasCharacter: boolean;       // the request carried a character: met/unmet and "vs worn" are its
      hideNumbers: boolean;        // the "hide record numbers" setting
-     onLink?: (t: RefTarget) => void;                 // for a target with no URL (a room list)
+     // for a target with no URL (a room list); `from` is the row it was on
+     onLink?: (t: RefTarget, from?: { label: string; chance: string }) => void;
      onMenu?: (e: { part: 'line' | 'shopLine' | 'ref'; index: number }) => void;
      onRoute?: (alt: boolean) => void;
      onReachCompute?: () => void;
@@ -131,16 +138,18 @@ nothing outside `web/src/lib/components/detail/` except the docs paragraph.
      list. A tile (`data-testid="tile-{id}"`, `bg-muted rounded-md px-2.5 py-1.5`,
      `title={hint}`) is the label (`text-muted-foreground text-[11px] font-medium tracking-wide
      uppercase`) over the value (`num text-base font-medium` plus `toneClass`, left-aligned
-     with `text-left`) with the unit after it in `text-muted-foreground text-xs`.
+     with `text-left`) with the unit after it in `text-muted-foreground text-xs`, and `sub`,
+     when set, under it in `text-muted-foreground text-xs`.
    - `DetailSection.svelte`: props `title: string`, `count?: number`, `testid = 'detail-section'`,
      `children: Snippet`. `<section data-testid={testid} class="mb-4">` with an `<h4>` in the
      small uppercase muted style and the count after it in `num`.
    - `FactTable.svelte`: props `rows: { label: string; value: string; tone?: Tone; numeric?:
      boolean }[]`. A `<dl>` grid `grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5`;
      a row with an empty label spans both columns; `numeric` adds `num text-left`.
-   - `ChipList.svelte`: props `items: { label: string; target?: RefTarget | null; tone?: Tone;
-     title?: string }[]`, `onLink?`. `Badge`s in a wrapping row; an item with a `targetHref`
-     passes it as the badge's `href` (and `data-item` for an item target).
+   - `ChipList.svelte`: props `items: { label: string; target?: RefTarget | null; href?:
+     string; tone?: Tone; title?: string }[]`. `Badge`s (`badgeVariant(tone)`) in a wrapping
+     row; an item with an `href`, or else with a `targetHref`, passes it as the badge's `href`
+     (and `data-item` for an item target).
    - `RequirementList.svelte`: props `requirements: Requirement[]`. Root
      `data-testid="requirements"`; one row each with `data-met={metState(r)}`: an icon
      (`@lucide/svelte/icons/check` in `text-positive`, `x` in `text-destructive`, `minus` in
@@ -161,7 +170,9 @@ nothing outside `web/src/lib/components/detail/` except the docs paragraph.
      then "in {via}" and the `note` in muted text), the chance cell (`chanceText`, `num`, fixed
      narrow width), and for the `shops` group two more `num` cells, `buy` and `sell`, under the
      column heads "Buy" and "Sell". A row calls `onMenu(index)` on `contextmenu` (without
-     preventing the default).
+     preventing the default). Its `RecordLink` gets `onLink={(t) => onLink?.(t, { label:
+     source.label, chance: chanceText(source.chance) })}`; `SourcesTable`'s own `onLink` prop
+     has the signature of `DetailContext.onLink`.
    - `LinesTable.svelte`: props `lines: PaneLine[]`, `ctx: DetailContext`. Root
      `data-testid="pane-lines"`. For each group of `groupLines` a `DetailSection`
      (`testid="lines-{section}"`, `LINE_SECTION_TITLE`) with the two-column `<dl>` of today's
@@ -169,8 +180,9 @@ nothing outside `web/src/lib/components/detail/` except the docs paragraph.
      line with `toneClass(cell.tone)`. As today: on a line whose kind is `reach_compute` the
      first cell is a `Button variant="link"` with `data-testid="pane-reach-compute"` calling
      `ctx.onReachCompute`; on a `routeLine(kind)` line it is one with `data-testid="pane-route"`
-     calling `ctx.onRoute(alt)`; on a line with a target it is a `RecordLink`; a right-click on a
-     line calls `ctx.onMenu({ part: 'line', index })`.
+     calling `ctx.onRoute(alt)`; on a line with a target it is a `RecordLink` (its `onLink`
+     forwards to `ctx.onLink` with `{ label: the cell's text, chance: '' }`); a right-click on
+     a line calls `ctx.onMenu({ part: 'line', index })`.
    - `GenericBody.svelte`: props `pane: Pane`, `ctx: DetailContext`. What a kind without its own
      body shows: each group of `groupRows(pane.rows)` as a `DetailSection`
      (`testid="pane-group"`) with a `FactTable` (a right-click on a `shop_line` row calls

@@ -1,6 +1,6 @@
 ---
 id: U-004a
-title: Structured detail API: envelope, sources and items
+title: Structured detail API (envelope, sources, items)
 model: opus
 phase: 7
 depends: []
@@ -171,7 +171,7 @@ export interface ItemFacts {
 | `type`, `slot`, `armour_type`, `weapon.type`, `weapon.min/max/speed/str_req`, `weight`, `limit`, `price`, `uses`, `flags`, `in_game` | model (`encum` is `weight`; `hands` is 2 for weapon types 1 and 3) | `flags` and `uses` to the `flags` and `uses` rows; `speed`, `str_req`, `limit` to the `summary` row |
 | `ac`, `dr` | model, divided by 10 | `summary` row "AC/DR: a/b": `a` is `ac` rounded up to a whole number, `b` is `dr` |
 | `level_req`, `accuracy`, `weapon.bs_accuracy` | rules (`ItemFacts`, step 1) | `summary` row "LVL Req", "Accy", "BS" |
-| `abilities`, `casts` | rules (`ItemFacts`) | the `abilities` and `casts` rows, rebuilt and compared whole |
+| `abilities`, `casts` | rules (`ItemFacts`) | the `abilities` row, rebuilt and compared whole; each cast's effect and chance found in the `casts` row, in order |
 | `class_ok`, `classes`, `races`, `negates` | model numbers; names from the record | each entry of the matching row starts with the name |
 | `requirements`, `usable` | model + `Ctx::who`; `usable` is `item_is_usable_by_char` | `strength` to the `notice` row; `usable` implication test |
 | `damage` | rules (`ItemFacts.attack`) | the `weapon_damage` row, rebuilt and compared whole |
@@ -277,8 +277,8 @@ data in the web samples: they are invented records.
      Option<AttackDamage>, attack_type: i32, attack_level: Option<i32>, forced_stealth: bool }`
    - `ItemDetail` gains `pub facts: ItemFacts`.
    Fill it in `Run::steps` without changing a line that builds text: in the ability loop push an
-   `ItemAbility` for every non-empty `t` appended to `s_abil` (cases 116, 22/105/106/135 and the
-   default); in case 43 push `ItemCast { spell: v, effect: eq, percent: n_percent }`; after the
+   `ItemAbility` for every `t` that is not blank and is appended to `s_abil` (cases 116,
+   22/105/106/135 and the default); in case 43 push `ItemCast { spell: v, effect: eq, percent: n_percent }`; after the
    loop set `level_req = lvl_req`, `bs_accuracy = bs_acc`, `accuracy = n_acc` (after the item's own
    `accy` is added); in the "Compared to" loop push `ComparedTo { slot, number: other.number }`;
    in the weapon block, inside `if dmg.swings > 0.0`, set `attack = Some(dmg.clone())`,
@@ -286,7 +286,7 @@ data in the web samples: they are invented records.
    attack == 4 && force_calc`. In `pull_item_detail`'s error arm also reset `run.out.facts` to its
    default.
    Test in `crates/touchstone-rules/tests/all/item_detail.rs`, inside the loop of
-   `item_detail_matches_the_oracle` (or a second test that walks the same cases): the non-empty
+   `item_detail_matches_the_oracle` (or a second test that walks the same cases): the
    `facts.abilities[].text` joined with `", "` equals the `Abilities` row's value, there is one
    `facts.casts` entry per ability 43 of the item, and `facts.attack.is_some()` exactly when a
    `WeaponDamage` row exists.
@@ -315,8 +315,8 @@ data in the web samples: they are invented records.
    `structured::sources(&out.references)` for every kind.
 5. **Sources.** For each `RefJson` `r`:
    - `display`: the first cell's text when the row has cells and that text is not blank, else
-     `r.text`. `note`: `r.text` when the row has cells and the row is not a percent row (its tag
-     is not a number), else `null`.
+     `r.text`. `note`: `r.text` when the row has cells, `r.text` is not blank and the row is
+     not a percent row (its tag is not a number), else `null`.
    - `chance`: when the row has cells and `val(r.tag) > 0`, that number. Otherwise, after the
      steps below, a trailing ` (N%)` on the label is cut off and `N` becomes the chance.
    - value: the text after the last `" - Value: "` is cut off; with a `/` in it, `buy` is the
@@ -389,9 +389,9 @@ data in the web samples: they are invented records.
      w/{n}qnd"` when above 0 and `")"`, `", Avg Extra: {avg_hit}"` with `" (avg
      {avg_swing}/swing)"` when the two differ, `" - 1st Round: {damage} dmg @ {swings} swings"`,
      and must equal the row; the row's label must equal `attack.label` plus `" (@lvl {n})"` when
-     `at_level` is set. The `casts` value is rebuilt as `"[{name as the text has it}, {effect}"`
-     + `", {chance}%]"` or `"]"`: assert each entry of the row ends with `", {effect}]"` or
-     `", {effect}, {chance}%]"` in order. Assert more than 30 items were checked per case.
+     `at_level` is set. In the `casts` row's value, searching forward from the end of the
+     previous match, each cast's `", {effect}]"` (or `", {effect}, {chance}%]"` with a chance)
+     is found. Assert more than 30 items were checked per case.
    - `compare_blocks_are_tables`: case `warrior-full`; for every block, `against.name` is the
      label after "Compared to "; for each stat among `speed`, `weight`, `accuracy`, `str_req`,
      `limit` with a non-zero `diff` the text contains MME's token (`Speed: `, `Weight: `,
