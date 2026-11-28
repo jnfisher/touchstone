@@ -25,7 +25,8 @@ those now. Step 3 starts with a `git pull`.
 Steps 1, 2 and 4's model choice were done on 2026-11-28 (see "Scope and model" in
 `docs/ui-overhaul.md`, section "Item art (phase 8)"): ComfyUI is at `http://100.103.72.64:8188`,
 not localhost; the model is Z-Image Turbo; signs and scrolls are out; identical descriptions
-share one image. The 12-item samples are in `~/touchstone-art/samples/`. Do not start the full
+share one image; the 1024 px PNG masters stay on magi (e.g. `~/touchstone-art/masters/`)
+and only the WebP files are handed over. The 12-item samples are in `~/touchstone-art/samples/`. Do not start the full
 run until John says so.
 
 ## Ground rules
