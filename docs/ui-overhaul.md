@@ -212,6 +212,18 @@ rules modules stay.
   run book must agree.
 - **One house style**, so 2,000 images look like one set: a single object, centred, on dark slate,
   painterly, no text, no hands, no figures.
+- **Scope and model** (John, 2026-11-28, after a 12-item look test on magi):
+  - **Model:** Z-Image Turbo (`cyberrealistic_zit_v10_fp8` with the Qwen3 text encoder on the
+    CPU). It follows the prose descriptions far better than SDXL models; Juggernaut XL turned a
+    chainmail coif into a knight's bust. About 36 s per 1024 px image on magi.
+  - **Left out:** signs (`item_type` 3: scenery such as alleys, boulders, gravestones) and
+    scrolls (`item_type` 9: a few boilerplate texts). They show the type glyph.
+  - **Everything else with a description is drawn.** No "found in game" or "mundanity" filter:
+    tests of both cut interesting items (quest keys, Demonslayer, red dragon boots).
+  - **One image per distinct description.** Items whose description text is identical share
+    one image (seed = the lowest item number in the group), written once per item number.
+  - On the 2026-11-28 snapshot: 1,974 items, 1,882 with a description, 1,204 after the cuts,
+    1,172 distinct descriptions, so about 11¾ hours in one resumable overnight run.
 - **Storage.** Images are never committed. They live in the server's `art_dir` (default
   `<data_dir>/art`) as `items/<number>.webp`; the server serves them and the UI shows them in the
   detail header, the item popover and the character's slot grid, with the slot or type glyph as
