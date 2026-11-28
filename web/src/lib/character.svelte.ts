@@ -222,7 +222,7 @@ export function createCharacterStore(
       replace(fromServer(next), keep);
       scheduleSave();
     },
-    /** Replace the document wholesale (tests). */
+    /** Replace the document wholesale (a realm character's input, tests). */
     set(next: Partial<CharacterDoc>) {
       replace(fromServer(next), undefined);
     },

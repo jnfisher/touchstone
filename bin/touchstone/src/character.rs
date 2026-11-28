@@ -146,7 +146,8 @@ pub struct ExtraDto {
     pub value: String,
 }
 
-/// Most `.mmec` keys a character keeps beyond the modelled ones (a real file has about 80).
+/// Most `extra` entries a character keeps (an MME character file has about 80 keys beyond the
+/// modelled ones).
 const MAX_EXTRA: usize = 500;
 /// `SaveCharacter` writes at most this many Item Manager rows per list.
 const MAX_STACKS: usize = 50;
