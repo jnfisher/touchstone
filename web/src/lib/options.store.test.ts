@@ -9,8 +9,6 @@ import { createMonsterFilterStore } from './monsters.svelte';
 import { createDamageStore } from './monsterdamage.svelte';
 import { emptyStatus, type DamageClient } from './monsterdamage';
 import { createOptionsStore } from './options.svelte';
-import { createSettingsStore } from './settings.svelte';
-import { defaultSettings, type Settings, type SettingsClient } from './settings';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -47,12 +45,6 @@ function setup(answers: Record<string, string | undefined> = {}) {
 	const damage = createDamageStore(dmgClient as unknown as DamageClient);
 	const boxes = createMonsterFilterStore(undefined);
 	const bar = createGlobalFilterStore(undefined);
-	let server: Settings = defaultSettings();
-	const settingsClient = {
-		get: vi.fn(async () => structuredClone(server)),
-		put: vi.fn(async (s: Settings) => ((server = structuredClone(s)), structuredClone(s)))
-	};
-	const settings = createSettingsStore(settingsClient as unknown as SettingsClient);
 	const asked: string[] = [];
 	const ask = vi.fn(async (title: string, text: string) => {
 		asked.push(`${title}: ${text}`);
@@ -63,9 +55,9 @@ function setup(answers: Record<string, string | undefined> = {}) {
 		reachabilityStatus: vi.fn(async () => reached(false)),
 		computeReachability: vi.fn(async () => reached(reachOk))
 	};
-	const opts = createOptionsStore({ chars, cmp, damage, boxes, bar, settings, ask, reachability });
+	const opts = createOptionsStore({ chars, cmp, damage, boxes, bar, ask, reachability });
 	return {
-		opts, chars, cmp, damage, boxes, bar, settings, asked, ask, dmgClient, settingsClient, reachability,
+		opts, chars, cmp, damage, boxes, bar, asked, ask, dmgClient, reachability,
 		failReach: () => (reachOk = false)
 	};
 }
@@ -189,21 +181,5 @@ describe('Options menu actions', () => {
 		const x = setup();
 		x.opts.openSettings();
 		expect(x.opts.settingsOpen).toBe(true);
-	});
-
-	it('the two checked items persist through the settings API and keep the other settings', async () => {
-		const x = setup();
-		await x.settings.load();
-		expect(x.opts.jumpToCompare).toBe(false);
-		await x.opts.toggleJumpToCompare();
-		expect(x.opts.jumpToCompare).toBe(true);
-		await x.opts.toggleShopsFirst();
-		const sent = x.settingsClient.put.mock.calls.at(-1)![0];
-		expect(sent.jump_to_compare).toBe(true);
-		expect(sent.shops_first).toBe(true);
-		expect(sent.monster_sim_rounds).toBe(500);
-		await x.opts.toggleJumpToCompare();
-		expect(x.opts.jumpToCompare).toBe(false);
-		expect(x.opts.shopsFirst).toBe(true);
 	});
 });

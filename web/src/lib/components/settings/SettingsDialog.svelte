@@ -80,11 +80,21 @@
 	function byCharacterChanged() {
 		const s = settings.current;
 		const block = draft.byCharacter && characterName ? (character.doc.exp_hr ?? defaultBlock()) : s.exp_per_hour.global;
-		const keep = { simRounds: draft.simRounds, autoLoad: draft.autoLoad, hideNumbers: draft.hideNumbers, by: draft.byCharacter };
+		// only the models and knobs are reloaded; every other box keeps what was typed or ticked
+		const keep = {
+			simRounds: draft.simRounds,
+			autoLoad: draft.autoLoad,
+			hideNumbers: draft.hideNumbers,
+			shopsFirst: draft.shopsFirst,
+			jumpToCompare: draft.jumpToCompare,
+			by: draft.byCharacter
+		};
 		draft = toDraft(s, block);
 		draft.simRounds = keep.simRounds;
 		draft.autoLoad = keep.autoLoad;
 		draft.hideNumbers = keep.hideNumbers;
+		draft.shopsFirst = keep.shopsFirst;
+		draft.jumpToCompare = keep.jumpToCompare;
 		draft.byCharacter = keep.by;
 	}
 
@@ -272,10 +282,20 @@
 					Open the last character at start
 				</label>
 				<h3 class="{legend} mt-5">Lists and details</h3>
-				<label class="flex items-center gap-2 text-sm">
-					<input type="checkbox" class="accent-primary size-4" bind:checked={draft.hideNumbers} data-testid="settings-hide-numbers" />
-					Hide record numbers
-				</label>
+				<div class="flex flex-col gap-1.5">
+					<label class="flex items-center gap-2 text-sm">
+						<input type="checkbox" class="accent-primary size-4" bind:checked={draft.hideNumbers} data-testid="settings-hide-numbers" />
+						Hide record numbers
+					</label>
+					<label class="flex items-center gap-2 text-sm">
+						<input type="checkbox" class="accent-primary size-4" bind:checked={draft.shopsFirst} data-testid="settings-shops-first" />
+						Show shops first in an item's sources
+					</label>
+					<label class="flex items-center gap-2 text-sm">
+						<input type="checkbox" class="accent-primary size-4" bind:checked={draft.jumpToCompare} data-testid="settings-jump-compare" />
+						Open Compare after adding a record to it
+					</label>
+				</div>
 				<h3 class="{legend} mt-5">View (this browser)</h3>
 				<div class="flex flex-col gap-1.5">
 					<label class="flex items-center gap-2 text-sm">

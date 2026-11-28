@@ -4,6 +4,7 @@
 	import { api, type ClassRec, type Item, type Race } from '$lib/api';
 	import { getSandboxStore, getActiveCharacter, openLastCharacter, rememberLastCharacter } from '$lib/character.svelte';
 	import { cardCls } from '../calc/styles';
+	import { Button } from '$lib/components/ui/button';
 	import { getOptionsStore } from '$lib/options.svelte';
 	import CombatDialog from './CombatDialog.svelte';
 	import { combatPrefill } from '$lib/handoff.svelte';
@@ -48,6 +49,10 @@
 	$effect(() => rememberLastCharacter(store.storedName));
 
 	const options = getOptionsStore();
+	// The options store's resets edit the active character, which is this sandbox only while no realm character
+	// is active; with one active they would clear its copy and leave the sandbox as it is.
+	const realmActive = $derived(active.choice.kind === 'realm');
+	const RESET_BLOCKED = 'Make the sandbox the active character first';
 	let combat = $state(false);
 	let combatGoto = $state<{ backstab?: number; spell?: number }>();
 	// a menu's "Set Combat Backstab Weapon" / "Set as Combat Attack/Heal Spell" opens the setup on that choice
@@ -127,6 +132,20 @@
 			onclick={() => (combat = true)}
 			data-testid="char-combat"
 			>Combat{store.evaluated?.attack_name ? `: ${store.evaluated.attack_name}` : ''}</button
+		>
+		<Button
+			variant="outline"
+			disabled={realmActive}
+			title={realmActive ? RESET_BLOCKED : undefined}
+			onclick={() => void options.clearLearnedSpells()}
+			data-testid="char-clear-spells">Clear learned spells</Button
+		>
+		<Button
+			variant="outline"
+			disabled={realmActive}
+			title={realmActive ? RESET_BLOCKED : undefined}
+			onclick={() => void options.resetAllCharacterFields()}
+			data-testid="char-reset">Reset character</Button
 		>
 		<span class="text-muted-foreground ml-auto text-xs" data-testid="char-status">{statusText}</span>
 	</div>

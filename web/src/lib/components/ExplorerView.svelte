@@ -39,6 +39,8 @@
 	} from '$lib/explorers';
 	import { openRoute } from '$lib/routeactions.svelte';
 	import { getOptionsStore } from '$lib/options.svelte';
+	import { spellBook } from '$lib/spellbook.svelte';
+	import { Button } from '$lib/components/ui/button';
 	import { isRoomList } from '$lib/rooms';
 	import { toColDefs } from '$lib/grid/columns';
 	import DataGrid from '$lib/grid/DataGrid.svelte';
@@ -465,6 +467,7 @@
 			{#if chestNote}<span class="text-muted-foreground text-sm" role="status" data-testid="chest-note">{chestNote}</span>{/if}
 		{/if}
 		{#if slug === 'spells' && !list}
+			<Button variant="outline" size="sm" onclick={() => spellBook.show()} data-testid="spell-book-open">Spell book</Button>
 			<label class="flex items-center gap-1 text-sm" title="Calculate the combat numbers of each spell">
 				<input type="checkbox" bind:checked={spellBar.calcCombat} data-testid="spell-calc-combat" />
 				Calc. Combat

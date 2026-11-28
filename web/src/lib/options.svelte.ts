@@ -1,6 +1,10 @@
-// The Options menu's actions (frmMain `mnuOptionsItems_Click` and the two checked items under it), wired to
-// the page's stores. The rules run on the server; this routes between the character, the filters, the compare
-// lists and the monster damage / reachability calculations, and asks MME's confirmation questions.
+// The actions that used to be MME's Options menu (frmMain `mnuOptionsItems_Click`), wired to the page's stores.
+// The menu itself is gone; each action is shown where it applies: the reachability and monster damage
+// calculations in the Monsters list's Calculate menu (and the pane's Reachable row), Clear learned spells, Reset
+// character and the game-text import on the Sandbox, Clear all filters on the global filter bar, Settings behind
+// the header's button. The menu's two ticks are fields of the Settings dialog and are not here. The rules run on
+// the server; this routes between the character, the filters, the compare lists and the calculations, and asks
+// MME's confirmation questions.
 import { api, type ReachabilityStatus } from './api';
 import { getCharacterStore, type CharacterStore } from './character.svelte';
 import { readLists, writeLists } from './compare';
@@ -12,7 +16,6 @@ import { getGlobalFilterStore, type GlobalFilterStore } from './globalfilter.sve
 import { getMonsterFilterStore, type MonsterFilterStore } from './monsters.svelte';
 import { canCalculate, damageWho } from './monsterdamage';
 import { getDamageStore, type DamageStore } from './monsterdamage.svelte';
-import { getSettingsStore, type SettingsStore } from './settings.svelte';
 
 export type Ask = (
 	title: string,
@@ -26,7 +29,6 @@ export interface OptionsDeps {
 	damage?: DamageStore;
 	boxes?: MonsterFilterStore;
 	bar?: GlobalFilterStore;
-	settings?: SettingsStore;
 	ask?: Ask;
 	reachability?: Pick<typeof api, 'reachabilityStatus' | 'computeReachability'>;
 }
@@ -44,7 +46,6 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 	const damage = deps.damage ?? getDamageStore();
 	const boxes = deps.boxes ?? getMonsterFilterStore();
 	const bar = deps.bar ?? getGlobalFilterStore();
-	const settings = deps.settings ?? getSettingsStore();
 	const ask: Ask = deps.ask ?? ((t, x, c) => dialogs.ask(t, x, c));
 	const reachApi = deps.reachability ?? api;
 
@@ -96,19 +97,12 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 		get canCalcPartyDamage() {
 			return !damage.busy;
 		},
-		/** The menu items name who they calculate for. */
+		/** The Calculate menu's items name who they calculate for. */
 		get charDamageLabel() {
 			return `Calc. Monster Dmg vs Char (${damageWho('char', chars.doc.name, [])})`;
 		},
 		get partyDamageLabel() {
 			return `Calc. Monster Dmg vs Party (${boxes.partyNames.length ? boxes.partyNames.join(', ') : 'party boxes'})`;
-		},
-		/** The two checked items. */
-		get jumpToCompare() {
-			return settings.current.jump_to_compare;
-		},
-		get shopsFirst() {
-			return settings.current.shops_first;
 		},
 		refreshReach,
 
@@ -199,14 +193,6 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 		},
 		openSettings() {
 			settingsOpen = true;
-		},
-		async toggleJumpToCompare(): Promise<void> {
-			await settings.setToggle('jump_to_compare', !settings.current.jump_to_compare);
-			if (settings.error) notice = settings.error;
-		},
-		async toggleShopsFirst(): Promise<void> {
-			await settings.setToggle('shops_first', !settings.current.shops_first);
-			if (settings.error) notice = settings.error;
 		}
 	};
 }

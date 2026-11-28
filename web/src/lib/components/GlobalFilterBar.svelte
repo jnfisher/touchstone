@@ -5,6 +5,8 @@
 	import { getCharacterStore } from '$lib/character.svelte';
 	import { characterReady, isFiltering, MAX_BOX } from '$lib/globalfilter';
 	import { getGlobalFilterStore } from '$lib/globalfilter.svelte';
+	import { getOptionsStore } from '$lib/options.svelte';
+	import { Button } from '$lib/components/ui/button';
 
 	// MME's global filter frame: it applies to every explorer list at once. "Use character"
 	// mirrors the Character tab (class, race, level, alignment are then its own and read-only
@@ -129,4 +131,7 @@
 	>
 		Reset
 	</button>
+	<Button variant="outline" size="sm" onclick={() => getOptionsStore().removeAllFilters()} data-testid="clear-all-filters">
+		Clear all filters
+	</Button>
 </div>

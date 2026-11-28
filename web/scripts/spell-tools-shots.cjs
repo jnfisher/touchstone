@@ -18,8 +18,7 @@ const out = '/tmp/P4-32/shots';
 	// the Spell Book: a mage at level 40
 	await page.goto(`${base}/spells`);
 	await page.waitForSelector('.ag-row');
-	await page.getByTestId('tools-menu').click();
-	await page.getByTestId('tools-spell-book').click();
+	await page.getByTestId('spell-book-open').click();
 	await page.getByTestId('spell-book').waitFor();
 	await page.getByTestId('book-class').selectOption({ label: 'Mage' });
 	await page.getByTestId('book-level').fill('40');

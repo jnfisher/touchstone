@@ -117,8 +117,8 @@ Removed in U-003d; `touchstone_rules::item_manager` and its fixture stay.
 
 ## Monsters explorer (P4-08)
 
-- The Monsters list and pane start with MME's start-up damage arrays (nothing calculated) until the Options menu's
-  calculation fills them (see "Monster damage actions (P4-30)").
+- The Monsters list and pane start with MME's start-up damage arrays (nothing calculated) until the Monsters list's
+  Calculate menu fills them (see "Monster damage actions (P4-30)").
 - The Monsters list and pane use `settings.json`'s simulation rounds (500 by default) where the oracle ran 1000, and
   run `CalculateAverageLairs` first as MME does while starting, so a damage limit that falls between simulated values
   can list a monster the oracle did not.
@@ -214,7 +214,7 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
   on loaded tables, so there is no failure path.
 - `ReachIsMonsterOK` computes on demand in MME (the filter freezes the window for a few seconds). The server does the
   same for the "Reachable only" list filter; the monster pane shows "(double-click to compute)" until the user runs
-  Calculate Reachability, and the header's Options menu item stands in for the double-click (the Monsters tab keeps a "Reachability computed" chip).
+  Calculate Reachability, and the Monsters list's Calculate menu stands in for the double-click (the Monsters tab keeps a "Reachability computed" chip).
 - The result belongs to one load: reloading the data drops it, as loading another database does in MME.
 - The fixture runs on a slice of the stock database (about 5,000 rooms; the whole map is too large to commit). The
   port was also compared with the oracle on the full stock map (26,694 rooms, 87,147 edges): every edge column, the
@@ -246,6 +246,14 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
 
 ## Options menu and shell (P4-31)
 
+- The Options menu itself was removed in U-010a, with the header's one-item Tools menu. Each action is shown where it
+  applies: Calculate Reachability, the two monster damage calculations and Clear Calculated Monster Dmg in the
+  Monsters list's "Calculate" menu; Clear Learned Spells and Reset All Character Fields as the Sandbox's "Clear
+  learned spells" and "Reset character" buttons, beside "Import from game text" (Paste Character); Remove All Filters
+  as "Clear all filters" on the global filter bar; Settings behind the header's button; the two checked items as
+  ticks in the Settings dialog, saved with its Save instead of on click; the Spell Book as a button on the Spells
+  list. The bullets below describe the actions, which are unchanged. The two Sandbox buttons are disabled while a
+  realm character is the active one: the actions edit the active character, which is then not the Sandbox's.
 - Not ported: Import Character from NMR, Export Character to NMR and Reload MME. The header's refresh button reads a
   live game database again.
 - Reset All Character Fields does not ask "Unload character file first (no save)?". The browser autosaves the open
@@ -701,7 +709,7 @@ is picked, and nothing is written to the realm or to the saved sandbox character
   figure (the party's damage output and exp/hr would be placeholders). The realm input therefore carries a normal
   attack: the wielded weapon, or bare hands when none is wielded, for every class, casters included. The sheet and
   each calculator say so. A punch default was rejected: it gives no damage for classes without a martial art.
-- The status chip and the Options items name the character or party the damage was calculated for; MME shows no name.
+- The status chip and the Calculate menu's items name the character or party the damage was calculated for; MME shows no name.
 - Reachability does not depend on a character, so there is nothing for it to follow.
 
 ## Weapon simulator (W-001)
