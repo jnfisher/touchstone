@@ -198,8 +198,11 @@ registers by its two files in `kinds/`.
       (invented data only): `writes a range` (equal and different ends); `builds the tiles in
       order` (with a damaging cast: `level, mana, energy, amount, round, duration`; a healing
       cast names the tile "Heal"; `cast: null` leaves `level, mana` and `energy` when above
-      0); `an instant spell has no unit`; `lists the facts that apply` (ids with and without
-      `resist`, `cap`, `removes`; `chance` and `oom` only when the cast used the character);
+      0); `an instant spell has no unit`; `the mana tile is the round's total for a spell cast
+      more than once` (`mana` 5 with `cast.casts` 3 and `cast.mana_cost` 15 gives "15" and
+      the sub "5 each"; `casts` 1, or `cast: null`, gives "5" and no sub); `lists the facts
+      that apply` (ids with and without `resist`, `cap`, `removes`; `difficulty` for 40, not
+      for 0 or 200; `chance` and `oom` only when the cast used the character);
       `says whether the character can cast it` (three cases); `starts the level picker at the
       character's level, else at the required level`; `validLevel` (0, 32767, 32768, 1.5,
       null); `offers the five actions` (the first is pressed and reads "Learned" when learned).
@@ -225,8 +228,8 @@ Test ids. Kept: `shop-controls`, `charm`, `charm-note`, `spell-effect`, `spell-l
 edit the scripts. Removed: none that a
 test or script names (the two "Show Buying" and "Show Selling" boxes had no id). New:
 `spell-detail`, `spell-usable`, `spell-facts`, `spell-classes`, `spell-abilities`,
-`shop-detail`, `price-table`, `shop-training`, `charm-mine`, `charm-sell-note`, and through the framework
-`action-learn`, `action-combat`, `action-bless`, `action-casts`, `action-counters`,
+`shop-detail`, `price-table`, `shop-training`, `charm-mine`, `charm-sell-note`, and through
+the framework `action-learn`, `action-combat`, `action-bless`, `action-casts`, `action-counters`,
 `tile-level`, `tile-mana`, `tile-energy`, `tile-amount`, `tile-round`, `tile-duration`,
 `tile-levels`, `tile-markup`, `tile-stock`, `tile-training`, `tile-class`.
 
