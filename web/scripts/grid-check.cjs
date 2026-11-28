@@ -1,5 +1,6 @@
 // Local check, not run in CI: for every explorer tab at 1600 px, reports truncated headers or
-// cells (text wider than its box), then exercises find-as-you-type and Ctrl+C, and saves a
+// cells (text wider than its box) and the height of the first row (28 px, the compact density a
+// fresh browser profile gets), then exercises find-as-you-type and Ctrl+C, and saves a
 // screenshot per tab into scripts/screenshots/ (git-ignored). Needs a running `touchstone serve`.
 //   node web/scripts/grid-check.cjs [baseUrl]
 const { chromium } = require('playwright');
@@ -7,7 +8,8 @@ const path = require('node:path');
 
 const base = process.argv[2] ?? 'http://127.0.0.1:8370';
 const out = path.join(__dirname, 'screenshots');
-const tabs = ['weapons', 'armour', 'spells', 'monsters', 'shops', 'items', 'races', 'classes', 'rooms'];
+// Rooms is not here: it opens on the map and has no list until a search is run.
+const tabs = ['weapons', 'armour', 'spells', 'monsters', 'shops', 'items', 'races', 'classes'];
 
 (async () => {
 	const browser = await chromium.launch();
@@ -22,13 +24,14 @@ const tabs = ['weapons', 'armour', 'spells', 'monsters', 'shops', 'items', 'race
 		const cut = await page.evaluate(() => {
 			const over = (el) => el.scrollWidth > el.clientWidth + 1;
 			const heads = [...document.querySelectorAll('.ag-header-cell-text')].filter(over).map((e) => e.textContent);
-			const cells = [...document.querySelectorAll('.ag-center-cols-container .ag-cell')]
+			const cells = [...document.querySelectorAll('.ag-row .ag-cell')]
 				.filter(over)
 				.map((e) => e.textContent);
 			return { heads, cells: cells.slice(0, 5) };
 		});
-		if (cut.heads.length || cut.cells.length) bad++;
-		console.log(tab, 'truncated', JSON.stringify(cut));
+		const rowHeight = await page.evaluate(() => document.querySelector('.ag-row').getBoundingClientRect().height);
+		if (cut.heads.length || cut.cells.length || rowHeight !== 28) bad++;
+		console.log(tab, 'truncated', JSON.stringify(cut), 'row height', rowHeight);
 		await page.screenshot({ path: path.join(out, `${tab}.png`) });
 	}
 	// Find + copy on weapons.

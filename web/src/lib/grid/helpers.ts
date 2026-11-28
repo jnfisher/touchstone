@@ -1,25 +1,31 @@
 // Pure helpers for DataGrid, kept free of AG Grid and the DOM so Vitest can cover them.
 
+import { PADS } from "./theme";
+
 export type Measure = (text: string) => number;
 
-/** Room for cell padding, and for the sort arrow + filter button beside a header label. */
-const CELL_PAD = 40;
-const HEADER_PAD = 92;
-const MIN_WIDTH = 48;
+/** The narrowest a column is sized or dragged to. */
+export const MIN_WIDTH = 40;
 const MAX_WIDTH = 420;
 /** Rows measured per column; rooms has tens of thousands and sizing must stay instant. */
 const SAMPLE = 3000;
 
-/** Width that fits the header and the widest value (not only the rows currently rendered). */
+/**
+ * Width that fits the header and the widest value (not only the rows currently rendered). The
+ * header leaves room for the sort arrow only: the filter button lies over the cell and takes no
+ * width. `measureHeader` is for a header set in another face than the cells.
+ */
 export function fitWidth(
   header: string,
   values: readonly string[],
   measure: Measure,
+  pad: { cell: number; header: number } = PADS.compact,
+  measureHeader: Measure = measure,
 ): number {
-  let w = measure(header) + HEADER_PAD;
+  let w = measureHeader(header) + pad.header;
   const step = Math.max(1, Math.ceil(values.length / SAMPLE));
   for (let i = 0; i < values.length; i += step)
-    w = Math.max(w, measure(values[i]) + CELL_PAD);
+    w = Math.max(w, measure(values[i]) + pad.cell);
   return Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.ceil(w)));
 }
 

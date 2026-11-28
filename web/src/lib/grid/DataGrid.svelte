@@ -5,29 +5,25 @@
 		createGrid,
 		themeQuartz,
 		type ColDef,
+		type ColGroupDef,
 		type GridApi
 	} from 'ag-grid-community';
 	import { onMount } from 'svelte';
 	import { filterReset } from '$lib/explorer-state.svelte';
-	import { findNext, fitWidth, loadWidths, saveWidths, toTsv, type Widths } from './helpers';
+	import { getViewStore } from '$lib/view.svelte';
+	import { MIN_WIDTH, findNext, fitWidth, loadWidths, saveWidths, toTsv, type Measure, type Widths } from './helpers';
+	import { PADS, gridThemeParams } from './theme';
 
 	ModuleRegistry.registerModules([AllCommunityModule]);
 
-	// Every colour is a CSS variable from app.css, so the grid follows the dark/light class
-	// on <html> with no per-theme code here.
-	const theme = themeQuartz.withParams({
-		backgroundColor: 'var(--card)',
-		foregroundColor: 'var(--foreground)',
-		headerBackgroundColor: 'var(--muted)',
-		headerTextColor: 'var(--foreground)',
-		borderColor: 'var(--border)',
-		oddRowBackgroundColor: 'var(--background)',
-		rowHoverColor: 'var(--accent)',
-		selectedRowBackgroundColor: 'var(--accent)',
-		accentColor: 'var(--ring)',
-		inputBorder: { color: 'var(--input)' },
-		browserColorScheme: 'inherit'
-	});
+	// The density comes from the shared view options rather than a prop, so every list follows the
+	// one switch without the places that mount a grid passing anything. The store is fetched outside
+	// the derived: state first created inside a derived is not tracked by it, and the first grid on
+	// a page may be what creates the store.
+	const view = getViewStore();
+	const density = $derived(view.options.density);
+	// The density the grid's theme and widths were last built for.
+	let applied: typeof density | undefined;
 
 	let {
 		rows,
@@ -48,7 +44,7 @@
 		onRowClick
 	}: {
 		rows: T[];
-		columnDefs: ColDef<T>[];
+		columnDefs: (ColDef<T> | ColGroupDef<T>)[];
 		getRowId?: (row: T) => string;
 		/** Row id to show as selected; changes are applied without echoing back through onSelect. */
 		selectedId?: string;
@@ -81,29 +77,50 @@
 
 	const stored = () => (typeof localStorage === 'undefined' ? undefined : localStorage);
 
-	/** Saved width if the user resized the column, else a width that fits header and every value. */
-	function sizeColumns() {
+	/**
+	 * Saved width if the user resized the column, else a width that fits header and every value.
+	 * Text is measured in the face it is drawn in: numbers are mono and headers are smaller, and at
+	 * these paddings measuring them in the cell's face would cut values off.
+	 */
+	function sizeColumns(refit = true) {
 		if (!api) return;
-		const cs = getComputedStyle(host.querySelector('.ag-cell') ?? host);
 		const ctx = document.createElement('canvas').getContext('2d');
-		const measure = ctx
-			? (t: string) => {
-					ctx.font = cs.font || '13px sans-serif';
-					return ctx.measureText(t).width;
-				}
-			: (t: string) => t.length * 8;
+		const fonts: string[] = [];
+		const measureAs = (el: Element | null): Measure => {
+			const font = getComputedStyle(el ?? host).font || '13px sans-serif';
+			fonts.push(font);
+			if (!ctx) return (t) => t.length * 8;
+			return (t) => {
+				ctx.font = font;
+				return ctx.measureText(t).width;
+			};
+		};
+		const text = measureAs(host.querySelector('.ag-cell:not(.ag-right-aligned-cell)'));
+		const numeric = measureAs(host.querySelector('.ag-cell.ag-right-aligned-cell'));
+		const head = measureAs(host.querySelector('.ag-header-cell-text'));
 		const saved = loadWidths(stored(), storageKey);
 		const nodes: NonNullable<ReturnType<GridApi<T>['getRowNode']>>[] = [];
 		api.forEachNode((n) => nodes.push(n));
 		const widths = api.getAllDisplayedColumns().map((col) => {
 			const key = col.getColId();
 			if (saved[key]) return { key, newWidth: saved[key] };
-			const header = col.getColDef().headerName ?? key;
+			const def = col.getColDef();
+			const header = def.headerName ?? key;
 			const values = nodes.map((n) => String(api!.getCellValue({ rowNode: n, colKey: key, useFormatter: true }) ?? ''));
-			return { key, newWidth: fitWidth(header, values, measure) };
+			const measure = [def.type].flat().includes('rightAligned') ? numeric : text;
+			return { key, newWidth: fitWidth(header, values, measure, PADS[density], head) };
 		});
 		api.setColumnWidths(widths, true, 'api');
 		onWidth?.(widths.reduce((a, w) => a + w.newWidth, 0) + 20);
+		// A face that has not loaded yet was measured as its fallback; fit once more when it is in.
+		const late = refit && document.fonts ? fonts.filter((f) => !document.fonts.check(f)) : [];
+		if (late.length) {
+			void Promise.all(late.map((f) => document.fonts.load(f)))
+				.then(() => {
+					if (api && !api.isDestroyed()) sizeColumns(false);
+				})
+				.catch(() => {});
+		}
 	}
 
 	function currentWidths(): Widths {
@@ -191,12 +208,14 @@
 	}
 
 	onMount(() => {
+		applied = density;
 		api = createGrid<T>(host, {
-			theme,
+			theme: themeQuartz.withParams(gridThemeParams(density)),
 			columnDefs,
 			rowData: rows,
 			getRowId: getRowId ? (p) => getRowId(p.data) : undefined,
-			defaultColDef: { sortable: true, filter: true, resizable: true, minWidth: 48 },
+			defaultColDef: { sortable: true, filter: true, resizable: true, minWidth: MIN_WIDTH },
+			tooltipShowDelay: 400,
 			getRowClass: (p) => {
 				const st = p.data && rowState?.(p.data);
 				return st ? `ts-row-${st}` : undefined;
@@ -253,6 +272,15 @@
 	});
 
 	$effect(() => {
+		// Read before the early return so the effect depends on it whatever the grid's state.
+		const next = density;
+		// Not on the first run: the grid is created with this density, and sized when its data arrives.
+		if (!api || next === applied) return;
+		applied = next;
+		api.setGridOption('theme', themeQuartz.withParams(gridThemeParams(next)));
+		sizeColumns();
+	});
+	$effect(() => {
 		void filterReset.epoch;
 		api?.setFilterModel(null);
 	});
@@ -279,6 +307,59 @@
 <div bind:this={host} class="h-full w-full"></div>
 
 <style>
+	/* Numbers: one face with fixed-width figures, so digits line up down a column. */
+	:global(.ag-right-aligned-cell) {
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+	}
+	/*
+	 * The header's filter button lies over the cell instead of taking width, so a short header is as
+	 * narrow as its values; it shows only while the header is hovered, focused or filtering.
+	 */
+	:global(.ag-header-cell .ag-header-cell-filter-button) {
+		position: absolute;
+		right: 4px;
+		top: 50%;
+		transform: translateY(-50%);
+		opacity: 0;
+		background: var(--card);
+	}
+	:global(.ag-header-cell.ag-right-aligned-header .ag-header-cell-filter-button) {
+		right: auto;
+		left: 4px;
+	}
+	:global(.ag-header-cell:hover .ag-header-cell-filter-button),
+	:global(.ag-header-cell:focus-within .ag-header-cell-filter-button),
+	:global(.ag-header-cell-filtered .ag-header-cell-filter-button) {
+		opacity: 1;
+	}
+	:global(.ag-header-cell-filtered .ag-header-cell-filter-button) {
+		color: var(--primary);
+	}
+	/* The selected row carries the streak on its leading edge. */
+	:global(.ag-row-selected .ag-cell.ag-column-first) {
+		box-shadow: inset 2px 0 0 var(--primary);
+	}
+	/* Cell tones for columns to use; listed before MME's own cell colours so those win. */
+	:global(.ag-cell.ts-cell-muted) {
+		color: var(--muted-foreground);
+	}
+	:global(.ag-cell.ts-cell-positive) {
+		color: var(--positive);
+	}
+	:global(.ag-cell.ts-cell-negative) {
+		color: var(--destructive);
+	}
+	:global(.ag-cell .ts-badge) {
+		display: inline-flex;
+		align-items: center;
+		height: 18px;
+		padding: 0 6px;
+		border-radius: 9999px;
+		background: var(--muted);
+		color: var(--muted-foreground);
+		font-size: 11px;
+	}
 	/* Row states use theme tokens only, so they follow dark and light. */
 	:global(.ag-row.ts-row-muted .ag-cell) {
 		color: var(--muted-foreground);

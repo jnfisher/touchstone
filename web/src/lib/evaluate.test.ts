@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { newCharacter } from './character';
 import { DEFAULT_FILTER } from './globalfilter';
-import { colorClass, createEvaluateClient, evaluateBody, EvaluateError, isEvalTab, toColDefs, type EvalRow } from './evaluate';
+import { cellClasses, colorClass, createEvaluateClient, evaluateBody, EvaluateError, isEvalTab, toColDefs, type EvalRow } from './evaluate';
 
 const columns = [
 	{ id: 'num', header: '#', numeric: true },
@@ -68,14 +68,31 @@ describe('column mapping', () => {
 		expect(cmp('Bob', 'bob')).toBe(0);
 	});
 	it('maps MME cell colours to theme classes', () => {
-		const cls = defs[1].cellClass as (p: { data: EvalRow }) => string | undefined;
-		expect(cls({ data: row })).toBe('ts-cell-above');
+		const cls = defs[1].cellClass as (p: { data: EvalRow }) => string[];
+		expect(cls({ data: row })).toEqual(['ts-cell-above']);
 		expect(colorClass(0x80)).toBe('ts-cell-below');
 		// a monster cell calculated against the character, and a row that fails the filter
 		expect(colorClass(193 + 232 * 65536)).toBe('ts-cell-calc');
 		expect(colorClass(192 + 192 * 256 + 192 * 65536)).toBe('ts-cell-nomatch');
 		expect(colorClass(undefined)).toBeUndefined();
 		expect(colorClass(0x123456)).toBeUndefined();
+	});
+	it('numeric cells are right-aligned', () => {
+		expect(cellClasses(true, undefined, 'min')).toEqual(['ag-right-aligned-cell']);
+		expect(cellClasses(false, undefined, 'name')).toEqual([]);
+		// the alignment survives beside a cell colour
+		expect(cellClasses(true, 0x80, 'min')).toEqual(['ag-right-aligned-cell', 'ts-cell-below']);
+		const cls = defs[2].cellClass as (p: { data: EvalRow }) => string[];
+		expect(cls({ data: row })).toContain('ag-right-aligned-cell');
+		expect(defs[2].type).toBe('rightAligned');
+	});
+	it('record numbers are muted and can be hidden', () => {
+		expect(cellClasses(true, undefined, 'num')).toContain('ts-cell-muted');
+		const cls = defs[0].cellClass as (p: { data: EvalRow }) => string[];
+		expect(cls({ data: row })).toEqual(['ag-right-aligned-cell', 'ts-cell-muted']);
+		expect(toColDefs(columns, undefined, { hideNumbers: true }).map((d) => d.hide)).toEqual([true, undefined, undefined]);
+		expect(toColDefs(columns).some((d) => 'hide' in d)).toBe(false);
+		expect(defs.some((d) => 'hide' in d)).toBe(false);
 	});
 });
 

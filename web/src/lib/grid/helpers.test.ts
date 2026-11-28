@@ -1,28 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { findNext, fitWidth, loadWidths, saveWidths, toTsv } from "./helpers";
+import {
+  MIN_WIDTH,
+  findNext,
+  fitWidth,
+  loadWidths,
+  saveWidths,
+  toTsv,
+} from "./helpers";
+import { PADS } from "./theme";
 
 const measure = (s: string) => s.length * 7;
 
 describe("fitWidth", () => {
   it("fits the widest value, not just the header", () => {
-    expect(fitWidth("Exp", ["1", "3,000,000"], measure)).toBeGreaterThanOrEqual(
-      9 * 7 + 40,
+    // 9 characters at 7 px, plus the compact cell pad of grid/theme.ts
+    expect(fitWidth("Exp", ["1", "3,000,000"], measure)).toBe(63 + 20);
+    expect(fitWidth("Exp", ["1", "3,000,000"], measure, PADS.comfortable)).toBe(
+      63 + 28,
     );
   });
-  it("leaves room for the sort and filter icons on long headers", () => {
-    expect(fitWidth("Lair Name", ["a"], measure)).toBeGreaterThanOrEqual(
-      9 * 7 + 84,
-    );
+  it("leaves room for the sort arrow on long headers", () => {
+    expect(fitWidth("Lair Name", ["a"], measure)).toBe(63 + 36);
   });
   it("is capped and has a floor", () => {
     expect(fitWidth("x", ["y".repeat(500)], measure)).toBe(420);
-    expect(fitWidth("", [], () => 0)).toBe(92);
+    expect(fitWidth("", [], () => 0)).toBe(40);
+    expect(MIN_WIDTH).toBe(40);
   });
   it("samples big columns but still sees the first row", () => {
     const vals = Array.from({ length: 50000 }, (_, i) =>
       i === 0 ? "123456789" : "1",
     );
-    expect(fitWidth("a", vals, measure)).toBeGreaterThanOrEqual(63 + 40);
+    expect(fitWidth("a", vals, measure)).toBe(63 + 20);
+  });
+  it("measures the header in its own face when given one", () => {
+    const narrow = (s: string) => s.length * 5;
+    // 9 x 5 + 36 for the header against 3 x 7 + 20 for the value
+    expect(fitWidth("Lair Name", ["abc"], measure, PADS.compact, narrow)).toBe(
+      81,
+    );
   });
 });
 

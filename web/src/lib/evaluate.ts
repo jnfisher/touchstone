@@ -113,10 +113,28 @@ export function colorClass(color: number | undefined): string | undefined {
 	return undefined;
 }
 
+/**
+ * Every class of a cell. A column's own `cellClass` replaces the one AG Grid's `rightAligned` type
+ * sets, so the alignment class has to be named here or numbers sit left under right-aligned headers.
+ */
+export function cellClasses(numeric: boolean, color: number | undefined, id: string): string[] {
+	const out: string[] = [];
+	if (numeric) out.push('ag-right-aligned-cell');
+	// record numbers are reference, not data
+	if (id === 'num') out.push('ts-cell-muted');
+	const tint = colorClass(color);
+	if (tint) out.push(tint);
+	return out;
+}
+
 const upper = (v: unknown) => String(v ?? '').toUpperCase();
 
 /** Grid columns for a payload: sort and filter by `sort`, show `text`. */
-export function toColDefs(columns: EvalColumn[], sort?: { col: string; dir: 'asc' | 'desc' }): ColDef<EvalRow>[] {
+export function toColDefs(
+	columns: EvalColumn[],
+	sort?: { col: string; dir: 'asc' | 'desc' },
+	opts: { hideNumbers?: boolean } = {}
+): ColDef<EvalRow>[] {
 	return columns.map((c, i) => {
 		const def: ColDef<EvalRow> = {
 			colId: c.id,
@@ -124,8 +142,9 @@ export function toColDefs(columns: EvalColumn[], sort?: { col: string; dir: 'asc
 			valueGetter: (p) => p.data?.cells[i]?.sort,
 			valueFormatter: (p) => p.data?.cells[i]?.text ?? '',
 			getQuickFilterText: (p) => p.data?.cells[i]?.text ?? '',
-			cellClass: (p) => colorClass(p.data?.cells[i]?.color)
+			cellClass: (p) => cellClasses(c.numeric, p.data?.cells[i]?.color, c.id)
 		};
+		if (opts.hideNumbers && c.id === 'num') def.hide = true;
 		if (c.numeric) {
 			def.filter = 'agNumberColumnFilter';
 			def.type = 'rightAligned';
