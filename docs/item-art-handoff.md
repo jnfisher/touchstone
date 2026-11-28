@@ -20,6 +20,14 @@ The A- cards were still being written when this file was committed, and may land
 later on branch `claude/adoring-noether-lhahcm`. Their absence does not block steps 1 and 2: do
 those now. Step 3 starts with a `git pull`.
 
+## Already decided
+
+Steps 1, 2 and 4's model choice were done on 2026-11-28 (see "Scope and model" in
+`docs/ui-overhaul.md`, section "Item art (phase 8)"): ComfyUI is at `http://100.103.72.64:8188`,
+not localhost; the model is Z-Image Turbo; signs and scrolls are out; identical descriptions
+share one image. The 12-item samples are in `~/touchstone-art/samples/`. Do not start the full
+run until John says so.
+
 ## Ground rules
 
 - **Do not change magi's GPU stack.** If ComfyUI already generates images there, drivers, ROCm and
