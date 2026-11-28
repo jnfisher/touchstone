@@ -24,6 +24,7 @@ mod realm;
 mod rooms;
 mod settings;
 mod spell_tools;
+mod structured;
 mod weapon_sim;
 
 mod health {

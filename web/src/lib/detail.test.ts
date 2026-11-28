@@ -13,6 +13,7 @@ import {
 	isReachCompute,
 	type RefRow
 } from './detail';
+import { SAMPLE_ARMOUR_PANE, SAMPLE_WEAPON_PANE } from './detail.samples';
 
 const ref = (o: Partial<RefRow>): RefRow => ({ kind: 'monster', text: '', tag: null, cells: [], target: null, ...o });
 
@@ -87,10 +88,24 @@ describe('detail panes', () => {
 		let seen: { url: string; body: string } | undefined;
 		const ok = createPaneClient((async (url: string, init: RequestInit) => {
 			seen = { url, body: String(init.body) };
-			return new Response(JSON.stringify({ kind: 'spells', number: 3, text: 't', rows: [], references: [], compare: [], errors: [] }));
+			return new Response(
+				JSON.stringify({
+					kind: 'spells',
+					number: 3,
+					text: 't',
+					rows: [],
+					references: [],
+					compare: [],
+					errors: [],
+					header: { name: 'a spell', number: 3, badges: [] },
+					sources: []
+				})
+			);
 		}) as never);
 		const p = await ok.pane('spells', 3, paneBody(undefined, DEFAULT_FILTER));
 		expect(p.text).toBe('t');
+		expect(p.header.name).toBe('a spell');
+		expect(p.sources).toEqual([]);
 		expect(seen?.url).toBe('/api/detail/spells/3');
 		const bad = createPaneClient((async () => new Response('no spell 9', { status: 404 })) as never);
 		await expect(bad.pane('spells', 9, paneBody(undefined, DEFAULT_FILTER))).rejects.toThrow('no spell 9');
@@ -107,5 +122,71 @@ describe('route lines of the monster pane', () => {
 		expect(isReachCompute('reach_route')).toBe(false);
 		expect(routeLine('room')).toBeUndefined();
 		expect(routeLine('plain')).toBeUndefined();
+	});
+});
+
+// The three key lists are the server's: `item_keys_are_the_contract` in
+// bin/touchstone/tests/all/structured.rs asserts the same ones on real responses.
+describe('the structured contract', () => {
+	const ITEM_KEYS = [
+		'abilities',
+		'ac',
+		'accuracy',
+		'armour_type',
+		'casts',
+		'class_ok',
+		'classes',
+		'compare',
+		'damage',
+		'dr',
+		'flags',
+		'in_game',
+		'level_req',
+		'limit',
+		'negates',
+		'price',
+		'races',
+		'requirements',
+		'slot',
+		'type',
+		'usable',
+		'uses',
+		'weapon',
+		'weight'
+	];
+	const SOURCE_KEYS = ['buy', 'chance', 'group', 'label', 'note', 'relation', 'sell', 'target', 'via'];
+	const HEADER_KEYS = ['badges', 'name', 'number'];
+	const keys = (o: object | undefined) => Object.keys(o ?? {}).sort();
+
+	it('has the keys the server sends', () => {
+		for (const pane of [SAMPLE_WEAPON_PANE, SAMPLE_ARMOUR_PANE]) {
+			expect(keys(pane.item)).toEqual(ITEM_KEYS);
+			expect(keys(pane.header)).toEqual(HEADER_KEYS);
+		}
+		expect(SAMPLE_WEAPON_PANE.sources).toHaveLength(4);
+		for (const s of SAMPLE_WEAPON_PANE.sources) expect(keys(s)).toEqual(SOURCE_KEYS);
+	});
+
+	it('keeps the samples in step with their own text, as the server does', () => {
+		const pane = SAMPLE_WEAPON_PANE;
+		const item = pane.item!;
+		const value = (kind: string) => pane.rows.find((r) => r.kind === kind)?.value;
+		// one source per reference row, describing it
+		expect(pane.sources).toHaveLength(pane.references.length);
+		pane.sources.forEach((s, i) => {
+			const row = pane.references[i];
+			expect(row.cells[0].text).toContain(s.label);
+			expect(s.target).toEqual(row.target);
+			if (s.chance !== null) expect(`${s.chance}%`).toBe(row.text);
+		});
+		expect(item.abilities.map((a) => a.text).join(', ')).toBe(value('abilities'));
+		expect(value('casts')).toContain(`, ${item.casts[0].effect}, ${item.casts[0].chance}%]`);
+		const d = item.damage!;
+		expect(value('weapon_damage')).toContain(`${d.per_round}/round @ ${d.swings} swings w/${d.hit_chance}% hit chance`);
+		expect(item.compare[0].text).toBe(pane.compare[0].text);
+		expect(pane.compare[0].label).toBe(`Compared to ${item.compare[0].against.name}`);
+		for (const s of item.compare[0].stats) expect(s.after - s.before).toBe(s.diff);
+		// the armour sample has no weapon parts
+		expect([SAMPLE_ARMOUR_PANE.item?.weapon, SAMPLE_ARMOUR_PANE.item?.damage]).toEqual([null, null]);
 	});
 });

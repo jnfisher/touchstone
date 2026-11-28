@@ -1242,7 +1242,14 @@ async fn reference_lines_link_to_their_records() {
     assert_eq!(st, StatusCode::OK);
     let lines = got["lines"].as_array().unwrap();
     let weapon = lines.iter().find(|l| l["label"] == "Weapon").unwrap();
-    assert_eq!(weapon["target"], json!({"table": "items", "number": 72}));
+    assert_eq!(weapon["target"]["table"], "items");
+    assert_eq!(weapon["target"]["number"], 72);
+    // the list the item is shown in, so the page can link without the items table
+    let section = weapon["target"]["section"].as_str().unwrap();
+    assert!(
+        ["weapons", "armour", "items"].contains(&section),
+        "{section}"
+    );
     let drop = lines
         .iter()
         .find(|l| l["kind"] == "item" && l["label"] == "Item Drops")

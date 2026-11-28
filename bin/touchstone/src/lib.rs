@@ -28,6 +28,7 @@ pub mod settings;
 pub mod source;
 pub mod spell_tools;
 pub mod state;
+mod structured;
 mod usable;
 pub mod weapon_sim;
 mod web;

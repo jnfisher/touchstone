@@ -138,6 +138,21 @@ the UI fetches whole tables once and filters and sorts in the browser:
   options (theme, name in the page title) stay in browser storage. `tasks/P4-29-settings.md` maps
   every `settings.ini` key to server, browser or not applicable.
 
+**Detail panes.** `GET/POST /api/detail/{items,spells,shops,classes,races,monsters}/{n}` returns
+what MME shows for the record: its text and rows (`text`, `rows`, `references`, `lines`,
+`compare`), which the parity tests pin to the oracle and "Copy details" yields. Beside them it
+returns typed fields, so a page shows tiles, tables and links instead of sentences to parse: a
+`header` (name, number, kind badges) and `sources` (one per reference row: group, label, chance,
+prices, the chest it comes through, the record to link to) for every kind, a `section` on every
+link target (the list the record is shown in), and for items an `item` object (the record's
+stats, abilities, casts, requirements marked met or unmet for the filter's character, the weapon
+damage as numbers, each "Compared to" block as a table). A typed field comes from the record or
+from a value the rules crate works out on its way to the text (`ItemDetail::facts`); nothing is
+calculated a second time. Two things are read back from the text because the rules crate words
+them in many places: `sources` (from `references`) and `compare[].changes` (from `compare[].text`).
+`bin/touchstone/tests/all/structured.rs` pins every typed field to the text of the same response.
+The monster, spell, shop, class and race objects are U-004b.
+
 Config: `touchstone.toml` (data source, bind address, default `0.0.0.0:8370`, data dir). No
 authentication: it is meant for a LAN or Tailscale.
 

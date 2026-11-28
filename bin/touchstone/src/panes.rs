@@ -3,14 +3,15 @@
 //!
 //! The text and rows come from `touchstone_rules::detail`; this module resolves the character and
 //! global filter as `/api/evaluate` does, fills the frmMain controls those procedures read, puts
-//! the reference rows in the order MME's ListView sorts leave them, and shapes the JSON.
+//! the reference rows in the order MME's ListView sorts leave them, and shapes the JSON. The typed
+//! fields beside the text (`header`, `sources`, `item`) are built in `crate::structured`.
 
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
-use touchstone_model::World;
+use touchstone_model::{Item, Monster, Shop, Spell, World};
 use touchstone_rules::Profile;
 use touchstone_rules::ability_text::AbilityEnv;
 use touchstone_rules::detail::class_race::{pull_class_detail, pull_race_detail};
@@ -38,6 +39,7 @@ use crate::evaluate::{
 };
 use crate::monster_damage::{Snapshot, char_defense_description};
 use crate::state::AppState;
+use crate::structured::{self, HeaderJson, SourceJson, item::ItemJson};
 
 /// The panes this endpoint serves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,7 +119,7 @@ pub struct CellJson {
 }
 
 /// The record a reference row stands for, so the page can link to it.
-#[derive(Debug, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Target {
     /// `items`, `monsters`, `spells`, `shops` or `rooms`.
     pub table: &'static str,
@@ -125,6 +127,10 @@ pub struct Target {
     pub number: i32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
+    /// The list the record is shown in (`weapons`, `armour`, `items`, `monsters`, `spells`, `shops`,
+    /// `rooms`), so the page can build its URL without the items table. Set on detail panes only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub section: Option<&'static str>,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -194,6 +200,13 @@ struct PaneJson {
     charm_label: Option<String>,
     /// VB6 error numbers that reached the procedures' handlers.
     errors: Vec<i32>,
+    /// The record's name, number and kind badges.
+    header: HeaderJson,
+    /// `references` row by row as typed fields: same length, same order.
+    sources: Vec<SourceJson>,
+    /// Items: the record's stats and what the text says, as values.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    item: Option<ItemJson>,
 }
 
 fn kind_name(k: DetailKind) -> &'static str {
@@ -311,6 +324,7 @@ fn target_of(r: &LocationRow) -> Option<Target> {
             table,
             number,
             key: None,
+            section: None,
         })
     };
     match r.kind {
@@ -326,6 +340,7 @@ fn target_of(r: &LocationRow) -> Option<Target> {
                     table: "rooms",
                     number: 0,
                     key: Some(tag.to_owned()),
+                    section: None,
                 })
             } else {
                 None
@@ -337,9 +352,19 @@ fn target_of(r: &LocationRow) -> Option<Target> {
             table: "rooms",
             number: 0,
             key: Some(tag.to_owned()),
+            section: None,
         }),
         _ => None,
     }
+}
+
+/// Name the list a target's record is shown in. An item's depends on the record (weapon, worn
+/// armour or neither); every other table has one list, named as the table.
+fn with_section(world: &World, t: &mut Target) {
+    t.section = Some(match t.table {
+        "items" => structured::section_of_item(world, t.number),
+        other => other,
+    });
 }
 
 fn ref_json(r: &LocationRow) -> RefJson {
@@ -409,7 +434,7 @@ impl Shared<'_> {
     }
 }
 
-fn empty(kind: &'static str, number: i32) -> PaneJson {
+fn empty(kind: &'static str, number: i32, header: HeaderJson) -> PaneJson {
     PaneJson {
         kind,
         number,
@@ -421,6 +446,9 @@ fn empty(kind: &'static str, number: i32) -> PaneJson {
         charm: None,
         charm_label: None,
         errors: Vec::new(),
+        header,
+        sources: Vec::new(),
+        item: None,
     }
 }
 
@@ -429,8 +457,9 @@ fn item_pane(
     world: &World,
     lairs: &mut StoredLairs,
     sh: &Shared,
-    number: i32,
+    item: &Item,
 ) -> PaneJson {
+    let number = item.number;
     let o = &sh.body.options;
     let ctx = sh.ctx;
     // The same combo reading as the weapon list: normal unless combat is calculated.
@@ -475,7 +504,7 @@ fn item_pane(
         sh.body.full_details,
         ctx.state.as_ref(),
     );
-    let mut out = empty("items", number);
+    let mut out = empty("items", number, structured::item::header(item));
     out.text = d.text;
     for r in &d.rows {
         if r.kind == ItemKind::Compared {
@@ -496,6 +525,16 @@ fn item_pane(
     out.references = refs;
     errors.extend(more);
     out.errors = errors;
+    out.item = Some(structured::item::item(&structured::item::ItemInputs {
+        profile,
+        world,
+        item,
+        facts: &d.facts,
+        compare: &out.compare,
+        ctx,
+        strength_tag: &sh.strength_tag,
+        abilities: &AbilityEnv::for_world(world, profile),
+    }));
     out
 }
 
@@ -504,8 +543,9 @@ fn spell_pane(
     world: &World,
     lairs: &mut StoredLairs,
     sh: &Shared,
-    number: i32,
+    spell: &Spell,
 ) -> PaneJson {
+    let number = spell.number;
     let o = &sh.body.options;
     let ctx = sh.ctx;
     let level_box = o.level.map_or_else(|| val(&ctx.level_text), f64::from);
@@ -523,7 +563,8 @@ fn spell_pane(
         locations: sh.location_options(&sh.charm_tag),
     };
     let d = pull_spell_detail(profile, world, lairs, ctx.state.as_ref(), number, &opts);
-    let mut out = empty("spells", number);
+    let name = spell.name.clone().unwrap_or_default();
+    let mut out = empty("spells", number, HeaderJson::plain(name, number));
     out.text = d.text;
     out.rows = d.rows.iter().map(row_json).collect();
     let (refs, errors) = references(d.locations, None);
@@ -537,8 +578,9 @@ fn shop_pane(
     world: &World,
     lairs: &mut StoredLairs,
     sh: &Shared,
-    number: i32,
+    shop: &Shop,
 ) -> PaneJson {
+    let number = shop.number;
     let body = sh.body;
     let charm = body.charm.unwrap_or_else(|| {
         if body.show_charm || body.show_sell {
@@ -556,7 +598,7 @@ fn shop_pane(
         locations: sh.location_options(&sh.charm_tag),
     };
     let d = pull_shop_detail(profile, world, lairs, number, &opts);
-    let mut out = empty("shops", number);
+    let mut out = empty("shops", number, HeaderJson::plain(&shop.name, number));
     out.rows = d.detail_rows().iter().map(row_json).collect();
     out.text = d.text;
     out.charm = Some(i32::from(charm16));
@@ -573,6 +615,7 @@ fn class_race_pane(
     ctx: &Ctx,
     pane: Pane,
     number: i32,
+    name: &str,
 ) -> PaneJson {
     let names = WorldNames(world);
     let env = AbilityEnv {
@@ -591,7 +634,7 @@ fn class_race_pane(
     } else {
         ("races", pull_race_detail(&env, world, number, false))
     };
-    let mut out = empty(kind, number);
+    let mut out = empty(kind, number, HeaderJson::plain(name, number));
     out.text = d.text;
     out.rows = d.rows.iter().map(row_json).collect();
     out
@@ -617,6 +660,7 @@ fn line_target(world: &World, row: &MonsterRow) -> Option<Target> {
             table,
             number,
             key: None,
+            section: None,
         })
     };
     match kind.as_str() {
@@ -627,6 +671,7 @@ fn line_target(world: &World, row: &MonsterRow) -> Option<Target> {
             table: "rooms",
             number: 0,
             key: Some(tag.trim().to_owned()),
+            section: None,
         }),
         "room"
             if row
@@ -670,11 +715,12 @@ fn monster_pane(
     profile: Profile,
     world: &World,
     sh: &Shared,
-    number: i32,
+    monster: &Monster,
     exp: &ExpPerHourSettings,
     sim_rounds: i32,
     loaded_reach: Option<std::sync::Arc<touchstone_rules::reachability::Reach>>,
 ) -> Result<PaneJson, (StatusCode, String)> {
+    let number = monster.number;
     let ctx = sh.ctx;
     let controls = &sh.body.options.monsters;
     let mut ab = AbilityEnv::for_world(world, profile);
@@ -738,7 +784,8 @@ fn monster_pane(
         *sh.written.borrow_mut() = Some(caches);
         rows
     })?;
-    let mut out = empty("monsters", number);
+    let name = monster.name.clone().unwrap_or_default();
+    let mut out = empty("monsters", number, HeaderJson::plain(name, number));
     out.lines = rows.iter().map(|r| line_json(world, r)).collect();
     Ok(out)
 }
@@ -786,42 +833,52 @@ fn build(
     };
     let mut lairs = StoredLairs(loaded.lair_cache());
     let missing = |what: &str| not_found(format!("no {what} {number}"));
-    let out = match pane {
+    let mut out = match pane {
         Pane::Items => {
-            world.get_item(number).ok_or_else(|| missing("item"))?;
-            item_pane(profile, world, &mut lairs, &sh, number)
+            let item = world.get_item(number).ok_or_else(|| missing("item"))?;
+            item_pane(profile, world, &mut lairs, &sh, item)
         }
         Pane::Spells => {
-            world.get_spell(number).ok_or_else(|| missing("spell"))?;
-            spell_pane(profile, world, &mut lairs, &sh, number)
+            let spell = world.get_spell(number).ok_or_else(|| missing("spell"))?;
+            spell_pane(profile, world, &mut lairs, &sh, spell)
         }
         Pane::Shops => {
-            world.get_shop(number).ok_or_else(|| missing("shop"))?;
-            shop_pane(profile, world, &mut lairs, &sh, number)
+            let shop = world.get_shop(number).ok_or_else(|| missing("shop"))?;
+            shop_pane(profile, world, &mut lairs, &sh, shop)
         }
         Pane::Classes => {
-            world.get_class(number).ok_or_else(|| missing("class"))?;
-            class_race_pane(profile, world, &ctx, pane, number)
+            let class = world.get_class(number).ok_or_else(|| missing("class"))?;
+            class_race_pane(profile, world, &ctx, pane, number, &class.name)
         }
         Pane::Races => {
-            world.get_race(number).ok_or_else(|| missing("race"))?;
-            class_race_pane(profile, world, &ctx, pane, number)
+            let race = world.get_race(number).ok_or_else(|| missing("race"))?;
+            class_race_pane(profile, world, &ctx, pane, number, &race.name)
         }
         Pane::Monsters => {
-            world
+            let monster = world
                 .get_monster(number)
                 .ok_or_else(|| missing("monster"))?;
             monster_pane(
                 profile,
                 world,
                 &sh,
-                number,
+                monster,
                 exp,
                 sim_rounds,
                 loaded.reach.get(),
             )?
         }
     };
+    let targets = out
+        .references
+        .iter_mut()
+        .map(|r| &mut r.target)
+        .chain(out.lines.iter_mut().map(|l| &mut l.target));
+    for t in targets.flatten() {
+        with_section(world, t);
+    }
+    // after the sections: a source carries its row's target
+    out.sources = structured::sources(&out.references);
     Ok((out, sh.written.take()))
 }
 
@@ -997,7 +1054,8 @@ mod tests {
             Some(Target {
                 table: "monsters",
                 number: 25,
-                key: None
+                key: None,
+                section: None
             })
         );
         let shop = row(
@@ -1021,7 +1079,8 @@ mod tests {
             Some(Target {
                 table: "rooms",
                 number: 0,
-                key: Some("1/405".into())
+                key: Some("1/405".into()),
+                section: None
             })
         );
         let tb = row(LocationKind::Textblock, "Textblock 9", Some("9"), None);

@@ -69,6 +69,7 @@ fn ref_target(text: &str, tag: &str) -> Option<Target> {
             table,
             number,
             key: None,
+            section: None,
         })
     };
     let room = || {
@@ -76,6 +77,7 @@ fn ref_target(text: &str, tag: &str) -> Option<Target> {
             table: "rooms",
             number: 0,
             key: Some(tag.trim().to_owned()),
+            section: None,
         })
     };
     let starts = |p: &str| text.starts_with(p);

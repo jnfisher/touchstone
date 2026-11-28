@@ -232,7 +232,7 @@ fn spell(r: &Value) -> Spell {
     }
 }
 
-fn fixture_world(data: &Value, dat_ver: &str) -> World {
+pub(crate) fn fixture_world(data: &Value, dat_ver: &str) -> World {
     let rows = |k: &str| data[k].as_array().unwrap().clone();
     let monsters: Vec<Monster> = rows("monster_names")
         .iter()
@@ -345,7 +345,7 @@ fn fixture_world(data: &Value, dat_ver: &str) -> World {
 }
 
 /// The loaded character of a case, as the wire character (global filter on, as the explorer sends).
-fn character(fx: &Value, c: &Value) -> Value {
+pub(crate) fn character(fx: &Value, c: &Value) -> Value {
     let setup = &fx["header"]["setup"]["forms"]["frmMain"];
     let forms = &c["inputs"]["forms"]["frmMain"];
     let g = &c["inputs"]["globals"];
@@ -398,13 +398,13 @@ fn character(fx: &Value, c: &Value) -> Value {
     })
 }
 
-fn fixture(name: &str) -> Value {
+pub(crate) fn fixture(name: &str) -> Value {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join(format!("../../fixtures/rules/{name}.json"));
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
-fn router(world: World) -> axum::Router {
+pub(crate) fn router(world: World) -> axum::Router {
     let info = SourceInfo {
         kind: "mdb",
         path: "test".into(),
@@ -416,7 +416,11 @@ fn router(world: World) -> axum::Router {
     ))
 }
 
-async fn call(app: &axum::Router, uri: &str, body: Option<&Value>) -> (StatusCode, Value) {
+pub(crate) async fn call(
+    app: &axum::Router,
+    uri: &str,
+    body: Option<&Value>,
+) -> (StatusCode, Value) {
     let req = match body {
         Some(b) => Request::builder()
             .method("POST")
@@ -434,7 +438,7 @@ async fn call(app: &axum::Router, uri: &str, body: Option<&Value>) -> (StatusCod
     (status, v)
 }
 
-fn case<'a>(fx: &'a Value, id: &str) -> &'a Value {
+pub(crate) fn case<'a>(fx: &'a Value, id: &str) -> &'a Value {
     fx["cases"]
         .as_array()
         .unwrap()
@@ -616,7 +620,7 @@ async fn unknown_records_and_panes_are_404() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
-fn misc_app(fx: &Value) -> axum::Router {
+pub(crate) fn misc_app(fx: &Value) -> axum::Router {
     router(misc::world(&fx["header"]["data"]))
 }
 

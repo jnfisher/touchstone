@@ -43,7 +43,7 @@ use touchstone_vb6 as vb;
 
 use crate::Profile;
 use crate::ability_text::{AbilityEnv, NameLookup, get_class_name, get_spell_name};
-use crate::attack::{self, AttackEnv, AttackRequest, EquippedGlobals};
+use crate::attack::{self, AttackDamage, AttackEnv, AttackRequest, EquippedGlobals};
 use crate::character::{AttackTypeMud, CharacterProfile};
 use crate::locations::{
     LocationArgs, LocationCell, LocationData, LocationKind, LocationLairs, LocationList,
@@ -188,6 +188,58 @@ pub struct RefreshSort {
     pub rows: usize,
 }
 
+/// One ability of the item as it stands in the "Abilities" text.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ItemAbility {
+    pub ability: i32,
+    pub value: i32,
+    /// What `GetAbilityStats` returned for the slot.
+    pub text: String,
+}
+
+/// One spell the item casts (ability 43), as it stands in the "Casts" text.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ItemCast {
+    pub spell: i32,
+    /// `PullSpellEQ` for the spell.
+    pub effect: String,
+    /// The percent the last ability 114 before it set; 0 prints none.
+    pub percent: i16,
+}
+
+/// The equipped item a "Compared to" block is against.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ComparedTo {
+    /// The index into `nEquippedItem`.
+    pub slot: usize,
+    pub number: i32,
+}
+
+/// The values `PullItemDetail` works out on the way to its text, kept so a caller need not read
+/// them back out of the text. Nothing here is computed for its own sake: each field is a local of
+/// the procedure at the point it prints.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ItemFacts {
+    /// Ability 135's value ("LVL Req").
+    pub level_req: i16,
+    /// The accuracy abilities plus the item's own ("Accy").
+    pub accuracy: i16,
+    /// Ability 116's value ("BS").
+    pub bs_accuracy: i16,
+    pub abilities: Vec<ItemAbility>,
+    pub casts: Vec<ItemCast>,
+    /// One per "Compared to" row, in the rows' order.
+    pub compared: Vec<ComparedTo>,
+    /// The attack the weapon-damage row prints; `None` when there is no such row.
+    pub attack: Option<AttackDamage>,
+    /// `nAttackTypeMUD` as used for `attack`.
+    pub attack_type: i32,
+    /// The level of the row label's "(@lvl N)": set when no character is used.
+    pub attack_level: Option<i32>,
+    /// The backstab was calculated although neither class nor race has stealth.
+    pub forced_stealth: bool,
+}
+
 /// What `PullItemDetail` leaves behind.
 #[derive(Debug, Clone, Default)]
 pub struct ItemDetail {
@@ -200,6 +252,8 @@ pub struct ItemDetail {
     pub sort: Option<RefreshSort>,
     /// VB6/DAO error numbers that reached `PullItemDetail`'s handler.
     pub errors: Vec<i32>,
+    /// The numbers behind `rows`; left at its default when the procedure ended in an error.
+    pub facts: ItemFacts,
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -844,6 +898,7 @@ pub fn pull_item_detail(
             run.out.text.clear();
             run.out.rows.clear();
             run.out.sort = None;
+            run.out.facts = ItemFacts::default();
         }
     }
     run.out
@@ -1181,6 +1236,7 @@ impl Run<'_> {
                     let t = self
                         .ability
                         .get_ability_stats(to_i16(a)?, to_i16(v)?, true, true);
+                    self.keep_ability(&s_abil, a, v, &t);
                     s_abil = aa(&s_abil, &t);
                     bs_acc = to_i16(v)?;
                 }
@@ -1190,6 +1246,7 @@ impl Run<'_> {
                     let t = self
                         .ability
                         .get_ability_stats(to_i16(a)?, to_i16(v)?, true, true);
+                    self.keep_ability(&s_abil, a, v, &t);
                     s_abil = aa(&s_abil, &t);
                     if a == 135 {
                         lvl_req = to_i16(v)?;
@@ -1217,6 +1274,11 @@ impl Run<'_> {
                         t.push(']');
                     }
                     s_casts = aa(&s_casts, &t);
+                    self.out.facts.casts.push(ItemCast {
+                        spell: v,
+                        effect: eq,
+                        percent: n_percent,
+                    });
                 }
                 114 => n_percent = to_i16(v)?,
                 _ => {
@@ -1225,11 +1287,15 @@ impl Run<'_> {
                     let t = self
                         .ability
                         .get_ability_stats(to_i16(a)?, to_i16(v)?, true, true);
+                    self.keep_ability(&s_abil, a, v, &t);
                     s_abil = aa(&s_abil, &t);
                 }
             }
         }
         n_acc = vb::add_i16(n_acc, to_i16(item.accy)?).map_err(code)?;
+        self.out.facts.level_req = lvl_req;
+        self.out.facts.bs_accuracy = bs_acc;
+        self.out.facts.accuracy = n_acc;
 
         // ability differences
         let mut s_cast_sp1 = String::new();
@@ -1613,6 +1679,11 @@ impl Run<'_> {
                 if cmp_armour {
                     *cmp = auto_prepend(cmp, &compare_armour(item, other));
                 }
+                self.out.facts.compared.push(ComparedTo {
+                    // a block exists only for a slot of 0..=19
+                    slot: usize::try_from(slot).unwrap_or(0),
+                    number: other.number,
+                });
                 let label = format!("Compared to {}", other.name);
                 let text = format!("{label}: {cmp}");
                 piece(
@@ -1673,6 +1744,10 @@ impl Run<'_> {
             let mut casts = s_casts.clone();
             let dmg = attack::calculate_attack(env.profile, &attack_env, &ch, &req, &mut casts);
             if dmg.swings > 0.0 {
+                self.out.facts.attack = Some(dmg.clone());
+                self.out.facts.attack_type = attack;
+                self.out.facts.attack_level = (!use_char).then_some(tchar.level);
+                self.out.facts.forced_stealth = attack == 4 && force_calc;
                 let mut label = match attack {
                     1 => "Punch Damage",
                     2 => "Kick Damage",
@@ -1825,6 +1900,19 @@ impl Run<'_> {
             });
         }
         Ok(())
+    }
+
+    /// Remember an ability slot whose text `sAbil = AutoAppend(sAbil, t)` is about to take
+    /// (AutoAppend drops a blank addition), so the kept texts joined with ", " are the "Abilities"
+    /// text.
+    fn keep_ability(&mut self, s_abil: &str, ability: i32, value: i32, text: &str) {
+        if aa(s_abil, text) != s_abil {
+            self.out.facts.abilities.push(ItemAbility {
+                ability,
+                value,
+                text: text.to_string(),
+            });
+        }
     }
 
     /// `GetClassStealth` and `GetRaceStealth` with no argument: the global filter's class and race.

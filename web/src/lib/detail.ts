@@ -39,6 +39,8 @@ export interface RefTarget {
 	number: number;
 	/** A room's "map/room" key. */
 	key?: string;
+	/** The list the record is shown in: its URL is /<section>/<number> (rooms: /rooms/<key>). */
+	section?: 'weapons' | 'armour' | 'items' | 'monsters' | 'spells' | 'shops' | 'rooms';
 }
 export interface RefRow {
 	kind: string;
@@ -54,6 +56,8 @@ export interface LineCell {
 	/** The VB `ForeColor` MME gave the cell. */
 	color?: number;
 	bold?: boolean;
+	/** What the colour means, for the theme to colour. */
+	tone?: Tone;
 }
 /** A line of the monster pane: MME's `lvMonsterDetail` item. */
 export interface PaneLine {
@@ -65,6 +69,9 @@ export interface PaneLine {
 	cells: LineCell[];
 	/** The record the line stands for, to link to. */
 	target: RefTarget | null;
+	/** The part of the monster pane the line belongs to. */
+	section?: 'attributes' | 'drops' | 'attacks' | 'damage' | 'scripting' | 'lair' | 'reach' | 'spawns';
+	tone?: Tone;
 }
 export interface Compare {
 	label: string;
@@ -82,6 +89,272 @@ export interface Pane {
 	charm?: number;
 	charm_label?: string;
 	errors: number[];
+	header: DetailHeader;
+	/** `references` row by row as typed fields. */
+	sources: Source[];
+	/** The typed fields of the record, by pane kind. */
+	item?: ItemFacts;
+	monster?: MonsterFacts;
+	spell?: SpellFacts;
+	shop?: ShopFacts;
+	class?: ClassFacts;
+	race?: RaceFacts;
+}
+
+// ---------- typed fields ----------
+// The server sends these beside MME's text (`text`, `rows`, `references`, `lines`), which stays for
+// "Copy details". Every key of a typed object is always present (`null` where it does not apply);
+// only the per-kind objects on `Pane` are optional.
+
+/** A semantic colour; the theme tokens decide what it looks like. */
+export type Tone = 'positive' | 'destructive' | 'info' | 'warning' | 'violet' | 'muted';
+/** A database code and MME's word for it ("Unknown (n)" for a code MME does not name). */
+export interface CodeLabel {
+	code: number;
+	label: string;
+}
+/** A record: its number and its own name without the number ('' when the record is missing). */
+export interface NamedRef {
+	number: number;
+	name: string;
+}
+export interface Badge {
+	id: string;
+	label: string;
+	tone?: Tone;
+}
+export interface DetailHeader {
+	name: string;
+	number: number;
+	badges: Badge[];
+}
+/** One ability slot as GetAbilityStats words it. */
+export interface AbilityFact {
+	ability: number;
+	value: number;
+	name: string;
+	text: string;
+}
+
+export type SourceGroup = 'monsters' | 'items' | 'shops' | 'scripts' | 'rooms' | 'spells' | 'other';
+/**
+ * sources[i] describes references[i]: same length, same order. A monster has no references: its
+ * sources describe the lines of section `spawns` after the heading line, in order.
+ */
+export interface Source {
+	/** What the row is; the page titles the group per kind (an item's `monsters` are its drops). */
+	group: SourceGroup;
+	relation: 'learn' | 'casts' | 'buys_only' | 'no_restock' | null;
+	/** What the row names, without MME's "Monster: " prefix, the chance and the value. */
+	label: string;
+	/** The left cell of a two-column row ("Lair 3 (50%) - 5m"); null otherwise. */
+	note: string | null;
+	/** Percent. */
+	chance: number | null;
+	/** An item's shop rows: the prices as MME words them. */
+	buy: string | null;
+	sell: string | null;
+	/** The chest a monster's drop comes in. */
+	via: string | null;
+	target: RefTarget | null;
+}
+
+export interface Requirement {
+	id: 'level' | 'max_level' | 'strength' | 'class' | 'race' | 'alignment';
+	/** 'Level', 'Level at most', 'Strength', 'Class', 'Race', 'Alignment'. */
+	label: string;
+	need: string;
+	/** The character's value; null when there is none to judge by. */
+	have: string | null;
+	/** null when it cannot be judged. */
+	met: boolean | null;
+}
+/** The weapon-damage row as numbers. */
+export interface WeaponDamage {
+	/** 1 punch, 2 kick, 3 jumpkick, 4 backstab, 5 normal, 6 bash, 7 smash. */
+	attack: CodeLabel;
+	/** The "(@lvl N)" of the row label; null with a character. */
+	at_level: number | null;
+	per_round: number;
+	swings: number;
+	hit_chance: number;
+	avg_hit: number;
+	min_hit: number;
+	max_hit: number;
+	crit: { chance: number; avg: number; max: number; quick_and_deadly: number } | null;
+	extra: { avg_hit: number; avg_swing: number } | null;
+	first_round: { damage: number; swings: number } | null;
+	forced_stealth: boolean;
+}
+/** A "Compared to" block as a table: `before` is the worn item, `after` the item shown. */
+export interface CompareBlock {
+	against: NamedRef;
+	/** Index into the character's equipped slots, 0..19. */
+	slot: number;
+	stats: { id: string; label: string; before: number; after: number; diff: number }[];
+	kinds: { id: 'weapon_type' | 'armour_type' | 'slot'; before: string; after: string }[];
+	changes: { label: string; text: string }[];
+	/** The same string as compare[i].text. */
+	text: string;
+}
+export interface ItemFacts {
+	type: CodeLabel;
+	/** Armour worn somewhere. */
+	slot: CodeLabel | null;
+	armour_type: CodeLabel | null;
+	weapon: {
+		type: CodeLabel;
+		hands: 1 | 2;
+		min: number;
+		max: number;
+		speed: number;
+		str_req: number;
+		bs_accuracy: number;
+	} | null;
+	/** In points (2.5, not 25). */
+	ac: number;
+	dr: number;
+	accuracy: number;
+	weight: number;
+	/** 0: not limited. */
+	limit: number;
+	/** 0: none. */
+	level_req: number;
+	price: { amount: number; coin: CodeLabel };
+	uses: { count: number; retained: boolean } | null;
+	flags: { not_getable: boolean; not_droppable: boolean; destroys_on_death: boolean };
+	in_game: boolean;
+	abilities: AbilityFact[];
+	casts: { spell: NamedRef; effect: string; chance: number | null }[];
+	class_ok: NamedRef[];
+	classes: NamedRef[];
+	races: NamedRef[];
+	negates: NamedRef[];
+	requirements: Requirement[];
+	usable: boolean | null;
+	damage: WeaponDamage | null;
+	compare: CompareBlock[];
+}
+
+export interface SpellRef {
+	spell: NamedRef;
+	effect: string;
+}
+export interface MonsterAttackFact {
+	name: string;
+	kind: 'physical' | 'rob' | 'spell';
+	chance: number;
+	/** Physical and rob attacks. */
+	min: number | null;
+	max: number | null;
+	accuracy: number | null;
+	spell: { spell: NamedRef; effect: string; level: number; success: number } | null;
+	energy: number;
+	max_per_round: number | null;
+	hit_spell: SpellRef | null;
+}
+export interface MonsterFacts {
+	exp: number;
+	hp: number;
+	hp_regen: number;
+	ac: number;
+	dr: number;
+	mr: number;
+	type: CodeLabel;
+	alignment: CodeLabel;
+	hostile: 'yes' | 'no' | 'not_to_evil';
+	undead: boolean;
+	regen_hours: number;
+	game_limit: number;
+	follow_pct: number;
+	charm_level: number;
+	bs_defense: number;
+	/** Per round; 1000 when the record has none. */
+	energy: number;
+	cash: { copper: number; text: string } | null;
+	weapon: NamedRef | null;
+	create_spell: SpellRef | null;
+	death_spell: SpellRef | null;
+	greet_textblock: number | null;
+	abilities: AbilityFact[];
+	guards: NamedRef[];
+	drops: { item: NamedRef; chance: number }[];
+	between_rounds: { spell: NamedRef; effect: string; level: number; chance: number }[];
+	attacks: MonsterAttackFact[];
+	damage: { versus: 'none' | 'character' | 'party'; avg: number; max: number | null; note: string }[];
+}
+export interface SpellFacts {
+	short: string;
+	req_level: number;
+	/** 0: none. */
+	cap: number;
+	mana: number;
+	energy: number;
+	difficulty: number;
+	magery: CodeLabel;
+	magery_level: number;
+	target: CodeLabel;
+	attack_type: CodeLabel;
+	resist: { code: number; label: string; chance: number | null } | null;
+	learnable: boolean;
+	effect: string;
+	cast: {
+		level: number;
+		min: number;
+		avg: number;
+		max: number;
+		casts: number;
+		duration: number;
+		mana_cost: number;
+		chance: number;
+		oom_rounds: number;
+		does_damage: boolean;
+		does_heal: boolean;
+		round_damage: number;
+		round_heal: number;
+		uses_character: boolean;
+	} | null;
+	abilities: AbilityFact[];
+	classes: NamedRef[];
+	removes: string;
+	usable: boolean | null;
+}
+export interface ShopFacts {
+	type: CodeLabel;
+	min_level: number;
+	max_level: number;
+	markup_pct: number;
+	class: NamedRef | null;
+	charm: number;
+	charm_label: string;
+	show_sell: boolean;
+	stock: {
+		item: NamedRef;
+		max: number;
+		regen: { minutes: number; pct: number; amount: number } | null;
+		regen_text: string;
+		copper: number;
+		price: string;
+	}[];
+	training: { level: number; copper: number; price: string }[];
+}
+export interface ClassFacts {
+	exp_pct: number;
+	combat: number;
+	hp_min: number;
+	hp_max: number;
+	weapon: CodeLabel;
+	armour: CodeLabel;
+	magery: CodeLabel;
+	magery_level: number;
+	abilities: AbilityFact[];
+}
+export interface RaceFacts {
+	exp_pct: number;
+	hp_bonus: number;
+	cp: number;
+	stats: { id: 'str' | 'int' | 'wil' | 'agl' | 'hea' | 'chm'; label: string; min: number; max: number }[];
+	abilities: AbilityFact[];
 }
 
 export interface PaneRequest {
