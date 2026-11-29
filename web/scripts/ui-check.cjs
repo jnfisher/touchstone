@@ -18,11 +18,12 @@ const STRAY_TEXT = /\bundefined\b|\bNaN\b|\[object Object\]/;
 
 function parseArgs(argv) {
 	const args = { base: 'http://127.0.0.1:8371', out: path.join(__dirname, 'screenshots', 'ui-check'), only: null, axe: true };
+	const value = (i) => (argv[i] === undefined || argv[i].startsWith('--') ? setupError(`${argv[i - 1]} needs a value`) : argv[i]);
 	for (let i = 0; i < argv.length; i++) {
 		const a = argv[i];
-		if (a === '--base') args.base = argv[++i];
-		else if (a === '--out') args.out = path.resolve(argv[++i]);
-		else if (a === '--only') args.only = argv[++i].split(',').filter(Boolean);
+		if (a === '--base') args.base = value(++i);
+		else if (a === '--out') args.out = path.resolve(value(++i));
+		else if (a === '--only') args.only = value(++i).split(',').filter(Boolean);
 		else if (a === '--no-axe') args.axe = false;
 		else setupError(`unknown argument ${a}`);
 	}
@@ -276,6 +277,14 @@ async function main() {
 		}
 	);
 
+	// A misspelt name would otherwise run nothing and pass.
+	const names = new Set([...PAGES.pages.map((p) => p.name), ...flows.map((f) => f.name)]);
+	const unknown = (args.only ?? []).filter((n) => !names.has(n));
+	if (unknown.length > 0) {
+		await browser.close();
+		setupError(`--only names no page or flow: ${unknown.join(', ')} (known: ${[...names].join(', ')})`);
+	}
+
 	for (const view of PAGES.views) {
 		const context = await browser.newContext({ viewport: { width: view.width, height: view.height }, deviceScaleFactor: 1 });
 		await context.addInitScript((theme) => {
@@ -323,12 +332,13 @@ async function main() {
 			used.add(idx);
 		}
 	}
-	// With --only most entries cannot be reached, so they would all look stale.
-	if (!args.only) {
-		KNOWN.known.forEach((k, i) => {
-			if (!used.has(i)) record(k.view, k.page, 'stale-known', false, `known entry matched nothing that failed: ${k.check} (${k.reason})`);
-		});
-	}
+	// An entry is stale only if this run could have met it: with --no-axe no axe finding can fail, and with
+	// --only just the entries that name a page or flow that ran (one for every page, "*", cannot be judged).
+	const ran = new Set(report.results.map((r) => r.page));
+	const reachable = (k) => (args.axe || !k.check.startsWith('axe:')) && (!args.only || ran.has(k.page));
+	KNOWN.known.forEach((k, i) => {
+		if (!used.has(i) && reachable(k)) record(k.view, k.page, 'stale-known', false, `known entry matched nothing that failed: ${k.check} (${k.reason})`);
+	});
 
 	fs.writeFileSync(path.join(args.out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
 	const failures = report.results.filter((r) => !r.ok && !r.known);
