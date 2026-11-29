@@ -35,7 +35,13 @@
 							<div class={cls}>
 								{#if j === 0 && ctx.onReachCompute && isReachCompute(l.kind)}
 									{@const compute = ctx.onReachCompute}
-									<Button variant="link" class="{INLINE_LINK_CLASS} {cls}" data-testid="pane-reach-compute" onclick={() => compute()}>
+									<!-- The line's muted tone would make the button read as plain text, so it keeps the link's own colour. -->
+									<Button
+										variant="link"
+										class="{INLINE_LINK_CLASS} {c.bold ? 'font-semibold' : ''}"
+										data-testid="pane-reach-compute"
+										onclick={() => compute()}
+									>
 										{text}
 									</Button>
 								{:else if j === 0 && ctx.onRoute && route}
