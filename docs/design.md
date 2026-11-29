@@ -517,9 +517,10 @@ gear and inventory). The card's first line carries the item's art (see Item art)
 
 ## Item art
 
-Item pictures are generated off the server by `tools/item-art`, from the item descriptions of the live realm, and are
-never committed. They live in `art_dir` (default `<data_dir>/art`) as `items/<number>.webp`, and the server only
-serves the files it finds there (`bin/touchstone/src/art.rs`): the index lists them, and the image route builds its
+Item pictures are generated off the server by `tools/item-art`, from the item descriptions of the live realm. The
+384 px WebP files are committed as `art/items/<number>.webp` (Quicksilver's items are the stock set) and shipped in
+the release archive; installs copy them into `art_dir`. The server reads them from `art_dir` (default
+`<data_dir>/art`) as `items/<number>.webp`, and only serves the files it finds there (`bin/touchstone/src/art.rs`): the index lists them, and the image route builds its
 path from a parsed item number and answers 404 for anything else.
 
 In the web, `GET /api/art/index` is read once per page load into the art store (`art.svelte.ts`); a server that

@@ -122,31 +122,26 @@ for the Tailscale address), or with `ufw`:
 sudo ufw allow from 192.168.1.0/24 to any port 8370 proto tcp
 ```
 
-## Item art (optional)
+## Item art
 
-The web UI can show a picture for an item. The pictures are generated on another machine, one
-with a GPU, by `tools/item-art` in the source repository: one small WebP file per item, named by
-the item's number. touchstone works without them and shows a glyph for the item's kind instead.
-
-They go in `/var/lib/touchstone/art/items/<number>.webp`. Another directory can be named with
-`art_dir` in the config, but keep it under the state directory: the unit runs with
-`ProtectSystem=strict` and `ProtectHome=read-only`, so anywhere else also has to be readable by
-the `touchstone` user. The state directory belongs to that user, so the copy takes two steps:
+The web UI shows a picture for each item. The pictures ship in the archive as
+`art/items/<number>.webp` (generated on a machine with a GPU by `tools/item-art` in the source
+repository, and committed there). touchstone reads them from `<data_dir>/art`, so copy them in
+when you install and after every update. Without them it shows a glyph for the item's kind.
 
 ```sh
-# on the machine that generated them
-rsync -a --delete ~/touchstone-art/items/ pi@<pi-address>:touchstone-art-items/
-# on the Pi
-sudo install -d -o touchstone -g touchstone /var/lib/touchstone/art/items
-sudo rsync -a --delete --chown=touchstone:touchstone ~/touchstone-art-items/ /var/lib/touchstone/art/items/
+sudo install -d -o touchstone -g touchstone /var/lib/touchstone/art
+sudo rsync -a --chown=touchstone:touchstone touchstone-$VERSION-aarch64-unknown-linux-musl/art/ /var/lib/touchstone/art/
 curl -s localhost:8370/api/art/index | head -c 200
 ```
 
-No restart is needed: the directory is read each time the index is asked for, so reloading the
-browser page shows the new pictures. After a new batch, run the two `rsync` lines again; they copy
-only what changed. For the user-service setup of the next section the directory is `<data_dir>/art`
-of that config (`~/.local/share/touchstone/data/art/items/`), your own user owns it, and no `sudo`
-is needed.
+Another directory can be named with `art_dir` in the config, but keep it under the state
+directory: the unit runs with `ProtectSystem=strict` and `ProtectHome=read-only`, so anywhere
+else also has to be readable by the `touchstone` user. No restart is needed: the directory is read
+each time the index is asked for, so reloading the browser page shows the new pictures. For the
+user-service setup of the next section the directory is `<data_dir>/art` of that config
+(`~/.local/share/touchstone/data/art/`), your own user owns it, and no `sudo` is needed:
+`rsync -a touchstone-$VERSION-*/art/ ~/.local/share/touchstone/data/art/`.
 
 ## Alternative: a user service next to a per-user game (silver-mirror)
 
@@ -213,7 +208,8 @@ curl -s "http://$(tailscale ip -4):7374/api/info"
 ```
 
 Open `http://<host>:7374/` from any machine on the tailnet. To update, replace
-`~/.local/share/touchstone/touchstone` and run `systemctl --user restart touchstone`. To uninstall,
+`~/.local/share/touchstone/touchstone`, copy the archive's `art/` into
+`~/.local/share/touchstone/data/art/` and run `systemctl --user restart touchstone`. To uninstall,
 `systemctl --user disable --now touchstone`, then remove the unit file and
 `~/.local/share/touchstone` (saved characters are in its `data/`).
 
@@ -223,6 +219,7 @@ Open `http://<host>:7374/` from any machine on the tailnet. To update, replace
 # download and verify the new version as above, then:
 tar -xzf touchstone-$VERSION-aarch64-unknown-linux-musl.tar.gz
 sudo install -m 0755 touchstone-$VERSION-aarch64-unknown-linux-musl/touchstone /usr/local/bin/touchstone
+sudo rsync -a --chown=touchstone:touchstone touchstone-$VERSION-aarch64-unknown-linux-musl/art/ /var/lib/touchstone/art/
 sudo systemctl restart touchstone
 ```
 
