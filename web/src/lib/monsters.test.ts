@@ -3,7 +3,6 @@ import {
 	DEFAULT_CONTROLS,
 	freshControls,
 	isFiltering,
-	lineColorClass,
 	MONSTER_FILTER_KEY,
 	readControls,
 	sanitize,
@@ -116,20 +115,5 @@ describe('monster filter store', () => {
 		expect(store.controls.hp).toBe(DEFAULT_CONTROLS.hp);
 		expect(store.controls.extras).toEqual(DEFAULT_CONTROLS.extras);
 		expect(store.controls.party.size).toBe('3');
-	});
-});
-
-describe('pane colours', () => {
-	// The VB ForeColor values of AddMonsterDamageOutText and PullMonsterDetail, as theme classes.
-	it('map the colours MME uses to theme tokens', () => {
-		expect(lineColorClass(204)).toBe('text-destructive');
-		expect(lineColorClass(255)).toBe('text-destructive');
-		expect(lineColorClass(32768)).toBe('text-positive');
-		expect(lineColorClass(13395456)).toBe('text-info');
-		expect(lineColorClass(8388736)).toBe('text-violet');
-		expect(lineColorClass(14025872)).toBe('text-violet');
-		expect(lineColorClass(-2147483627)).toBe('text-muted-foreground');
-		expect(lineColorClass(undefined)).toBe('');
-		expect(lineColorClass(123)).toBe('');
 	});
 });

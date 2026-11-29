@@ -1,6 +1,6 @@
 // The Monsters tab's filter controls (MME's frmMain boxes, `optMonsterFilter`, the lair/party frame
-// and the "Monster Filters" window) and the pane's line colours. The server runs FilterMonsters and
-// PullMonsterDetail; this module only holds the controls, keeps them sane and shapes the request.
+// and the "Monster Filters" window). The server runs FilterMonsters and PullMonsterDetail; this
+// module only holds the controls, keeps them sane and shapes the request.
 //
 // The values live in this browser's local storage like the other view options; every access is
 // wrapped because storage can be blocked.
@@ -229,34 +229,4 @@ export function isFiltering(c: MonsterControls): boolean {
 	if (!same(c.regen, d.regen) || !same(c.hp, d.hp) || !same(c.exp, d.exp) || !same(c.damage, d.damage)) return true;
 	if (c.magic) return true;
 	return c.extras.enabled;
-}
-
-// ---------- pane line colours ----------
-
-/** The VB `ForeColor` values (BGR integers) MME gives detail lines and list cells, as theme classes. */
-const COLOR_CLASS = new Map<number, string>([
-	// reds: the stored (not character-specific) damage, hard-coded warnings
-	[204, 'text-destructive'],
-	[0xc0, 'text-destructive'],
-	[0xff, 'text-destructive'],
-	// green: greeting commands, good news
-	[0x8000, 'text-positive'],
-	// blue: BS defense and abilities
-	[0xcc6600, 'text-info'],
-	// orange and brown: scripting figures
-	[0x80ff, 'text-warning'],
-	[0x40c0, 'text-warning'],
-	// purple: guards, and everything calculated against this character or party
-	[0x800080, 'text-violet'],
-	[144 + 4 * 256 + 214 * 65536, 'text-violet'],
-	[193 + 232 * 65536, 'text-violet'],
-	// grey: a monster that does not match the filter
-	[192 + 192 * 256 + 192 * 65536, 'text-muted-foreground']
-]);
-
-/** Theme class for a pane line colour; colours MME does not use are left to the pane. */
-export function lineColorClass(color: number | undefined | null): string {
-	if (color === undefined || color === null) return '';
-	if (color < 0) return 'text-muted-foreground';
-	return COLOR_CLASS.get(color) ?? '';
 }

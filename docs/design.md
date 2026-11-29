@@ -311,7 +311,9 @@ casts it and find counters as its actions. A shop (`kinds/shops.*`, `shop/ShopDe
 that starts at the character's and can be typed over, or a trainer's cost per level; the stock
 prices come from `GET /api/shops/{n}/prices`, so buy and sell show together.
 
-**Monster view.** Not written yet (U-032).
+**Monster view.** A monster shows typed tables for its attacks, the damage it deals, its facts and
+its drops from `pane.monster`, and the framework's `LinesTable` only for the sections MME works out
+deep in its code: `damage`, `scripting`, `lair` and `reach`.
 
 **Compare.** Not written yet (U-034a).
 

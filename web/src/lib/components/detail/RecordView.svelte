@@ -14,7 +14,8 @@
 	import type { SectionSlug } from '$lib/sections';
 	import { getSettingsStore } from '$lib/settings.svelte';
 	import DetailView from './DetailView.svelte';
-	import { copyAction, copyPaneText, openHrefFor, roomListOf } from './host';
+	import { createMenuActions } from '$lib/menuactions.svelte';
+	import { clipLines, copyAction, copyPaneText, openHrefFor, roomListOf } from './host';
 	import { createPaneLoader } from './pane.svelte';
 	import type { DetailContext } from './view';
 
@@ -75,7 +76,16 @@
 		});
 	};
 
-	const actions = $derived([copyAction(() => copyPaneText(loader.pane?.text ?? ''))]);
+	// A monster's pane has no text: the copy is the list's "Copy Details" of its lines.
+	const actions = $derived([
+		copyAction(() => {
+			const pane = loader.pane;
+			if (pane?.lines?.length) {
+				return createMenuActions().run('copyDetail', { list: 'monsters', number, lines: clipLines(pane.lines) });
+			}
+			return copyPaneText(pane?.text ?? '');
+		})
+	]);
 </script>
 
 {#if !kind || loader.status === 404}
