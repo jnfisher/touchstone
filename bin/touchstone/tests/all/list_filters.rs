@@ -602,6 +602,19 @@ async fn vs_worn_is_the_difference_of_the_cells() {
     assert_eq!(worn[0]["slot_name"], "Weapon");
     assert_eq!(worn[0]["number"], first);
 
+    // the worn weapon's values are those of its own row whatever the filter leaves of the list.
+    // FilterWeapons forces the calculation of a backstab list for a character without stealth,
+    // and the worn weapon's row must be forced too when no listed row is there to copy from:
+    // here the damage box empties the list (the surprise punch is all that is left)
+    let backstab = json!({"calc_combat": true, "attack": 4, "vs_worn": true});
+    let full = ask(&app, "weapons", &for_character(&ch, 0, backstab.clone())).await;
+    assert!(item_rows(&full) > 0);
+    assert_ne!(full["vs_worn"]["worn"], got["vs_worn"]["worn"]);
+    let nothing = merged(backstab, &json!({"weapons": {"min_damage": 99999}}));
+    let cut = ask(&app, "weapons", &for_character(&ch, 0, nothing)).await;
+    assert_eq!(item_rows(&cut), 0);
+    assert_eq!(cut["vs_worn"], full["vs_worn"]);
+
     // the two fingers: a worn ring is compared with its own slot, another ring with the first
     // finger while both are taken
     ch["equipped"] = naked.clone();

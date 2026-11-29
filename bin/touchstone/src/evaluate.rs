@@ -53,7 +53,7 @@ use touchstone_rules::rows::{
     no_character_profile, race_color_code,
 };
 use touchstone_rules::spell_cast::UsableEnv;
-use touchstone_rules::stats::compute_avg_level_max_stats;
+use touchstone_rules::stats::{compute_avg_level_max_stats, get_class_stealth, get_race_stealth};
 use touchstone_vb6 as vb;
 use touchstone_vb6::{Currency, Rnd};
 
@@ -1056,6 +1056,18 @@ fn weapons(ctx: &Ctx, opts: &Options) -> Built {
     }
 }
 
+/// Whether `FilterWeapons` adds its rows with the calculation forced: a backstab list for a
+/// character whose class and race have no stealth, which it asks about first (the tabs answer
+/// yes). The rows it adds say so themselves; this is for a row built when it added none.
+fn backstab_forced(ctx: &Ctx, attack: i32) -> bool {
+    attack == 4
+        && ctx.filter_on
+        && ctx.who.class > 0
+        && ctx.who.race > 0
+        && !get_class_stealth(ctx.world.get_class(ctx.who.class))
+        && !get_race_stealth(ctx.world.get_race(ctx.who.race))
+}
+
 /// The Weapons list one filter gives: `FilterWeapons`, a second time at the later level for
 /// "levels ahead", `AddWeapon2LV` for every row, then the comparison with the worn weapon. Also
 /// answers whether the Ability column sorts as numbers.
@@ -1098,7 +1110,8 @@ fn weapon_list<'w>(
             record,
         )
     });
-    // every item row of a list is added with the same arguments: the worn weapon's row takes them
+    // every item row of a list is added with the same arguments: the worn weapon's row takes them.
+    // A list without an item row has none to copy, so they are worked out as the filter does.
     let like = base
         .entries
         .iter()
@@ -1110,7 +1123,7 @@ fn weapon_list<'w>(
             item: None,
             ability: 0,
             attack_type: attack,
-            force_calc: false,
+            force_calc: backstab_forced(ctx, attack),
             profile: ProfileRequest {
                 use_character: true,
                 mud: attack,
