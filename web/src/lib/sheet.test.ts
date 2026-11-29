@@ -157,21 +157,29 @@ describe('sheet', () => {
 		expect(candidates(table('higher'), 0).rows[0].deltas).toEqual([{ id: 'x', label: 'X', text: '+3', verdict: 'better' }]);
 	});
 
-	it('tiles quote the sheet', () => {
+	it('tiles show totals, never a bonus under a total\'s name', () => {
 		const stats = Array.from({ length: 47 }, (_, i) => `s${i}`);
-		const ev = { stats, encum: { current: '120', max: '300', word: null, caption: null, tag: 'Light' } } as unknown as EvalState;
+		const ev = {
+			stats,
+			hp: { average: 320, min: 250, max: 390 },
+			mana: { max_mana: 6 },
+			dodge: -20,
+			encum: { current: '120', max: '300', word: null, caption: null, tag: 'Light' }
+		} as unknown as EvalState;
 		const tiles = sheetTiles(ev);
-		expect(tiles.map((t) => t.id)).toEqual(['hp', 'mana', 'defence', 'damage', 'accuracy', 'encum']);
-		expect(tiles[0].value).toContain('s5');
-		expect(tiles[1].value).toContain('s6');
-		expect(tiles[2].value).toContain('s2');
-		expect(tiles[2].value).toContain('s3');
-		expect(tiles[3].value).toContain('s30');
-		expect(tiles[3].value).toContain('s11');
-		expect(tiles[4].value).toContain('s10');
-		expect(tiles[5].value).toContain('120');
-		expect(tiles[5].value).toContain('300');
-		expect(tiles[5].sub).toBe('Light');
+		expect(tiles.map((t) => t.id)).toEqual(['hp', 'mana', 'defence', 'accuracy', 'dodge', 'encum']);
+		// the character's hit points and mana, not lblInvenCharStat(5) and (6), which are the gear and bless bonus
+		expect(tiles[0]).toMatchObject({ value: '320', sub: '250 to 390' });
+		expect(tiles[1].value).toBe('6');
+		expect(tiles.map((t) => t.value).join(' ')).not.toMatch(/s5|s6|s11|s30/);
+		expect(tiles[2].value).toBe('s2 / s3');
+		expect(tiles[3].value).toBe('s10');
+		expect(tiles[4].value).toBe('-20');
+		expect(tiles[5]).toMatchObject({ value: '120 / 300', sub: 'Light' });
+		// before a class and race are picked there is nothing to total
+		const blank = sheetTiles({ ...ev, hp: { average: null, min: null, max: null }, mana: { max_mana: null } } as unknown as EvalState);
+		expect(blank[0]).toMatchObject({ value: '\u2014', sub: undefined });
+		expect(blank[1].value).toBe('\u2014');
 	});
 
 	it('lays worn gear on the twenty slots', () => {

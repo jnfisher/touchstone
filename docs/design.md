@@ -339,7 +339,8 @@ and marks the best value where the direction is known.
 **Characters.** A realm character and the Sandbox show one sheet layout
 (`web/src/lib/components/character/`): `SheetHeader` (name, a line of race, class and level, a
 Sandbox or Realm badge, "Make active" and the sheet's own actions), the six stat tiles of
-`sheetTiles` (quoted from the evaluated sheet's `stats` and `encum`), then `SheetSection`s with the
+`sheetTiles` (hit points and mana as Vitals has them, armour and accuracy from the gear totals, dodge
+and `encum`; never a gear bonus under a total's name), then `SheetSection`s with the
 gear first and "All numbers" (every derived stat) collapsed at the end. The gear is `SlotGrid`, a
 tile for each of the twenty slots in `SLOT_ORDER` (weapon and off-hand first), red where
 `equip-state` flags the slot. A tile opens `SlotCandidates`: `POST /api/evaluate/armour` with the

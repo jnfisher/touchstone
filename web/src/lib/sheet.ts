@@ -111,15 +111,21 @@ export function candidates(table: EvalTable, here: number): { against: string; r
 	}
 }
 
-/** The six numbers at the head of the sheet, quoted from `lblInvenCharStat` as the server sends them. */
+/**
+ * The six numbers at the head of the sheet. Hit points and mana are the character's own (the Vitals figures);
+ * `lblInvenCharStat(5)` and `(6)` are only what gear and bless add to them, and its damage entries are
+ * bonuses too, so none of those stands under a total's name here. Armour and accuracy are that list's totals.
+ */
 export function sheetTiles(ev: EvalState): Tile[] {
 	const s = ev.stats;
+	const known = (n: number | null) => (n === null ? '\u2014' : String(n));
+	const range = ev.hp.min !== null && ev.hp.max !== null ? `${ev.hp.min} to ${ev.hp.max}` : undefined;
 	return [
-		{ id: 'hp', label: 'Hit points', value: s[5] },
-		{ id: 'mana', label: 'Mana', value: s[6] },
+		{ id: 'hp', label: 'Hit points', value: known(ev.hp.average), sub: range },
+		{ id: 'mana', label: 'Mana', value: known(ev.mana.max_mana) },
 		{ id: 'defence', label: 'AC / DR', value: `${s[2]} / ${s[3]}` },
-		{ id: 'damage', label: 'Damage', value: `${s[30]} - ${s[11]}` },
 		{ id: 'accuracy', label: 'Accuracy', value: s[10] },
+		{ id: 'dodge', label: 'Dodge', value: String(ev.dodge) },
 		{ id: 'encum', label: 'Encumbrance', value: `${ev.encum.current} / ${ev.encum.max}`, sub: ev.encum.tag ?? undefined }
 	];
 }
