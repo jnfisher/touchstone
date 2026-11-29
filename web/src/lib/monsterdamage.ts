@@ -49,7 +49,7 @@ export function promptAction(q: DamagePrompt, tried: string | undefined): 'calcu
 	return tried === promptId(q) ? 'dismiss' : 'calculate';
 }
 
-export const emptyStatus =(): DamageStatus => ({
+export const emptyStatus = (): DamageStatus => ({
 	char: { calculated: false },
 	party: { calculated: false },
 	running: null,

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { emptyValues, fromQuery, pills, setValue, toQuery, type FilterValues } from './components/filter/model';
+import {
+	activeCount,
+	clearAll,
+	emptyValues,
+	fromQuery,
+	pills,
+	setValue,
+	toQuery,
+	type FilterValues
+} from './components/filter/model';
 import { MONSTER_FILTERS, monsterFilterControls } from './monsterfilters';
 import { DEFAULT_CONTROLS, DEFAULT_EXTRAS } from './monsters';
 import { PARAM } from './urlstate';
@@ -69,6 +78,17 @@ describe('monster filters', () => {
 		expect(monsterFilterControls(chosen({ ab1: '11' })).extras.abilities[0]).toEqual([11, 1, 1]);
 		expect(pills(defs, chosen({ ab1: '11', ab1_value: 2 }))[0]?.text).toBe('Fire resistance at least 2');
 		expect(pills(defs, chosen({ ab3: '23', ab3_most: true }))[0]?.text).toBe('Magic resistance at most 1');
+		// Before the names load the select takes any text from the address. What cannot be a record number is no
+		// ability, and does not switch the extra filters on by itself.
+		const unnamed = MONSTER_FILTERS.defs({ abilities: [] });
+		for (const text of ['x', '0', '-1', '2.5', '32768']) {
+			const loose = setValue(unnamed, emptyValues(unnamed), 'ab1', text);
+			expect(loose.ab1, text).toBe(text);
+			expect(monsterFilterControls(setValue(unnamed, loose, 'ab1_value', 4)).extras, text).toEqual(DEFAULT_EXTRAS);
+		}
+		expect(monsterFilterControls(setValue(unnamed, emptyValues(unnamed), 'ab1', '32767')).extras.abilities[0]).toEqual([
+			32767, 1, 1
+		]);
 	});
 
 	it('lairs of a size', () => {
@@ -89,6 +109,9 @@ describe('monster filters', () => {
 		// a mode, not a filter: no pill, and Clear all leaves it
 		expect(pills(defs, values)).toEqual([]);
 		expect(toQuery(defs, values)).toEqual({ lair: '1' });
+		expect(activeCount(defs, values)).toBe(0);
+		const cleared = clearAll(defs, chosen({ lair: true, hp: 300, dodge: 20, ab1: '11' }));
+		expect(cleared).toEqual(values);
 	});
 
 	it('params are unique and none is q, sort or sel', () => {

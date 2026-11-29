@@ -272,8 +272,8 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
 - Remove All Filters is "Clear all" on a list's filter bar, shown while that list has a filter or a search. It
   clears that list alone: its chips and "+ Filter" values, its search box and its grid column filters, and it puts
   the sort back to the list's own. MME's `FilterAll(False)` resets the controls of every tab at once. Like MME's it
-  leaves the global filter alone ("Usable by" has its own Reset); the Monsters and Spells boxes are not cleared by
-  it yet.
+  leaves the global filter alone ("Usable by" has its own Reset). On the Monsters list it also leaves the choice of
+  "By monster" or "By lair" and the party boxes as they are.
 - A list's title is never starred. MME's caption reads `*Monsters*` or `*Spells*` while a filter hides records; the
   filter bar's pills and its "N of M" count say what filters instead.
 - The two checked items are stored in `settings.json` (`jump_to_compare`, `shops_first`, off when absent as in

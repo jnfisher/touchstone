@@ -40,6 +40,14 @@ describe('spell filters', () => {
 		expect(SPELL_FILTERS.options(chosen({ target: '1' }))).toEqual({
 			spells: { magery: 0, magery_level: 0, learnable_only: false, attack_type: 0, target: 1, contains_ability: 0 }
 		});
+		// Before the names load the select takes any text from the address; the server refuses the whole request
+		// for an ability above 32767, so what cannot be a record number is sent as no ability.
+		const unnamed = SPELL_FILTERS.defs({ abilities: [] });
+		for (const text of ['x', '0', '-1', '2.5', '32768']) {
+			const loose = setValue(unnamed, emptyValues(unnamed), 'ability', text);
+			expect(loose.ability, text).toBe(text);
+			expect(SPELL_FILTERS.options(loose), text).toEqual({});
+		}
 	});
 
 	it('combat options need the switch', () => {

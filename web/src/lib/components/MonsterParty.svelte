@@ -106,9 +106,10 @@
 			{#each BOXES as b (b.key)}
 				<label class="flex items-center justify-between gap-3 text-sm">
 					<span>{b.label}</span>
+					<!-- decimal, not numeric: the averages have a decimal place (a fill writes swings as "2.5") -->
 					<Input
 						numeric
-						inputmode="numeric"
+						inputmode="decimal"
 						class="w-24"
 						maxlength={6}
 						placeholder={BLANK_DEFAULT.has(b.key) ? 'no limit' : undefined}
