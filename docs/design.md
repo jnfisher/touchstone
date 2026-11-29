@@ -107,6 +107,10 @@ the UI fetches whole tables once and filters and sorts in the browser:
   (409 for a static `.mdb` source, 500 with the reason when the rebuild fails and the old data stays).
 - `GET /api/{items,monsters,spells,rooms,shops,classes,races,lairs}`: full tables (`items` rows
   carry `description`, `null` for an `.mdb`).
+- `GET /api/art/index`: which items have a picture, `{items: [[number, version], ...]}`, read from
+  `art_dir` on each request (the version is the file's modification time).
+- `GET /api/art/items/{number}?v=<version>`: that item's picture as `image/webp`, cached for a
+  year when `v` is given, 404 when there is no image.
 - `GET /api/characters`, `GET/PUT/DELETE /api/characters/{name}`: saved characters as
   `<data_dir>/characters/<name>.json`, written atomically.
 - `POST /api/character/evaluate`: a character in, MME's Char-tab captions and numbers out
@@ -206,8 +210,8 @@ estimate, lair statistics, reachability) stay lines. A monster has no reference 
 `sources` are the lines under "Spawns via ...".
 `bin/touchstone/tests/all/structured.rs` pins every typed field to the text of the same response.
 
-Config: `touchstone.toml` (data source, bind address, default `0.0.0.0:8370`, data dir). No
-authentication: it is meant for a LAN or Tailscale.
+Config: `touchstone.toml` (data source, bind address, default `0.0.0.0:8370`, data dir,
+`art_dir`). No authentication: it is meant for a LAN or Tailscale.
 
 In release builds the web UI is embedded in the binary (feature `embed-web`, `rust-embed`).
 Debug builds and tests serve `web/build` from disk if present and do not need Node.
@@ -309,3 +313,9 @@ document; a page opts in by marking a name with `data-item="<number>"`, or a gri
 tab's contents, the item links of the detail panes, and the Character tab's equipment (each slot's pick, the rows of
 its list, and a realm character's worn gear and inventory). No server change.
 
+## Item art
+
+Item pictures are generated off the server by `tools/item-art`, from the item descriptions of the live realm, and are
+never committed. They live in `art_dir` (default `<data_dir>/art`) as `items/<number>.webp`, and the server only
+serves the files it finds there (`bin/touchstone/src/art.rs`): the index lists them, and the image route builds its
+path from a parsed item number and answers 404 for anything else.

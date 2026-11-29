@@ -8,6 +8,10 @@ bind = "0.0.0.0:8370"
 # the working directory.
 data_dir = "/var/lib/touchstone"
 
+# Generated item art (tools/item-art in the source repository), as items/<number>.webp. Optional:
+# without images the web UI shows a glyph for the item's kind. Default: <data_dir>/art.
+# art_dir = "/var/lib/touchstone/art"
+
 [source]
 # "mdb": an MMUD Explorer database. "silvermere": a running silvermere/Quicksilver game's SQLite
 # file, read live; the web UI's refresh button reads it again. The source is required.

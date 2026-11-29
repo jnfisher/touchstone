@@ -1,6 +1,7 @@
 //! The touchstone server: JSON API plus the web UI.
 
 mod api;
+pub mod art;
 pub mod calc;
 pub mod character;
 pub mod chests;

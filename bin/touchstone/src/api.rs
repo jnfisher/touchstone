@@ -135,6 +135,8 @@ pub fn router(state: Arc<AppState>) -> Router {
                 .put(character::put)
                 .delete(character::delete),
         )
+        .route("/api/art/index", get(crate::art::index_route))
+        .route("/api/art/items/{number}", get(crate::art::item_route))
         .route("/api/{table}", get(table))
         .with_state(state)
 }

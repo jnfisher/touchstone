@@ -1,4 +1,5 @@
 mod api;
+mod art;
 mod calc;
 mod character;
 mod chests;
