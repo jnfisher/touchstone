@@ -79,6 +79,8 @@
 
 	let host: HTMLDivElement;
 	let winW = $state(1600);
+	// Derived, so the name is pinned again when the width crosses the phone breakpoint, not at every pixel of a resize.
+	const phone = $derived(isPhone(winW));
 	let api: GridApi<T> | undefined;
 	// The columns the last sizing covered (ids joined with `|`); unset until the first sizing.
 	let sizedIds: string | undefined;
@@ -223,7 +225,7 @@
 	// no `name` column is left alone (applyColumnState skips ids it does not know).
 	function pinName() {
 		if (!api?.getColumn('name')) return;
-		api.applyColumnState({ state: [{ colId: 'name', pinned: isPhone(winW) ? 'left' : null }] });
+		api.applyColumnState({ state: [{ colId: 'name', pinned: phone ? 'left' : null }] });
 	}
 
 	function selectMany(ids: string[] | undefined) {
@@ -325,7 +327,7 @@
 		if (sizedIds !== undefined) untrack(() => sizeColumns());
 	});
 	$effect(() => {
-		void winW;
+		void phone;
 		pinName();
 	});
 	$effect(() => {

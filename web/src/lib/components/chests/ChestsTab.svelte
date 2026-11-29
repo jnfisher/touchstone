@@ -135,7 +135,7 @@
 		{:else if !store.list}
 			<LoadingState label="chests" />
 		{:else}
-			<SplitPane storageKey="touchstone.split.chests" autoWidth={gridWidth === undefined ? undefined : Math.min(gridWidth, 750)} bind:collapsed bind:detailOpen detailTitle={store.detail?.name ?? 'Chest'}>
+			<SplitPane storageKey="touchstone.split.chests" autoWidth={gridWidth === undefined ? undefined : Math.min(gridWidth, 750)} bind:collapsed bind:detailOpen detailTitle={store.detail?.name ?? 'Chests'}>
 				{#snippet left()}
 					<DataGrid
 						rows={store.list!.chests}

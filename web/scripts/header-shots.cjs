@@ -58,7 +58,7 @@ const docWidth = (page) => page.evaluate(() => document.documentElement.scrollWi
 			await page.keyboard.press('Escape');
 			await page.goto(`${base}/weapons`);
 			await page.locator('[data-testid=split][data-mode=sheet]').waitFor();
-			await page.locator('.ag-center-cols-container .ag-row').first().click();
+			await page.locator('.ag-row').first().click();
 			await page.getByTestId('detail-sheet').waitFor();
 			assert.ok((await docWidth(page)) <= w, `${w}px: the page scrolls sideways with the detail sheet open`);
 			await page.screenshot({ path: path.join(out, `sheet-${w}.png`) });

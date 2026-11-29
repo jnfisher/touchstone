@@ -120,7 +120,8 @@
 		<Sheet.Root bind:open={detailOpen}>
 			<Sheet.Content side="bottom" class="h-[85dvh] gap-0 px-0 pt-0" data-testid="detail-sheet">
 				<Sheet.Title class="sr-only">{detailTitle}</Sheet.Title>
-				<div class="min-h-0 flex-1 overflow-auto pt-9" data-testid="split-detail">{@render right()}</div>
+				<!-- pt-9 keeps the detail clear of the sheet's close button; px-2 is the page's own gutter on a phone -->
+				<div class="min-h-0 flex-1 overflow-auto px-2 pt-9" data-testid="split-detail">{@render right()}</div>
 			</Sheet.Content>
 		</Sheet.Root>
 	{:else if !collapsed}

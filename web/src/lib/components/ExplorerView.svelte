@@ -565,7 +565,7 @@
 			<LoadingState label={title.toLowerCase()} />
 		{:else}
 			<RowContextMenu items={menuItems} onAction={runMenu} onBefore={() => (ctx = undefined)}>
-			<SplitPane storageKey="touchstone.split.{slug}" autoWidth={gridWidth} bind:collapsed={detailHidden} bind:detailOpen detailTitle={title}>
+			<SplitPane storageKey="touchstone.split.{slug}" autoWidth={gridWidth} bind:collapsed={detailHidden} bind:detailOpen detailTitle={groups[0]?.title ?? title}>
 				{#snippet left()}
 					{#if computedTab}
 						<DataGrid

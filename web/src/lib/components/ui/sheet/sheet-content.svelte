@@ -52,7 +52,7 @@
 			<DialogPrimitive.Close
 				data-slot="sheet-close"
 				aria-label="Close"
-				class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1.5 right-1.5 rounded-sm p-2 outline-none focus-visible:ring-3"
+				class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1 right-1 rounded-sm p-2 outline-none focus-visible:ring-3"
 			>
 				<XIcon class="size-4" />
 			</DialogPrimitive.Close>

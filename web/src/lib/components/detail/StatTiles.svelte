@@ -5,7 +5,7 @@
 </script>
 
 {#if tiles.length}
-	<div data-testid="detail-tiles" class="grid gap-2" style="grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr))">
+	<div data-testid="detail-tiles" class="grid grid-cols-2 gap-2 md:grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))]">
 		{#each tiles as t (t.id)}
 			<div data-testid="tile-{t.id}" class="bg-muted rounded-md px-2.5 py-1.5" title={t.hint}>
 				<div class="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">{t.label}</div>

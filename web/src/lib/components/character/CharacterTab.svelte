@@ -175,7 +175,7 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col" data-testid="character-tab">
-	<SplitPane storageKey="touchstone.split.characters" autoWidth={listWidth === undefined ? undefined : Math.min(listWidth, LIST_MAX)} bind:detailOpen detailTitle="Character">
+	<SplitPane storageKey="touchstone.split.characters" autoWidth={listWidth === undefined ? undefined : Math.min(listWidth, LIST_MAX)} bind:detailOpen detailTitle={rows.find((r) => r.key === selectedId)?.name || 'Characters'}>
 		{#snippet left()}
 			<div class="flex h-full min-h-0 flex-col gap-2">
 				<FilterBar

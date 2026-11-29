@@ -58,6 +58,7 @@
 	} = $props();
 
 	const active = $derived(activeCount(defs, values));
+	const shownPills = $derived(pills(defs, values));
 	const facets = $derived(defs.filter((def) => def.kind === 'facet' && def.place !== 'custom'));
 	const hasFields = $derived(defs.some(isField));
 
@@ -116,17 +117,22 @@
 				</Popover.Content>
 			</Popover.Root>
 		{/if}
-		<!-- one row that scrolls sideways on a phone; from sm the pills lay out in the bar itself -->
-		<div class="flex max-w-full min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto sm:contents">
-			<FilterPills pills={pills(defs, values)} onremove={(id) => onchange?.(clearOne(defs, values, id))} />
-		</div>
+		{#if shownPills.length > 0}
+			<!-- One row that scrolls sideways on a phone; from sm the pills lay out in the bar itself. A scrolling
+				box clips what is drawn outside it, so the padding (taken back by the margin) is the room the
+				pills' focus rings need. Not drawn while empty: an empty box would still take a gap in the row. -->
+			<div class="-m-1 flex max-w-full min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto p-1 sm:contents">
+				<FilterPills pills={shownPills} onremove={(id) => onchange?.(clearOne(defs, values, id))} />
+			</div>
+		{/if}
 		{#if active > 0 || search !== ''}
 			<Button variant="ghost" size="sm" data-testid="filter-clear" onclick={clearEverything}>Clear all</Button>
 		{/if}
 		<div class="ml-auto flex items-center gap-2">{@render actions?.()}</div>
 	</div>
 	{#if facets.length > 0}
-		<div class="flex min-w-0 flex-nowrap items-center gap-x-4 overflow-x-auto sm:flex-wrap sm:gap-y-1.5 sm:overflow-visible">
+		<!-- the padding and margin below sm: room for the chips' focus rings inside the scrolling row -->
+		<div class="-m-1 flex min-w-0 flex-nowrap items-center gap-x-4 overflow-x-auto p-1 sm:m-0 sm:flex-wrap sm:gap-y-1.5 sm:overflow-visible sm:p-0">
 			{#each facets as def (def.id)}
 				<FacetChips
 					{def}
