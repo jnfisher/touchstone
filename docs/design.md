@@ -355,8 +355,10 @@ The Characters page is one list and a sheet: `characters.ts` merges the Sandbox'
 the query string. A sheet has an address, `/character/sandbox` or `/character/realm/<id>`, one route
 for all three forms; `/character` shows the active character. Opening an address changes nothing
 else ("Make active" stays a button), and a saved Sandbox character has no address of its own,
-since opening one loads it into the single editor. The Realm / Sandbox view state is gone from
-`realm.svelte.ts`.
+since opening one loads it into the single editor. The page opens a Sandbox character, starts a new
+one and leaves the Sandbox's sheet one step at a time (`turns` in `characters.ts`): a save of the
+editor's store that overlaps a load would take the loaded character for a rename and delete its
+file. The Realm / Sandbox view state is gone from `realm.svelte.ts`.
 
 **Tools.** The five tools (Weapon Simulator, Gear Planner, Hit Calculator, Exp Calculator, Monster
 Attack Simulator) are `/tools`, a hub with a sentence on each, and `/tools/<slug>`.

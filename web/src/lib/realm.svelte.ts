@@ -1,5 +1,6 @@
-// The Characters tab's realm state: the roster, the selected character's sheet. `refresh()` is called whenever the server reloads its live database (the info load number
-// changes), so the list and the open sheet follow it. A request overtaken by a newer one is dropped.
+// The Characters page's realm state: the roster and the selected character's sheet. `refresh()` is called
+// whenever the server reloads its live database (the info load number changes), so the list and the open
+// sheet follow it. A request overtaken by a newer one is dropped.
 import type { CharacterDoc } from './character';
 import { realmClient, type RealmClient, type RealmDetail, type RealmList } from './realm';
 
@@ -83,7 +84,8 @@ export function createRealmStore(client: RealmClient = realmClient) {
 		/** Reads the roster again and, if a character is open, its sheet; a character gone from the roster closes. */
 		async refresh(): Promise<void> {
 			await loadList();
-			if (selected !== undefined && list && !list.characters.some((c) => c.id === selected)) {
+			// a source without a realm answers with no `characters` at all
+			if (selected !== undefined && list && !(list.characters ?? []).some((c) => c.id === selected)) {
 				selected = undefined;
 			}
 			await loadDetail();

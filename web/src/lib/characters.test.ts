@@ -8,6 +8,7 @@ import {
 	kindCounts,
 	parseSheetPath,
 	selectedKey,
+	turns,
 	type CharacterRow
 } from './characters';
 import { emptyValues, setValue } from './components/filter/model';
@@ -102,7 +103,32 @@ describe('the characters list', () => {
 		expect(cellClass({ data: r[0] })).toBeUndefined();
 		const exp = cols.find((c) => c.colId === 'exp')!;
 		const get = exp.valueGetter as (p: { data: CharacterRow }) => unknown;
-		expect(get({ data: r[0] })).toBeUndefined();
-		expect(typeof get({ data: r[5] })).toBe('number');
+		const text = exp.valueFormatter as (p: { value: unknown }) => string;
+		// a sandbox row has no realm figures: the cell is blank, not a zero
+		expect(text({ value: get({ data: r[0] }) })).toBe('');
+		// roster's Cormac (realm.fixture.ts): exp is level 16 * 1000
+		expect(text({ value: get({ data: r[5] }) })).toBe('16,000');
+	});
+});
+
+describe('taking turns', () => {
+	it('starts a job only when the one before it has finished, also after a failure', async () => {
+		const inTurn = turns();
+		const log: string[] = [];
+		let release = () => {};
+		const held = new Promise<void>((ok) => (release = ok));
+		const first = inTurn(async () => {
+			log.push('first starts');
+			await held;
+			log.push('first ends');
+			throw new Error('first failed');
+		});
+		const second = inTurn(() => void log.push('second'));
+		await Promise.resolve();
+		expect(log).toEqual(['first starts']);
+		release();
+		await expect(first).rejects.toThrow('first failed');
+		await second;
+		expect(log).toEqual(['first starts', 'first ends', 'second']);
 	});
 });

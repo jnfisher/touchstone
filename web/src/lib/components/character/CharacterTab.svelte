@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The Characters page: one list of the Sandbox's characters and the realm's, and the sheet of the picked
 	// one beside it. The address names the sheet (`shown`); with none it is the active character's.
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, type ClassRec, type Race } from '$lib/api';
@@ -20,6 +20,7 @@
 		filterCharacters,
 		kindCounts,
 		selectedKey,
+		turns,
 		type CharacterRow
 	} from '$lib/characters';
 	import { FilterBar, fromQuery, ownParams, toQuery, type FilterValues } from '$lib/components/filter';
@@ -43,7 +44,8 @@
 	let classes = $state.raw<ClassRec[]>([]);
 	let races = $state.raw<Race[]>([]);
 	let search = $state('');
-	let copyError = $state<string>();
+	// the character the copy failed for: the message is that sheet's, not the next one's
+	let copyError = $state.raw<{ id: number; text: string }>();
 
 	onMount(() => {
 		void realm.load();
@@ -92,35 +94,76 @@
 
 	const filtered = $derived(filterCharacters(rows, values, search));
 
+	// The grid applies `selectedId` when it changes, and only to a row it already holds. The row of the sheet
+	// often arrives with its id or after it (the realm list after a reload, the row of a new character, the row
+	// a first save renames), so the id is handed over a tick after the rows.
+	const wanted = $derived(selectedKey(rows, sheet));
+	let selectedId = $state<string>();
+	$effect(() => {
+		const key = filtered.some((r) => r.key === wanted) ? wanted : undefined;
+		void tick().then(() => (selectedId = key));
+	});
+
 	const go = (choice: ActiveChoice) => goto(characterPath(choice) + page.url.search, { keepFocus: true, noScroll: true });
 
+	// Whatever replaces the character in the editor, or leaves its sheet, waits its turn. The Sandbox store saves
+	// the open character before it opens another, and the Sandbox's sheet saves it when it leaves the screen.
+	// A save that lands after another character was opened takes that for a rename and deletes the saved
+	// character; walking the list with the arrow keys, across saved and realm rows, did it.
+	const inTurn = turns();
+	// The newest wish wins: an older one still waiting neither opens its character nor moves the address.
+	let picks = 0;
+	let waiting = 0;
+
 	async function pick(row: CharacterRow) {
-		if (row.realm) {
-			await go({ kind: 'realm', id: row.realm.id });
-			return;
+		// The sheet already on screen. Not only a click on its own row: when the selected row leaves the list (a
+		// first save renames it) the grid reports the row selected next as a selection of the user's, and that
+		// must not turn `/character` into the Sandbox's address. While a pick waits, "on screen" is about to change.
+		if (row.key === wanted && waiting === 0) return;
+		const mine = ++picks;
+		const name = row.saved;
+		waiting++;
+		try {
+			// asked when its turn comes: the pick before it may have opened another character
+			await inTurn(async () => {
+				if (mine === picks && name !== undefined && sandbox.storedName !== name) await sandbox.load(name);
+			});
+		} finally {
+			waiting--;
 		}
-		if (row.saved !== undefined && !row.open) await sandbox.load(row.saved);
-		await go({ kind: 'sandbox' });
+		if (mine === picks) await go(row.realm ? { kind: 'realm', id: row.realm.id } : { kind: 'sandbox' });
 	}
 
 	async function startNew() {
-		sandbox.startNew();
-		await go({ kind: 'sandbox' });
+		const mine = ++picks;
+		await inTurn(async () => {
+			// a save still on its way would name the blank character after the one it saved
+			await sandbox.flush();
+			sandbox.startNew();
+		});
+		if (mine === picks) await go({ kind: 'sandbox' });
 	}
 
+	// A source without a realm answers every character with "no realm": nothing to ask for.
+	const noRealm = $derived(realm.list !== undefined && !realm.available);
 	$effect(() => {
 		const s = sheet;
-		if (s.kind === 'realm' && realm.selected !== s.id) void realm.select(s.id);
+		if (s.kind === 'realm' && !noRealm && realm.selected !== s.id) void realm.select(s.id);
 	});
 
 	async function copy(id: number) {
 		copyError = undefined;
-		try {
-			await copyToSandbox(sandbox, await realmClient.input(id));
-			await go({ kind: 'sandbox' });
-		} catch (e) {
-			copyError = e instanceof Error ? e.message : String(e);
-		}
+		const mine = ++picks;
+		let copied = false;
+		await inTurn(async () => {
+			try {
+				await copyToSandbox(sandbox, await realmClient.input(id));
+				copied = true;
+			} catch (e) {
+				copyError = { id, text: e instanceof Error ? e.message : String(e) };
+			}
+		});
+		if (copied && mine === picks) await go({ kind: 'sandbox' });
 	}
 </script>
 
@@ -151,12 +194,12 @@
 						rows={filtered}
 						columnDefs={columns}
 						getRowId={(r: CharacterRow) => r.key}
-						selectedId={selectedKey(rows, sheet)}
+						{selectedId}
 						storageKey="characters"
 						onSelect={(r: CharacterRow) => void pick(r)}
 					/>
 				</div>
-				{#if realm.list && !realm.available}
+				{#if noRealm}
 					<p class="text-muted-foreground text-sm" data-testid="realm-unavailable">
 						This data source has no realm characters. The Sandbox works on any source.
 					</p>
@@ -168,8 +211,12 @@
 				<div class="h-full overflow-auto"><SandboxView /></div>
 			{:else}
 				<div class="h-full overflow-auto">
-					{#if copyError}<p class="text-destructive mb-2 text-sm" role="alert">{copyError}</p>{/if}
-					{#if realm.detailError}
+					{#if copyError?.id === sheet.id}<p class="text-destructive mb-2 text-sm" role="alert">{copyError.text}</p>{/if}
+					{#if noRealm}
+						<p class="text-muted-foreground text-sm" data-testid="pick-hint">
+							This address names a realm character, and this data source has no realm.
+						</p>
+					{:else if realm.detailError}
 						<p class="text-destructive" role="alert">Could not load the character: {realm.detailError}</p>
 					{:else if realm.detail && realm.detail.id === sheet.id}
 						<RealmSheet

@@ -15,9 +15,11 @@ import {
 	sheetRow,
 	storedOnly,
 	unexplained,
-	wornLines
+	wornLines,
+	type RealmClient
 } from './realm';
 import { cormac, roster } from './realm.fixture';
+import { createRealmStore } from './realm.svelte';
 
 const names = (rows: { first_name: string }[]) => rows.map((r) => r.first_name);
 
@@ -106,5 +108,19 @@ describe('realm client', () => {
 		await expect(c.list()).resolves.toEqual({ ok: '/api/realm/characters' });
 		await expect(c.input(3)).resolves.toEqual({ ok: '/api/realm/characters/3/input' });
 		await expect(c.detail(9)).rejects.toMatchObject({ status: 404, message: 'no realm character 9' });
+	});
+});
+
+describe('realm store', () => {
+	it('survives a reload on a source without a realm while an address names a character', async () => {
+		// what the server answers on such a source for the list, a sheet and an input alike: no `characters`
+		const none = { available: false, reason: 'this data source has no realm' };
+		const client = { list: vi.fn(async () => none), detail: vi.fn(async () => none), input: vi.fn(async () => none) };
+		const store = createRealmStore(client as unknown as RealmClient);
+		await store.select(3);
+		await expect(store.refresh()).resolves.toBeUndefined();
+		expect(store.available).toBe(false);
+		expect(store.characters).toEqual([]);
+		expect(store.selected).toBeUndefined();
 	});
 });

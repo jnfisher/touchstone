@@ -18,6 +18,20 @@ export function parseSheetPath(kind: string | undefined, id: string | undefined)
 	return undefined;
 }
 
+/**
+ * Runs jobs one at a time, in the order given: each starts when the one before it has finished or failed.
+ * The page opens Sandbox characters through it, since two of the store's loads must not overlap.
+ */
+export function turns(): (job: () => void | Promise<void>) => Promise<void> {
+	let last: Promise<void> = Promise.resolve();
+	return (job) => {
+		const mine = last.then(job);
+		// a job that failed is its caller's to hear of; the next one still gets its turn
+		last = mine.catch(() => undefined);
+		return mine;
+	};
+}
+
 export interface CharacterRow {
 	/** 'sandbox', 'saved:<name>' or 'realm:<id>'. */
 	key: string;
