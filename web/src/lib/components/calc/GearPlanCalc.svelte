@@ -559,7 +559,8 @@
 	</ToolFrame>
 {/if}
 
-<Dialog.Root bind:open={showPlan}>
+<!-- open only while there is a plan to show, so a plan that goes away never leaves an empty, untitled dialog -->
+<Dialog.Root bind:open={() => showPlan && plan !== undefined, (o) => (showPlan = o)}>
 	<Dialog.Content class="max-h-[85vh] max-w-3xl gap-3 p-4 text-[13px]" data-testid="gear-where-dialog" aria-describedby={undefined}>
 		{#if plan}
 			<Dialog.Title>Where to get the suggested gear</Dialog.Title>

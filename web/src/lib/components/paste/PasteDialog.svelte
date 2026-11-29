@@ -250,7 +250,10 @@
 		</footer>
 
 		{#if question}
-			<QuestionDialog prompt={question.prompt} title={question.title} onanswer={question.resolve} />
+			<!-- keyed: each question is a new dialog, so focus starts on its own default button -->
+			{#key question}
+				<QuestionDialog prompt={question.prompt} title={question.title} onanswer={question.resolve} />
+			{/key}
 		{/if}
 	</Dialog.Content>
 </Dialog.Root>

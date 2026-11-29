@@ -30,7 +30,10 @@
 	</Tooltip.Root>
 {/snippet}
 
-{#if provided}
+{#if !text}
+	<!-- nothing to say: the control stands alone, without an empty bubble -->
+	{@render children({})}
+{:else if provided}
 	{@render hint()}
 {:else}
 	<Tooltip.Provider>{@render hint()}</Tooltip.Provider>

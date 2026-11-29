@@ -151,7 +151,13 @@
 {/snippet}
 
 <Dialog.Root open onOpenChange={(o) => !o && onclose()}>
-	<Dialog.Content class="bg-card text-card-foreground max-w-3xl overflow-hidden" data-testid="combat-dialog" aria-describedby={undefined}>
+	<!-- the choices are unsaved until Save: a click that misses the dialog does not throw them away -->
+	<Dialog.Content
+		class="bg-card text-card-foreground max-w-3xl overflow-hidden"
+		data-testid="combat-dialog"
+		aria-describedby={undefined}
+		onInteractOutside={(e) => e.preventDefault()}
+	>
 		<header class="flex items-center gap-2 border-b p-3">
 			<Dialog.Title class="mr-3">Combat setup</Dialog.Title>
 			<Button variant={page === 'attack' ? 'secondary' : 'ghost'} aria-pressed={page === 'attack'} onclick={() => (page = 'attack')} data-testid="combat-tab-attack">Attack</Button>

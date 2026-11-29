@@ -57,7 +57,8 @@
 <RouteDialog />
 
 <Dialog.Root open={dialogs.prompt !== undefined} onOpenChange={(o) => !o && dialogs.prompt?.resolve(undefined)}>
-	<Dialog.Content class="max-w-sm p-4" data-testid="menu-prompt" aria-describedby={undefined}>
+	<!-- a click that misses the dialog does not throw the typed answer away -->
+	<Dialog.Content class="max-w-sm p-4" data-testid="menu-prompt" aria-describedby={undefined} onInteractOutside={(e) => e.preventDefault()}>
 		{#if dialogs.prompt}
 			{@const q = dialogs.prompt}
 			<form

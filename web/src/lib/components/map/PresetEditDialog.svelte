@@ -29,7 +29,8 @@
 </script>
 
 <Dialog.Root open onOpenChange={(o) => !o && oncancel()}>
-	<Dialog.Content class="max-w-sm p-4" data-testid="preset-dialog" aria-describedby={undefined}>
+	<!-- a form: a click that misses the dialog does not throw the typed preset away -->
+	<Dialog.Content class="max-w-sm p-4" data-testid="preset-dialog" aria-describedby={undefined} onInteractOutside={(e) => e.preventDefault()}>
 		<form
 			class="flex flex-col gap-3"
 			onsubmit={(e) => {

@@ -15,14 +15,16 @@ const COMMENT = /<!--[\s\S]*?-->/g;
 const files = Object.entries(raw)
 	.filter(([path]) => !path.startsWith(UI))
 	.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-// A comment may name an element or an attribute; only the first case reads them.
-const markup = files.map(([path, text]): [string, string] => [path, text.replace(COMMENT, '')]);
+// A comment may name an element or an attribute; only the first case reads them. Its line breaks stay, so a
+// failure still names the right line.
+const markup = files.map(([path, text]): [string, string] => [path, text.replace(COMMENT, (c) => c.replace(/[^\n]/g, ''))]);
 
 type Tag = { name: string; /** the tag with every `{...}` blanked, so only its own attributes show */ attrs: string; line: number };
 
 /**
  * The start tags of a component's markup. Attributes hold `=>`, `>` and quotes inside `{...}`, so a tag ends
- * at the first `>` outside quotes at brace depth 0; `<script>` and `<style>` bodies are skipped.
+ * at the first `>` outside quotes at brace depth 0; `<script>` and `<style>` bodies are skipped. A JS comment
+ * inside `{...}` is skipped whole: an apostrophe in its prose is not the start of a string.
  */
 function tags(src: string): Tag[] {
 	const out: Tag[] = [];
@@ -49,6 +51,12 @@ function tags(src: string): Tag[] {
 				}
 				if (c === quote) quote = '';
 				if (depth === 0) attrs += c;
+				continue;
+			}
+			if (depth > 0 && c === '/' && (src[j + 1] === '/' || src[j + 1] === '*')) {
+				const end = src[j + 1] === '/' ? src.indexOf('\n', j) : src.indexOf('*/', j + 2) + 1;
+				j = end < j ? src.length : end;
+				attrs += ' ';
 				continue;
 			}
 			if (c === '"' || c === "'" || (c === '`' && depth > 0)) {
@@ -95,15 +103,29 @@ describe('accessibility', () => {
 		expect(t[0].name).toBe('Button');
 		expect(t[0].attrs).toContain('aria-label="Go"');
 		expect(t[0].attrs).toMatch(/\stitle=/);
+		// an apostrophe in a comment inside an expression does not swallow the rest of the file
+		const c = tags("<div class={cn(\n// a site's class\n'a', /* isn't */ b)}><span title=\"x\">y</span></div>");
+		expect(c.map((x) => x.name)).toEqual(['div', 'span']);
+		expect(c[1].attrs).toMatch(/\stitle=/);
+		// every end tag has a start tag: a file with fewer starts than ends is one the scanner lost its place in
+		const lost = markup
+			.filter(([, text]) => {
+				const starts = tags(text).filter((x) => x.name !== 'script' && x.name !== 'style').length;
+				const body = text.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '');
+				return starts < (body.match(/<\/[A-Za-z][\w.:-]*\s*>/g) ?? []).length;
+			})
+			.map(([path]) => path);
+		expect(lost).toEqual([]);
 	});
 
 	it('a11y ignores are rare and explained', () => {
 		const found = files.flatMap(([path, text]) =>
-			[...text.matchAll(/<!--\s*svelte-ignore\s+(a11y[^]*?)-->/g)].map((m) => ({ path, body: m[1] }))
+			// an a11y rule may follow another rule in the same comment
+			[...text.matchAll(/<!--\s*svelte-ignore\s+([^]*?)-->/g)].filter((m) => /\ba11y/.test(m[1].replace(/\([^]*\)/, ''))).map((m) => ({ path, body: m[1] }))
 		);
 		const bad = found
 			.filter(({ body }) => {
-				const rules = body.replace(/\([^]*\)/, '').split(/[\s,]+/).filter(Boolean);
+				const rules = body.replace(/\([^]*\)/, '').split(/[\s,]+/).filter((r) => r.startsWith('a11y'));
 				return !/\([^)]+\)/.test(body) || rules.some((r) => !ALLOWED_IGNORES.has(r));
 			})
 			.map(({ path, body }) => `${path}: ${body.trim()}`);
@@ -127,7 +149,8 @@ describe('accessibility', () => {
 	});
 
 	it('dialogs are the shared dialog', () => {
-		const bad = markup.filter(([, text]) => text.includes('role="dialog"')).map(([path]) => path);
+		// an alert dialog is as much a hand-built overlay as a plain one
+		const bad = markup.filter(([, text]) => /role="(alert)?dialog"/.test(text)).map(([path]) => path);
 		expect(bad, 'build overlays on $lib/components/ui/dialog').toEqual([]);
 	});
 
