@@ -23,12 +23,6 @@ describe('items menu (PopUpItemsMenu)', () => {
 			'Copy Details to Clipboard'
 		]);
 	});
-	it('compare lists can only remove', () => {
-		expect(labels('weaponCompare')[1]).toBe('Unpin from compare');
-		expect(labels('armourCompare')[1]).toBe('Unpin from compare');
-		expect(labels('weaponCompare')).toContain('Set Combat Backstab Weapon');
-		expect(labels('armourCompare')).not.toContain('Set Combat Backstab Weapon');
-	});
 });
 
 describe('spells menu (PopUpSpellsMenu)', () => {
@@ -36,7 +30,6 @@ describe('spells menu (PopUpSpellsMenu)', () => {
 		expect(labels('spells')).toHaveLength(8);
 		expect(labels('spells')[0]).toBe('Pin or unpin for compare');
 		expect(labels('spellBook')[0]).toBe('Pin or unpin for compare');
-		expect(labels('spellCompare')[0]).toBe('Unpin from compare');
 		expect(labels('spells').slice(1)).toEqual([
 			'Copy Details to Clipboard',
 			'Copy Name(s) to Clipboard',
@@ -68,7 +61,6 @@ describe('aux menu (PopUpAuxMenu)', () => {
 			"Calc Weapons vs Mob's Stats",
 			"Calc Spells vs Mob's Stats"
 		]);
-		expect(labels('monsterCompare', { autoCalcDamage: true })[3]).toBe('Unpin from compare');
 	});
 	it('offers the re-calculation only when damage is not automatic', () => {
 		expect(labels('monsters', { autoCalcDamage: false })).toContain(
@@ -95,7 +87,6 @@ describe('aux menu (PopUpAuxMenu)', () => {
 		expect(labels('weaponLoc')).toEqual(['Copy Text to Clipboard']);
 		expect(labels('mapLoc')).toEqual(['Copy Text to Clipboard']);
 		expect(labels('spellLoc')).toEqual(['Copy Text to Clipboard']);
-		expect(labels('spellCompareLoc')).toEqual(['Copy Text to Clipboard']);
 	});
 	it('sundry items copy the chest', () => {
 		expect(labels('otherItems')).toEqual([
@@ -120,7 +111,7 @@ describe('aux menu (PopUpAuxMenu)', () => {
 describe('menuKind', () => {
 	it('sends each list to its menu', () => {
 		expect(menuKind('weapons')).toBe('items');
-		expect(menuKind('spellCompare')).toBe('spells');
+		expect(menuKind('spellBook')).toBe('spells');
 		expect(menuKind('shops')).toBe('aux');
 	});
 });

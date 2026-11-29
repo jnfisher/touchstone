@@ -45,14 +45,10 @@ export interface Deps {
 
 const COMPARE_OF_LIST: Partial<Record<MenuList, CompareKind>> = {
 	weapons: 'weapons',
-	weaponCompare: 'weapons',
 	armour: 'armour',
-	armourCompare: 'armour',
 	spells: 'spells',
 	spellBook: 'spells',
-	spellCompare: 'spells',
-	monsters: 'monsters',
-	monsterCompare: 'monsters'
+	monsters: 'monsters'
 };
 
 /** MME's list columns: the width a column has when it shows (0 hides it). */
@@ -101,7 +97,7 @@ export function createMenuActions(deps: Deps = {}) {
 		let useDetail = !nameOnly;
 		// the exclude argument of each menu's calls: the spell lists skip column 7, reference lists column 0
 		if (menuKind(t.list) === 'spells') exclude = 7;
-		else if (/Loc$/.test(nameCol) && !['lvMapLoc', 'lvSpellLoc', 'lvShopLoc', 'lvSpellCompareLoc'].includes(nameCol)) exclude = 0;
+		else if (/Loc$/.test(nameCol) && !['lvMapLoc', 'lvSpellLoc', 'lvShopLoc'].includes(nameCol)) exclude = 0;
 		if (menuKind(t.list) === 'aux' && !/^lv(OtherItems)$/.test(nameCol)) useDetail = false;
 		return clipboardClient.lines({
 			list: nameCol,
@@ -112,15 +108,6 @@ export function createMenuActions(deps: Deps = {}) {
 			...(exclude !== undefined ? { exclude_column: exclude } : {}),
 			name_only: nameOnly
 		});
-	}
-
-	async function toggleList(kind: CompareKind, n: number, remove: boolean): Promise<string | undefined> {
-		if (remove) {
-			const at = cmp.lists[kind].indexOf(n);
-			if (at >= 0) cmp.removeAt(kind, at);
-			return undefined;
-		}
-		return addToCompare(kind, n);
 	}
 
 	/** The item's kind comes from the items table the page already caches. */
@@ -192,7 +179,7 @@ export function createMenuActions(deps: Deps = {}) {
 
 	/** `FindNegates`: asks for a level first when MME does. */
 	async function findCounters(t: MenuTarget): Promise<string | undefined> {
-		const onPane = t.list === 'monsterDetail' || t.list === 'monsterCompareLoc';
+		const onPane = t.list === 'monsterDetail';
 		const spell = onPane ? (t.line?.kind === 'spell' ? t.line.number : 0) : (t.number ?? 0);
 		if (spell <= 0) return undefined;
 		const base = onPane ? { spell, tag: t.line?.tag || String(spell) } : { spell };
@@ -223,14 +210,13 @@ export function createMenuActions(deps: Deps = {}) {
 		async run(id: ActionId, t: MenuTarget): Promise<string | undefined> {
 			const n = t.number ?? 0;
 			const kind = COMPARE_OF_LIST[t.list];
-			const removeOnly = t.list.endsWith('Compare');
 			switch (id) {
 				case 'equip':
 					return equip(n);
 				case 'saveList':
-					return kind ? toggleList(kind, n, removeOnly) : undefined;
+					return kind ? addToCompare(kind, n) : undefined;
 				case 'monsterList':
-					if (t.list === 'monsterDetail' || t.list === 'monsterCompareLoc') {
+					if (t.list === 'monsterDetail') {
 						const l = t.line;
 						if (!l) return undefined;
 						if (l.kind === 'monster') return addToCompare('monsters', l.number);
@@ -238,7 +224,7 @@ export function createMenuActions(deps: Deps = {}) {
 						if (l.kind === 'spell') return addToCompare('spells', l.number);
 						return undefined;
 					}
-					return toggleList('monsters', n, t.list === 'monsterCompare');
+					return addToCompare('monsters', n);
 				case 'copyNames':
 					return copy(await linesFor(t, true));
 				case 'copyDetails':
@@ -249,7 +235,7 @@ export function createMenuActions(deps: Deps = {}) {
 					if (t.list === 'shops') {
 						return copy(await clipboardClient.shop(n, { ...t.shop, nameOnly }));
 					}
-					if (t.list === 'monsters' || t.list === 'monsterCompare' || t.list === 'monsterDetail' || t.list === 'monsterCompareLoc') {
+					if (t.list === 'monsters' || t.list === 'monsterDetail') {
 						if (nameOnly && t.line) return copy({ text: t.cells?.[0] ?? null, error: null });
 						return copy(await clipboardClient.monster(t.lines ?? [], nameOnly));
 					}

@@ -7,30 +7,26 @@ import { calcPrefill, combatPrefill, vsMob } from './handoff.svelte';
 
 function deps() {
 	const toggles: [string, number][] = [];
-	const removed: [string, number][] = [];
 	const lists = { weapons: [5], armour: [], spells: [], monsters: [7] };
 	const cmp = {
 		lists,
 		toggle: (k: string, n: number) => {
 			toggles.push([k, n]);
 			return 'pinned';
-		},
-		removeAt: (k: string, i: number) => removed.push([k, i])
+		}
 	};
 	const doc = { bless: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], learned_spells: [3], equipped: [] as number[] };
 	const chars = { doc, options: {}, edit: (f: (d: typeof doc) => void) => f(doc) };
 	const go = vi.fn();
-	return { toggles, removed, doc, go, d: { chars, cmp, go } as never };
+	return { toggles, doc, go, d: { chars, cmp, go } as never };
 }
 
 describe('menu actions', () => {
-	it('adds a record to its compare list, and removes the selected entry from a compare list', async () => {
+	it('pins a record from its list', async () => {
 		const x = deps();
 		const a = createMenuActions(x.d);
 		await a.run('saveList', { list: 'weapons', number: 9 });
 		expect(x.toggles).toEqual([['weapons', 9]]);
-		await a.run('saveList', { list: 'weaponCompare', number: 5 });
-		expect(x.removed).toEqual([['weapons', 0]]);
 		await a.run('monsterList', { list: 'monsters', number: 4 });
 		expect(x.toggles.at(-1)).toEqual(['monsters', 4]);
 	});

@@ -18,22 +18,6 @@ export function emptyLists(): CompareLists {
 	return { weapons: [], armour: [], spells: [], monsters: [] };
 }
 
-/**
- * CompareAddItem / CompareAddMonster / mnuSpellsPopUpItem add: a record already on the list is taken
- * off it (the "add it again?" question is commented out in MME and `RemovePopup*Compare` runs instead),
- * otherwise it goes on the end. Not a record (0 or less) changes nothing.
- */
-export function toggled(list: readonly number[], n: number): number[] {
-	if (!(n > 0)) return [...list];
-	const at = list.indexOf(n);
-	return at >= 0 ? list.filter((_, i) => i !== at) : [...list, n];
-}
-
-/** RemovePopup*Compare on the selected entry: that one entry leaves the list. */
-export function withoutAt(list: readonly number[], index: number): number[] {
-	return list.filter((_, i) => i !== index);
-}
-
 export const PINS_KEY = 'touchstone.pins';
 /** Per kind: more columns than this do not fit the side-by-side table. */
 export const MAX_PINS = 12;

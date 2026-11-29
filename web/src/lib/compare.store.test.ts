@@ -26,7 +26,7 @@ describe('compare store', () => {
 		const cmp = createCompareStore(fakeStorage());
 		for (const n of [1, 2, 3]) cmp.toggle('spells', n);
 		cmp.toggle('armour', 9);
-		cmp.removeAt('spells', 1);
+		cmp.remove('spells', 2);
 		expect(cmp.lists.spells).toEqual([1, 3]);
 		cmp.remove('spells', 3);
 		expect(cmp.lists.spells).toEqual([1]);
@@ -67,12 +67,5 @@ describe('compare store', () => {
 		const cmp = createCompareStore(undefined);
 		cmp.toggle('armour', 5);
 		expect(cmp.has('armour', 5)).toBe(true);
-	});
-
-	it('tells which sub-tab is showing', () => {
-		const cmp = createCompareStore(fakeStorage());
-		expect(cmp.active).toBe('weapons');
-		cmp.setActive('monsters');
-		expect(cmp.active).toBe('monsters');
 	});
 });

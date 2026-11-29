@@ -283,6 +283,9 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
   Equip/Lists on Add" has no counterpart; an old `settings.json` that holds the key is read and the value ignored.
 - MME keeps the four compare lists in the character file; touchstone keeps pins per browser, at most twelve a kind, and
   no longer reads a character's `Compare` entries (the server still stores them with the character).
+- MME's Compare tab is four lists, each with its own detail pane and a "Remove from Save List" menu entry; touchstone
+  shows the pinned records of a kind side by side with differences against the first, and every cell is the list's
+  cell for that record.
 - The menu shortcuts (Ctrl+P, Ctrl+D, Ctrl+J, Ctrl+F2, Ctrl+F5) are not bound: the browser owns most of them.
 - MME's back button (a stack of 50 tabs, on the mouse's back button) is the browser's Back and Forward here. They
   restore the list with its search, its sort and its selected row, which are all in the address (U-011b). The app has

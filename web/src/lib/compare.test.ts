@@ -10,9 +10,7 @@ import {
 	readPins,
 	sanitizePins,
 	toFront,
-	toggled,
 	withEquipped,
-	withoutAt,
 	writePins
 } from './compare';
 
@@ -20,21 +18,6 @@ function fakeStorage() {
 	const m = new Map<string, string>();
 	return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
 }
-
-describe('list changes', () => {
-	it('takes a record off when it is already there and puts it on the end otherwise', () => {
-		// CompareAddItem: an item already on the list goes through RemovePopupItemCompare
-		expect(toggled([1, 2], 3)).toEqual([1, 2, 3]);
-		expect(toggled([1, 2, 3], 2)).toEqual([1, 3]);
-		expect(toggled([1, 2], 0)).toEqual([1, 2]);
-		expect(toggled([1, 2], -1)).toEqual([1, 2]);
-	});
-
-	it('removes one entry by position', () => {
-		expect(withoutAt([4, 5, 4], 2)).toEqual([4, 5]);
-		expect(withoutAt([4, 5], 9)).toEqual([4, 5]);
-	});
-});
 
 describe('pins', () => {
 	it('repairs what storage holds', () => {

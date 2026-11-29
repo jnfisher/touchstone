@@ -1,0 +1,141 @@
+<script lang="ts">
+	// The Compare page (F11): the pinned records of one kind side by side. Each cell is the list's own cell
+	// for that record (`options.numbers` on the list's request), so it equals the list's for this character.
+	import { onMount, untrack } from 'svelte';
+	import { Button } from '$lib/components/ui/button';
+	import { Switch } from '$lib/components/ui/switch';
+	import { COMPARE_KINDS, COMPARE_LABEL } from '$lib/compare';
+	import { getCompareStore } from '$lib/compare.svelte';
+	import { getCharacterStore, openLastCharacter } from '$lib/character.svelte';
+	import { evaluateBody, evaluateClient, type EvalTable } from '$lib/evaluate';
+	import { getGlobalFilterStore } from '$lib/globalfilter.svelte';
+	import { vsMobOptions } from '$lib/handoff.svelte';
+	import { getMonsterFilterStore } from '$lib/monsters.svelte';
+	import { getDamageStore } from '$lib/monsterdamage.svelte';
+	import { getSettingsStore } from '$lib/settings.svelte';
+	import { kindFromQuery, sideBySide } from '$lib/sidebyside';
+	import { query } from '$lib/urlstate.svelte';
+	import SideBySide from './SideBySide.svelte';
+
+	const cmp = getCompareStore();
+	const store = getCharacterStore();
+	const settings = getSettingsStore();
+	const bar = getGlobalFilterStore();
+	const monsterBoxes = getMonsterFilterStore();
+	const damage = getDamageStore();
+
+	onMount(() => {
+		void settings.load();
+		void openLastCharacter(store);
+	});
+
+	const kind = $derived(kindFromQuery(query.params.get('kind'), cmp.lists));
+	const pins = $derived(cmp.lists[kind]);
+	let diffOnly = $state(false);
+
+	let evaluated = $state.raw<{ kind: string; pins: number[]; table: EvalTable }>();
+	let error = $state<string>();
+
+	$effect(() => {
+		const k = kind;
+		const numbers = $state.snapshot(pins);
+		void settings.current.hide_record_numbers;
+		if (k === 'monsters') void damage.version;
+		if (numbers.length === 0) {
+			evaluated = undefined;
+			error = undefined;
+			return;
+		}
+		const body = evaluateBody(
+			$state.snapshot(store.doc),
+			$state.snapshot(bar.filter),
+			{
+				numbers,
+				...(k === 'monsters' ? { monsters: $state.snapshot(monsterBoxes.controls) } : {}),
+				...vsMobOptions(k)
+			},
+			k === 'monsters'
+		);
+		const ctl = new AbortController();
+		const timer = setTimeout(
+			async () => {
+				try {
+					const t = await evaluateClient.evaluate(k, body, ctl.signal);
+					error = undefined;
+					evaluated = { kind: k, pins: numbers, table: t };
+				} catch (e) {
+					if (!ctl.signal.aborted) error = e instanceof Error ? e.message : String(e);
+				}
+			},
+			// the first answer is asked for at once, later ones wait for the typing to pause
+			untrack(() => evaluated) ? 300 : 0
+		);
+		return () => {
+			clearTimeout(timer);
+			ctl.abort();
+		};
+	});
+
+	// An answer for another kind would flash while the new one loads.
+	const table = $derived(evaluated && evaluated.kind === kind ? evaluated.table : undefined);
+	const side = $derived(table ? sideBySide(kind, pins, table) : undefined);
+
+	function unpinThese() {
+		if (confirm(`Unpin all ${pins.length} ${COMPARE_LABEL[kind].toLowerCase()}?`)) cmp.clear(kind);
+	}
+	function unpinAll() {
+		if (confirm('Unpin everything, all four kinds?')) cmp.clearAll();
+	}
+</script>
+
+<div class="flex h-full min-h-0 flex-col gap-3 overflow-y-auto" data-testid="compare-page">
+	<h1 class="text-lg font-semibold">Compare</h1>
+
+	<div class="flex flex-wrap items-center gap-2">
+		<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Kind">
+			{#each COMPARE_KINDS as k (k)}
+				<Button
+					size="sm"
+					variant={kind === k ? 'default' : 'outline'}
+					aria-pressed={kind === k}
+					data-testid="compare-nav-{k}"
+					onclick={() => query.set({ kind: k })}
+				>
+					{COMPARE_LABEL[k]}
+					<span class="num">{cmp.count(k)}</span>
+				</Button>
+			{/each}
+		</div>
+		<label class="ml-auto flex items-center gap-2 text-sm">
+			<Switch bind:checked={diffOnly} data-testid="compare-diff-only" />
+			Differences only
+		</label>
+		<Button variant="outline" size="sm" disabled={pins.length === 0} data-testid="compare-clear" onclick={unpinThese}>
+			Unpin these
+		</Button>
+		<Button variant="outline" size="sm" disabled={cmp.total === 0} data-testid="compare-clear-all" onclick={unpinAll}>
+			Unpin everything
+		</Button>
+	</div>
+
+	{#if pins.length === 0}
+		<p class="text-muted-foreground" data-testid="compare-empty">
+			Nothing pinned here. Use "Pin to compare" on a weapon, a piece of armour, a spell or a monster.
+		</p>
+	{:else if side}
+		<SideBySide
+			{kind}
+			table={side}
+			{diffOnly}
+			onunpin={(n) => cmp.remove(kind, n)}
+			onbaseline={(n) => cmp.makeFirst(kind, n)}
+		/>
+		<p class="text-muted-foreground text-xs">
+			Gold marks the best value of a row. Differences are against the first column.
+		</p>
+	{:else if error}
+		<p role="alert" class="text-destructive">Could not build the comparison: {error}</p>
+	{:else}
+		<p data-testid="loading" class="text-muted-foreground">Loading compare...</p>
+	{/if}
+</div>

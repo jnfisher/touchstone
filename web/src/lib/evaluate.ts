@@ -66,7 +66,7 @@ export interface EvalOptions {
 	level?: number;
 	anti_magic?: boolean;
 	vs_mr?: string;
-	/** The Compare tab's and the Spell Book's lists: show exactly these records, no filter. */
+	/** The Compare page's and the Spell Book's lists: show exactly these records, no filter. */
 	numbers?: number[];
 	/** The Spells tab's filter boxes. */
 	spells?: SpellFilterBoxes;

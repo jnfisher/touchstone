@@ -6,7 +6,6 @@ import {
 	readPins,
 	toFront,
 	withEquipped,
-	withoutAt,
 	writePins,
 	COMPARE_KINDS,
 	type CompareKind,
@@ -14,8 +13,6 @@ import {
 } from './compare';
 
 export function createCompareStore(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
-	/** The sub-tab the Compare tab shows (MME's cmdCompareNav 0..3). */
-	let active = $state<CompareKind>('weapons');
 	let lists = $state<CompareLists>(readPins(storage));
 
 	function put(next: CompareLists) {
@@ -24,12 +21,6 @@ export function createCompareStore(storage?: Pick<Storage, 'getItem' | 'setItem'
 	}
 
 	return {
-		get active() {
-			return active;
-		},
-		setActive(k: CompareKind) {
-			active = k;
-		},
 		get lists(): CompareLists {
 			return lists;
 		},
@@ -47,10 +38,6 @@ export function createCompareStore(storage?: Pick<Storage, 'getItem' | 'setItem'
 			const r = pinToggle(lists[k], n);
 			if (r.result !== 'full') put({ ...lists, [k]: r.list });
 			return r.result;
-		},
-		/** The selected entry leaves the list. */
-		removeAt(k: CompareKind, index: number) {
-			put({ ...lists, [k]: withoutAt(lists[k], index) });
 		},
 		remove(k: CompareKind, n: number) {
 			put({ ...lists, [k]: lists[k].filter((x) => x !== n) });

@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import CharacterTab from '$lib/components/character/CharacterTab.svelte';
 	import ChestsTab from '$lib/components/chests/ChestsTab.svelte';
-	import CompareTab from '$lib/components/CompareTab.svelte';
+	import ComparePage from '$lib/components/compare/ComparePage.svelte';
 	import ExplorerView from '$lib/components/ExplorerView.svelte';
 	import { explorerFor } from '$lib/explorers';
 	import { SECTIONS } from '$lib/sections';
@@ -17,7 +17,7 @@
 {:else if slug === 'chests'}
 	<ChestsTab />
 {:else if slug === 'compare'}
-	<CompareTab />
+	<ComparePage />
 {:else if explorer}
 	<!-- Keyed by tab so each tab gets its own grid, search text and scroll position. -->
 	{#key slug}

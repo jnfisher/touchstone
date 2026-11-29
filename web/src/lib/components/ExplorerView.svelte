@@ -59,16 +59,10 @@
 	type Row = TableTypes[TableName];
 	let {
 		explorer,
-		title,
-		list
+		title
 	}: {
 		explorer: AnyExplorer;
 		title: string;
-		/**
-		 * The Compare tab's list: show exactly these records in this order (the explorer's rows for them, no
-		 * filter), with Remove and Clear in place of "Add to compare".
-		 */
-		list?: { numbers: number[]; onRemove: (index: number) => void; onClear: () => void };
 	} = $props();
 
 	let table = $state.raw<Row[]>();
@@ -78,9 +72,8 @@
 	// What the list shows is in its address: the quick search, the sort and the selected row. This page's own
 	// state leads (the box, the grid and the panel answer the key or click at once) and the address follows a
 	// moment later; the address is copied back only when it changes for another reason (Back, Forward, a link
-	// to this list), which is when the page is not in the middle of writing it. A Compare list has no address
-	// of its own and keeps all three to itself.
-	const urlSearch = $derived(list ? '' : readText(page.url.searchParams, PARAM.search));
+	// to this list), which is when the page is not in the middle of writing it.
+	const urlSearch = $derived(readText(page.url.searchParams, PARAM.search));
 	let search = $state(untrack(() => urlSearch));
 	let searchTimer: ReturnType<typeof setTimeout> | undefined;
 	function stopSearchTimer() {
@@ -89,7 +82,6 @@
 	}
 	function typed(text: string) {
 		search = text;
-		if (list) return;
 		// one write when the typing pauses, not one for every letter
 		stopSearchTimer();
 		searchTimer = setTimeout(() => {
@@ -102,7 +94,7 @@
 	$effect(() => {
 		const q = urlSearch;
 		untrack(() => {
-			if (!list && searchTimer === undefined && !query.writing && search !== q) search = q;
+			if (searchTimer === undefined && !query.writing && search !== q) search = q;
 		});
 	});
 	// The filter bar's "Clear all". Only a reset made while this list is open counts: the epoch stays above 0 for good,
@@ -113,7 +105,7 @@
 		untrack(() => {
 			search = '';
 			stopSearchTimer();
-			if (!list) query.set({ [PARAM.search]: null, [PARAM.sort]: null });
+			query.set({ [PARAM.search]: null, [PARAM.sort]: null });
 		});
 	});
 	let shown = $state(0);
@@ -129,7 +121,7 @@
 	// The list's filter bar. Its values live in the address under each def's `param`, beside `q`, `sort` and
 	// `sel`, and follow the same rule as the search: this page's values lead, the address is copied back only
 	// when it changed for another reason.
-	const spec = $derived(list ? undefined : listFiltersFor(explorer.slug));
+	const spec = $derived(listFiltersFor(explorer.slug));
 	let abilities = $state.raw<FilterOption[]>([]);
 	// Names carry their record numbers unless the Settings window hides them, so ask again after a save.
 	$effect(() => {
@@ -149,7 +141,7 @@
 	// The monster boxes are read from the store by the pane and the damage calculation as well as by the list, so
 	// every change of the values is written through to it.
 	function writeMonsterBoxes(v: FilterValues) {
-		if (explorer.slug === 'monsters' && !list) monsterBoxes.applyFilters(monsterFilterControls(v));
+		if (explorer.slug === 'monsters') monsterBoxes.applyFilters(monsterFilterControls(v));
 	}
 	untrack(() => writeMonsterBoxes(values));
 	$effect(() => {
@@ -164,7 +156,6 @@
 	function changeValues(next: FilterValues) {
 		values = next;
 		writeMonsterBoxes(next);
-		if (list) return;
 		query.set({ ...Object.fromEntries(ownParams(defs).map((p) => [p, null])), ...toQuery(defs, next) });
 	}
 	const ahead = $derived(spec?.usableBy ? Number(values.ahead ?? 0) : 0);
@@ -188,7 +179,7 @@
 	const rows = $derived(table && !computedTab ? listRows(explorer, table, { nmr }) : []);
 	const columnDefs = $derived(toColDefs(explorer.columns, explorer.defaultSort));
 	const slug = $derived(explorer.slug);
-	const urlSel = $derived(list ? undefined : readInt(page.url.searchParams, PARAM.selected));
+	const urlSel = $derived(readInt(page.url.searchParams, PARAM.selected));
 	let picked = $state<number | undefined>(untrack(() => urlSel));
 	$effect(() => {
 		const n = urlSel;
@@ -198,12 +189,9 @@
 	});
 	function select(n: number) {
 		picked = n;
-		if (!list) query.set({ [PARAM.selected]: n });
+		query.set({ [PARAM.selected]: n });
 	}
-	// A compare list always has a row selected, as MME clicks the first one after a change.
-	const selectedId = $derived(
-		list && !list.numbers.includes(Number(picked)) ? list.numbers[0] : picked
-	);
+	const selectedId = $derived(picked);
 	const compareKind = $derived(
 		(COMPARE_KINDS as readonly string[]).includes(slug) ? (slug as CompareKind) : undefined
 	);
@@ -217,7 +205,7 @@
 	// MME clears the calculated monster damage when a character is loaded or pasted
 	$effect(() => {
 		const token = store.replaceEpoch;
-		if (slug === 'monsters' && !list) void damage.characterChanged(token);
+		if (slug === 'monsters') void damage.characterChanged(token);
 	});
 	// Where FilterMonsters would ask "calculate the monster damage first?", the list calculates. Plain, not state:
 	// only the next prompt reads it. A run that could not start, failed or was cancelled is MME's "No", so the
@@ -236,25 +224,11 @@
 	let evaluated = $state.raw<{ tab: string; table: EvalTable }>();
 	let evalError = $state<string>();
 	const payload = $derived(evaluated && evaluated.tab === computedTab ? evaluated.table : undefined);
-	type KeyedRow = EvalRow & { key?: string };
-	// A saved list can hold a record twice; the grid needs a distinct id for each row.
-	const evalRows = $derived.by((): KeyedRow[] => {
-		const rows = payload?.rows ?? [];
-		if (!list) return rows;
-		const seen = new Map<number, number>();
-		return rows.map((r) => {
-			const k = seen.get(r.number) ?? 0;
-			seen.set(r.number, k + 1);
-			return { ...r, key: k === 0 ? String(r.number) : `${r.number}#${k}` };
-		});
-	});
+	const evalRows = $derived(payload?.rows ?? []);
 	// The sort as a string first: the address changes with every selected row, and a new list of sorts each
 	// time would rebuild the grid's columns each time.
-	const sortText = $derived(list ? '' : readText(page.url.searchParams, PARAM.sort));
-	// A Compare list's sort, for as long as the list is on screen. The definitions name every column's sort,
-	// so without it each refresh would put the list back in its default order.
-	let listSorts = $state.raw<SortSpec[]>([]);
-	const sorts = $derived(list ? listSorts : parseSorts(sortText));
+	const sortText = $derived(readText(page.url.searchParams, PARAM.sort));
+	const sorts = $derived(parseSorts(sortText));
 	// Counts the header sorts the address could not take, so the columns are applied again (see `sorted`).
 	let resort = $state(0);
 	const evalDefs = $derived.by(() => {
@@ -269,10 +243,6 @@
 		});
 	});
 	function sorted(s: SortSpec[]) {
-		if (list) {
-			listSorts = s;
-			return;
-		}
 		const text = formatSorts(s, explorer.defaultSort);
 		// The address is what a reload brings back. A sort it cannot say (a fourth column) leaves it as it
 		// was, and nothing would then put the grid back to what it says: the list would show one order now
@@ -295,9 +265,8 @@
 			$state.snapshot(bar.filter),
 			{
 				...(isMonsters
-					? { monsters: { ...$state.snapshot(monsterBoxes.controls), ...(list ? {} : { ask_damage: true }) } }
+					? { monsters: { ...$state.snapshot(monsterBoxes.controls), ask_damage: true } }
 					: {}),
-				...(list ? { numbers: $state.snapshot(list.numbers) } : {}),
 				...(spec ? spec.options(values) : {}),
 				// "Set Weapon/Spell Combat Calc. to Mob" from the monsters' menu
 				...vsMobOptions(slug)
@@ -387,29 +356,28 @@
 	// ---- the right-click menu (PopUp*Menu) ----
 	const menuActions = createMenuActions();
 	let ctx = $state.raw<MenuTarget>();
-	const LIST_OF: Record<string, [MenuList, MenuList]> = {
-		weapons: ['weapons', 'weaponCompare'],
-		armour: ['armour', 'armourCompare'],
-		spells: ['spells', 'spellCompare'],
-		monsters: ['monsters', 'monsterCompare'],
-		shops: ['shops', 'shops'],
-		items: ['otherItems', 'otherItems'],
-		races: ['races', 'races'],
-		classes: ['classes', 'classes']
+	const LIST_OF: Record<string, MenuList> = {
+		weapons: 'weapons',
+		armour: 'armour',
+		spells: 'spells',
+		monsters: 'monsters',
+		shops: 'shops',
+		items: 'otherItems',
+		races: 'races',
+		classes: 'classes'
 	};
-	const LOC_OF: Record<string, [MenuList, MenuList]> = {
-		weapons: ['weaponLoc', 'weaponCompareLoc'],
-		armour: ['armourLoc', 'armourCompareLoc'],
-		spells: ['spellLoc', 'spellCompareLoc'],
-		shops: ['shopLoc', 'shopLoc'],
-		items: ['otherItemLoc', 'otherItemLoc'],
-		monsters: ['monsterDetail', 'monsterCompareLoc']
+	const LOC_OF: Record<string, MenuList> = {
+		weapons: 'weaponLoc',
+		armour: 'armourLoc',
+		spells: 'spellLoc',
+		shops: 'shopLoc',
+		items: 'otherItemLoc',
+		monsters: 'monsterDetail'
 	};
-	const pick = (m: Record<string, [MenuList, MenuList]>) => m[slug]?.[list ? 1 : 0];
 	const val = (t: string | undefined) => Number.parseFloat(t ?? '') || 0;
 
 	function rowTarget(row: EvalRow): MenuTarget | undefined {
-		const l = pick(LIST_OF);
+		const l = LIST_OF[slug];
 		if (!l) return undefined;
 		const cells = row.cells.map((c) => c.text);
 		return {
@@ -431,7 +399,7 @@
 		const base = { columns: undefined, number: 0 };
 		if (e.part === 'ref') {
 			const r = p.references[e.index];
-			const l = pick(LOC_OF);
+			const l = LOC_OF[slug];
 			if (!r || !l) return;
 			ctx = {
 				...base,
@@ -445,7 +413,7 @@
 			if (!ln) return;
 			ctx = {
 				...base,
-				list: list ? 'monsterCompareLoc' : 'monsterDetail',
+				list: 'monsterDetail',
 				number: Number(selectedId),
 				cells: [ln.label, ...ln.cells.map((c) => c.text)],
 				lines: p.lines && clipLines(p.lines),
@@ -459,7 +427,7 @@
 	async function runFor(t: MenuTarget, id: ActionId) {
 		const p = livePane;
 		// the pane belongs to the selected record: use it when it is the row's
-		const mine = p && t.number === p.number && t.list === (pick(LIST_OF) ?? t.list);
+		const mine = p && t.number === p.number && t.list === (LIST_OF[slug] ?? t.list);
 		const full: MenuTarget = mine
 			? {
 					...t,
@@ -486,7 +454,7 @@
 	const hostActions = $derived.by(() => {
 		const out = [copyAction(copySelected)];
 		const n = Number(selectedId);
-		if (compareKind && !list && n > 0) {
+		if (compareKind && n > 0) {
 			const k = compareKind;
 			out.push(compareAction(cmp.has(k, n), () => menuActions.addToCompare(k, n)));
 		}
@@ -531,7 +499,7 @@
 			{#if spec?.usableBy}
 				<UsableBy {ahead} onahead={(n) => changeValues(withAhead(defs, values, n))} />
 			{/if}
-			{#if slug === 'monsters' && !list}
+			{#if slug === 'monsters'}
 				<div role="group" aria-label="List by" class="flex items-center gap-1.5">
 					<Chip data-testid="mf-mob" pressed={values.lair !== true} onclick={() => changeValues(setValue(defs, values, 'lair', false))}>
 						By monster
@@ -559,32 +527,7 @@
 			>
 				{detailHidden ? 'Show details' : 'Hide details'}
 			</button>
-			{#if list}
-				<button
-					type="button"
-					class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm disabled:opacity-50"
-					disabled={selectedId === undefined}
-					data-testid="compare-remove"
-					onclick={() => {
-						const at = list.numbers.indexOf(Number(selectedId));
-						if (at >= 0) list.onRemove(at);
-					}}
-				>
-					Remove
-				</button>
-				<button
-					type="button"
-					class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm"
-					data-testid="compare-clear"
-					onclick={() => {
-						// cmdCompareClear_Click asks "Are you sure?" with No as the default
-						if (confirm(`Clear the saved ${title.toLowerCase()} list?`)) list.onClear();
-					}}
-				>
-					Clear
-				</button>
-			{/if}
-			{#if slug === 'spells' && !list}
+			{#if slug === 'spells'}
 				<Button variant="outline" size="sm" onclick={() => spellBook.show()} data-testid="spell-book-open">Spell book</Button>
 			{/if}
 			{#if explorer.pending.length}
@@ -593,7 +536,7 @@
 				</span>
 			{/if}
 		{/snippet}
-		{#if slug === 'monsters' && !list}
+		{#if slug === 'monsters'}
 			<ProfileModelNotice />
 			<MonsterStatus />
 		{/if}
@@ -628,10 +571,10 @@
 						<DataGrid
 							rows={evalRows}
 							columnDefs={evalDefs}
-							getRowId={(r: KeyedRow) => r.key ?? String(r.number)}
+							getRowId={(r: EvalRow) => String(r.number)}
 							selectedId={selectedId === undefined ? undefined : String(selectedId)}
 							quickFilter={search}
-							storageKey={list ? `compare-${slug}` : slug}
+							storageKey={slug}
 							onSelect={(r: EvalRow) => select(r.number)}
 							onSort={sorted}
 							onRowContext={(r: EvalRow) => rowMenu(r)}
