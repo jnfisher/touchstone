@@ -21,6 +21,7 @@ import {
 	type EvalRow,
 	type EvalTable
 } from './evaluate';
+import { COLUMN_WORDS } from './wording';
 
 const columns = [
 	{ id: 'num', header: '#', numeric: true },
@@ -251,6 +252,19 @@ describe('vs worn columns', () => {
 		expect(deltaClasses(2, 'lower')).toEqual([align, 'ts-cell-negative']);
 		expect(deltaClasses(0, 'lower')).toEqual([align, 'ts-cell-muted']);
 		expect(deltaClasses(-2, 'lower')).toEqual([align, 'ts-cell-positive']);
+	});
+
+	it('a compared column has the name of the column it compares', () => {
+		// the list's header, the vs worn header and the sheet's candidates name one column one way
+		for (const tab of ['weapons', 'armour'] as const) {
+			for (const [id, words] of Object.entries(VS_WORN_WORDS)) {
+				if (Object.hasOwn(COLUMN_WORDS[tab], id)) expect([tab, id, words.label]).toEqual([tab, id, COLUMN_WORDS[tab][id].label]);
+			}
+		}
+		const vs = { columns: [{ id: 'dmg_rnd', header: 'Dmg/Rnd', of: 'dmg_rnd', better: 'higher' as const }], worn: [] };
+		const group = toColDefs('weapons', columns, undefined, { table: { ...table, vs_worn: vs } })[2];
+		if (!('children' in group)) throw new Error('not a group');
+		expect(group.children.map((k) => k.headerName)).toEqual(['Damage per round']);
 	});
 
 	it('adds the vs worn group after the name', () => {

@@ -12,7 +12,90 @@ const raw = import.meta.glob<string>('/src/**/*.{svelte,ts}', {
 const SKIPPED = ['/src/lib/detail.samples.ts', '/src/lib/map-fixtures/', '/src/lib/wording.ts', '/src/lib/components/ui/'];
 const NINES = /\b9{4,}\b/;
 
-/** `{...}` expressions of markup by brace depth, outside quotes; the markup is what is left. */
+// a `/` after one of these words starts a regular expression, not a division
+const BEFORE_REGEX = new Set(['return', 'typeof', 'case', 'in', 'of', 'do', 'else', 'void', 'delete', 'throw', 'new', 'yield', 'await']);
+
+/** Whether the `/` at `at` can start a regular expression: it follows an operator or a keyword, not a value. */
+function regexStarts(code: string, at: number): boolean {
+	let j = at - 1;
+	while (j >= 0 && /\s/.test(code[j])) j--;
+	if (j < 0) return true;
+	if (code[j] === ')' || code[j] === ']' || code[j] === '}') return false;
+	if (!/[\w$]/.test(code[j])) return true;
+	let k = j;
+	while (k >= 0 && /[\w$]/.test(code[k])) k--;
+	return BEFORE_REGEX.has(code.slice(k + 1, j + 1));
+}
+
+/** The index after the regular expression that starts at `at`, or after the `/` alone when the line does not close one. */
+function skipRegex(code: string, at: number): number {
+	let inClass = false;
+	for (let i = at + 1; i < code.length && code[i] !== '\n'; i++) {
+		const c = code[i];
+		if (c === '\\') i++;
+		else if (c === '[') inClass = true;
+		else if (c === ']') inClass = false;
+		else if (c === '/' && !inClass) return i + 1;
+	}
+	return at + 1;
+}
+
+/**
+ * Walks code from `from` and hands each string literal's text and start to `onString`. A quote inside a
+ * comment or a regular expression opens nothing, and the code inside a template's `${...}` is walked
+ * like any other, so a literal nested there is still seen. With `inner` the walk ends after the `}`
+ * that closes the expression it started in. Returns where it stopped.
+ */
+function walkCode(code: string, from: number, inner: boolean, onString: (value: string, begin: number) => void): number {
+	const escaped = (i: number) => (/[nrt]/.test(code[i + 1] ?? '') ? ' ' : (code[i + 1] ?? ''));
+	let depth = 0;
+	let i = from;
+	while (i < code.length) {
+		const c = code[i];
+		if (c === '/' && code[i + 1] === '/') {
+			while (i < code.length && code[i] !== '\n') i++;
+		} else if (c === '/' && code[i + 1] === '*') {
+			const end = code.indexOf('*/', i + 2);
+			i = end < 0 ? code.length : end + 2;
+		} else if (c === '/' && regexStarts(code, i)) {
+			i = skipRegex(code, i);
+		} else if (c === "'" || c === '"') {
+			const begin = i++;
+			let value = '';
+			while (i < code.length && code[i] !== c && code[i] !== '\n') {
+				if (code[i] === '\\') {
+					value += escaped(i);
+					i += 2;
+				} else value += code[i++];
+			}
+			i++;
+			onString(value, begin);
+		} else if (c === '`') {
+			const begin = i++;
+			let value = '';
+			while (i < code.length && code[i] !== '`') {
+				if (code[i] === '\\') {
+					value += escaped(i);
+					i += 2;
+				} else if (code[i] === '$' && code[i + 1] === '{') {
+					value += ' ';
+					i = walkCode(code, i + 2, true, onString);
+				} else value += code[i++];
+			}
+			i++;
+			onString(value, begin);
+		} else if (inner && c === '{') {
+			depth++;
+			i++;
+		} else if (inner && c === '}') {
+			i++;
+			if (depth-- === 0) return i;
+		} else i++;
+	}
+	return i;
+}
+
+/** `{...}` expressions of markup, each to the brace that closes it; the markup is what is left. */
 function splitMarkup(markup: string): { text: string; exprs: string[] } {
 	let text = '';
 	const exprs: string[] = [];
@@ -22,22 +105,11 @@ function splitMarkup(markup: string): { text: string; exprs: string[] } {
 			text += markup[i++];
 			continue;
 		}
-		let depth = 0;
-		let quote = '';
-		const start = i;
-		for (; i < markup.length; i++) {
-			const c = markup[i];
-			if (quote) {
-				if (c === '\\') i++;
-				else if (c === quote) quote = '';
-			} else if (c === "'" || c === '"' || c === '`') quote = c;
-			else if (c === '{') depth++;
-			else if (c === '}' && --depth === 0) {
-				i++;
-				break;
-			}
-		}
-		exprs.push(markup.slice(start + 1, i - 1));
+		// a block's closing tag (`{/if}`) holds no code, and its slash is not a regular expression's
+		const closing = /^\{\/[a-z]+\s*\}/.exec(markup.slice(i, i + 24));
+		const end = closing ? i + closing[0].length : walkCode(markup, i + 1, true, () => {});
+		exprs.push(markup.slice(i + 1, markup[end - 1] === '}' ? end - 1 : end));
+		i = end;
 	}
 	return { text, exprs };
 }
@@ -45,40 +117,11 @@ function splitMarkup(markup: string): { text: string; exprs: string[] } {
 /** The contents of string literals in code, each with whether its line is marked as server text. */
 function stringLiterals(code: string): { value: string; wire: boolean }[] {
 	const out: { value: string; wire: boolean }[] = [];
-	const lines = code.split('\n');
-	const lineStart: number[] = [];
-	let at = 0;
-	for (const l of lines) {
-		lineStart.push(at);
-		at += l.length + 1;
-	}
-	const lineOf = (pos: number) => {
-		let lo = 0;
-		for (let k = 0; k < lineStart.length; k++) if (lineStart[k] <= pos) lo = k;
-		return lo;
-	};
-	let i = 0;
-	while (i < code.length) {
-		const c = code[i];
-		if (c === '/' && code[i + 1] === '/') {
-			while (i < code.length && code[i] !== '\n') i++;
-		} else if (c === '/' && code[i + 1] === '*') {
-			const end = code.indexOf('*/', i + 2);
-			i = end < 0 ? code.length : end + 2;
-		} else if (c === "'" || c === '"' || c === '`') {
-			const begin = i++;
-			let value = '';
-			while (i < code.length && code[i] !== c && (c === '`' || code[i] !== '\n')) {
-				if (code[i] === '\\') value += code[i++];
-				value += code[i++] ?? '';
-			}
-			i++;
-			// code inside `${...}` is not text
-			if (c === '`') value = value.replace(/\$\{[^}]*\}/g, ' ');
-			const line = lines[lineOf(begin)];
-			out.push({ value, wire: /\/\/ wire text\s*$/.test(line) });
-		} else i++;
-	}
+	walkCode(code, 0, false, (value, begin) => {
+		const stop = code.indexOf('\n', begin);
+		const line = code.slice(code.lastIndexOf('\n', begin) + 1, stop < 0 ? code.length : stop);
+		out.push({ value, wire: /\/\/ wire text\s*$/.test(line) });
+	});
 	return out;
 }
 
@@ -134,10 +177,13 @@ describe('wording', () => {
 		expect(columnWording('weapons', { id: 'lvl', header: 'LVL' }).label).toBe('Level');
 		// fn columns of bin/touchstone/src/evaluate.rs: the Spells list swaps in "Cast" for column 6
 		expect(columnWording('spells', { id: 'diff', header: 'Cast' }).label).toBe('Cast %');
+		// fn columns of bin/touchstone/src/evaluate.rs: the same column under its own header
 		expect(columnWording('spells', { id: 'diff', header: 'Diff' }).label).toBe('Difficulty');
 		// fn monster_columns of bin/touchstone/src/evaluate.rs: column 11 swaps to "Exp/Hour"
 		expect(columnWording('monsters', { id: 'exp_dmg_hp', header: 'Exp/Hour' }).label).toBe('Exp per hour');
 		expect(columnWording('monsters', { id: 'zz', header: 'Zed' }).label).toBe('Zed');
+		// an id that is a property every object inherits is still an unknown column
+		expect(columnWording('monsters', { id: 'constructor', header: 'Zed' })).toEqual({ label: 'Zed' });
 	});
 
 	it("copyHeader keeps MME's header", () => {
@@ -145,6 +191,32 @@ describe('wording', () => {
 		expect(copyHeader({ headerName: 'Level', colId: 'lvl' })).toBe('Level');
 		expect(copyHeader({ colId: 'lvl', context: {} })).toBe('lvl');
 		expect(copyHeader({})).toBe('');
+	});
+
+	it('the lint reads text and string literals, and nothing else', () => {
+		const found = (file: string, source: string) => {
+			const out: string[] = [];
+			scan(file, source, out);
+			return out.length;
+		};
+		expect(found('a.ts', "const l = 'Dmg';")).toBe(1);
+		expect(found('a.ts', "const l = 'Dmg'; // wire text")).toBe(0);
+		expect(found('a.ts', "// it's the 'Dmg' column\nconst l = dmg.Lvl;")).toBe(0);
+		// a literal inside a template's expression, and a template inside a template
+		expect(found('a.ts', "const l = `${short ? 'Dmg' : 'Damage'} per round`;")).toBe(1);
+		expect(found('a.ts', "const l = `${n ? `Lvl ${n}` : ''} more`;")).toBe(1);
+		// a quote or a pair of slashes in a regular expression hides nothing after it
+		expect(found('a.ts', "const l = s.replace(/'/g, '') + 'Dmg';")).toBe(1);
+		expect(found('a.ts', "const l = /^https?:\\/\\//.test(s) ? 'Dmg' : '';")).toBe(1);
+		expect(found('a.ts', "const l = total / count + ' Dmg / round';")).toBe(1);
+		// an escaped line break does not join a term to the word before it
+		expect(found('a.ts', "const l = 'Total\\nDmg';")).toBe(1);
+		expect(found('a.svelte', '<script lang="ts">const l = \'Dmg\';</script>\n<p>fine</p>')).toBe(1);
+		expect(found('a.svelte', '<p title="Lvl needed">Dmg</p>')).toBe(2);
+		expect(found('a.svelte', "{#if on}<p>{on ? 'Dmg' : `${'Lvl'} up`}</p>{/if}<b>fine</b>")).toBe(2);
+		expect(found('a.svelte', "<p>{s.replace(/'/g, '')} {'Dmg'}</p>")).toBe(1);
+		expect(found('a.svelte', '<input placeholder="9999" />')).toBe(1);
+		expect(found('a.svelte', '<!-- as MME does --><input max={9999} data-testid="mf-x-BS" />')).toBe(0);
 	});
 
 	it('no MME shorthand in visible text', () => {

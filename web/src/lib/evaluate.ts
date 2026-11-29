@@ -222,7 +222,7 @@ export const VS_WORN_WORDS: Record<string, { label: string; hint: string }> = {
 	enc: { label: 'Weight', hint: 'Weight carried (encumbrance)' },
 	acc: { label: 'Accuracy', hint: 'Accuracy' },
 	crits: { label: 'Crits', hint: 'Critical hit chance' },
-	dmg_rnd: { label: 'Damage/round', hint: 'Damage per round for this character' },
+	dmg_rnd: { label: 'Damage per round', hint: 'Damage per round for this character' },
 	speed: { label: 'Speed', hint: 'Attack speed (lower is faster)' }
 };
 

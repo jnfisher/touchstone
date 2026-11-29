@@ -129,8 +129,8 @@ export const HEADER_WORDS: Record<string, Wording> = {
 export function columnWording(tab: EvalTab, col: { id: string; header: string }): Wording {
 	const swapped = HEADER_WORDS[`${tab}:${col.header}`];
 	if (swapped) return swapped;
-	const own = COLUMN_WORDS[tab]?.[col.id];
-	return own ?? { label: col.header };
+	// an id is the server's text: one that names an inherited property ("constructor") has no words
+	return Object.hasOwn(COLUMN_WORDS[tab], col.id) ? COLUMN_WORDS[tab][col.id] : { label: col.header };
 }
 
 /** The header line of copied list text: MME's own, carried on the column as `context.mmeHeader`. */

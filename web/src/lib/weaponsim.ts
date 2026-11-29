@@ -20,7 +20,7 @@ export const TARGET_FIELDS: { key: TargetField; label: string; hint: string }[] 
 	{ key: 'ac', label: 'AC', hint: 'Armour class: lowers the chance to hit' },
 	{ key: 'dr', label: 'DR', hint: 'Damage resistance: taken off every blow' },
 	{ key: 'dodge', label: 'Dodge', hint: 'Dodge: blows that land are avoided this often' },
-	{ key: 'bs_defense', label: 'Backstab defense', hint: 'Backstab defense: lowers the chance a backstab lands' },
+	{ key: 'bs_defense', label: 'Backstab defence', hint: 'Backstab defence: lowers the chance a backstab lands' },
 	{ key: 'hp', label: 'HP', hint: 'Hit points: with a value, the rounds to kill are simulated too' }
 ];
 
