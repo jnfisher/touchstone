@@ -270,7 +270,17 @@ DR, accuracy and crits and worse in none.
 
 **Search.** Not written yet (U-022).
 
-**Detail views.** Not written yet (U-030a).
+**Detail views.** Every record is shown by `DetailView` in `web/src/lib/components/detail/`, as
+the side panel or as the page at the record's address. The view is handed its pane (`/api/detail`)
+and does not fetch. It lays out, in order: the header (name, number, kind badges, art), the action
+row (the kind's actions, the host's, then "Open page" when the host gives an address), the stat
+tiles, the kind's body (its sections: fact tables, chip lists, requirements marked met or unmet,
+comparison tables), and the sources grouped by what they are, each row a link with its chance or
+price in its own column. A kind adds `kinds/<kind>.ts`, whose default export is its `KindLogic`
+(tiles, actions, source titles), and `kinds/<kind>.svelte`, its sections, and edits nothing else;
+a kind without them gets the generic body. `registry.ts` alone loads the kinds; `view.ts` (the
+shared types and pure helpers) and `links.ts` (record addresses, through `recordurl.ts`) stay free
+of them, so a kind's logic can import them without an import cycle.
 
 **Item, spell, shop, class and race views.** Not written yet (U-031).
 
