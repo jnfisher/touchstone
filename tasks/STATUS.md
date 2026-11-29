@@ -128,7 +128,7 @@ the orchestrator writes each card when its dependencies are close to merged.
 
 Phases 7 (UI overhaul) and 8 (item art), from `docs/ui-overhaul.md`. The U- and A- cards are built
 on branch `claude/adoring-noether-lhahcm`, one commit per card plus its review fixes, not as
-separate PRs. All are done except A-002 (no PR numbers; see the branch log):
+separate PRs. All are done (no PR numbers; see the branch log):
 
 | Card | Title |
 |---|---|
@@ -176,6 +176,7 @@ separate PRs. All are done except A-002 (no PR numbers; see the branch log):
 | U-044 | Gear Planner: levels ahead |
 | A-003b | Show item art (ItemArt, detail header, item popover) |
 | A-003c | Item art in the character's slot grid |
+| A-002 | Item art generator (ComfyUI); 1,204 images committed as `art/items/<number>.webp` |
 | U-050 | Empty, loading and error states |
 | U-051 | Phone pass |
 | U-052a | Words for columns and labels |
@@ -186,12 +187,12 @@ separate PRs. All are done except A-002 (no PR numbers; see the branch log):
 | U-055b | Loose ends: character sheet, tools, settings |
 | U-056 | Loose ends: server answers, wording and docs |
 
-A-002 (the item-art generator) is built by the Claude Code session on magi, per
-`docs/item-art-handoff.md`.
+A-002 was built and run on magi per `docs/item-art-handoff.md` (Z-Image Turbo, 1,172 distinct
+descriptions, 0 failed); the masters, manifest and database snapshot stay there in `~/touchstone-art/`.
 
 ## Next
 
-Released as 0.6.0 (live data reloads only from the header's refresh button, no 10 s timer); 0.5.1 was the item popover on the Character tab; 0.5.0 was the item popover and CI actions on Node 24 (#131); 0.4.0 was the Gear Planner, 0.3.0 the Weapon Simulator, 0.2.0 realm characters and the Chests tab. Candidates are the follow-ups below.
+Released as 0.7.0 (the UI overhaul and item art, phases 7 and 8); 0.6.0 was manual reload of live data (no 10 s timer); 0.5.1 was the item popover on the Character tab; 0.5.0 was the item popover and CI actions on Node 24 (#131); 0.4.0 was the Gear Planner, 0.3.0 the Weapon Simulator, 0.2.0 realm characters and the Chests tab. Candidates are the follow-ups below.
 
 ## Follow-ups noted
 
@@ -221,3 +222,4 @@ Released as 0.6.0 (live data reloads only from the header's refresh button, no 1
 - Phase 7, still open, the sheet and the tools: the sheet goes to two columns on the window's width, not its own, so between 1280 and about 1380 px with the list dragged wide the second column is narrow and some vitals labels wrap (`SandboxSheet.svelte`); the Characters list keeps the split's default width while it has no row to measure; after a failed spell list, changing the character leaves the old error up until the new answer (`SheetSpells.svelte`); several section and picker empty lines are still plain paragraphs (`MonsterSimCalc`, `GearPlanCalc`, `SlotCandidates`, `DerivedPanel`, `SheetSpells`, `CharacterTab`, `WeaponPicker`, `LeadsHereDialog`, `PasteDialog`); a room reference row that targets a list of rooms was checked by reading only (no stock room has one); `spelltools.ts` `isTextColumn` and `DataGrid`'s `multiSelect`/`selectedIds` have no user left.
 - Phase 7, still open, look and access: the monster detail's Damage, Scripting and Lair sections print MME's shorthand labels as the server sends them (`AVG DMG/mob`, `ACC Maj/Max`; MME text, so a wording table in the web is the way, not a server change); the switch on the tools' character strip is 2.97:1 against its `bg-muted/40` strip in light, and `tokens.test.ts` checks `--input` on the page and a card only; the destructive Button and a pressed facet chip's count sit on see-through tints near 4.5:1; on a phone with a bottom inset over 1rem a toast covers the top of the bottom bar; the fontsource latin subsets lack six Windows-1252 letters (S and Z with caron, Y with diaeresis, f with hook), which fall back to a system font; over another open dialog Ctrl K is left to the browser.
 - Phase 7, still open, checks: the web tests run without a DOM, so mounted behaviour (the paste focus rule, Hint's merged handlers, the list empty state, grid selection) is pinned by source-reading tests and the manual browser check only; `tools/ui-check.sh` opens no record page (`/classes/N`, `/races/N`), no paste question and no 1280 px view, and keeps no server log on a failure; `ahead_levels` (`bin/touchstone/src/evaluate.rs`) scans every item of the world and adds a filter pass per distinct unlock level, not measured on a live realm; the realm sheet has not been seen in a browser (the stock database has no realm).
+- Item art, to re-roll on magi (`--only <numbers> --force --seed-offset 1`, then copy over `art/items/`): 895 carries an invented watermark and 448 a present-day street scene with a person; 1260, 1332, 1997 and 2001 show human hands; 1063 and 282 show stray lettering. For John to keep or drop: notes and pendants with readable sentences (657, 1706, 1790, 484, 1466, 991), heads and gore (524, 1183, 1335, 1746), a kitten on a spear butt (650), armour drawn as standing figures (418, 419, 498, 1522, 1707, 1808, 1579, 1637). The Z-Image template sends no negative prompt, so `style.json`'s `negative` does not help.
