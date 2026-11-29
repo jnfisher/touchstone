@@ -17,6 +17,7 @@
 		SIZES,
 		WINDOW_SIZES,
 		directionForKey,
+		keepsWalkKeys,
 		loadPrefs,
 		mapPageUrl,
 		mapClient,
@@ -150,8 +151,7 @@
 	}
 
 	function onKey(e: KeyboardEvent) {
-		const t = e.target as HTMLElement | null;
-		if (t && ['INPUT', 'SELECT', 'TEXTAREA'].includes(t.tagName)) return;
+		if (keepsWalkKeys(e.target as HTMLElement | null)) return;
 		const d = directionForKey(e);
 		if (!d) return;
 		e.preventDefault();
@@ -263,6 +263,8 @@
 			: []
 	);
 	const sizeOptions = $derived(sizes.map((x) => ({ value: x.value, label: x.label })));
+	// the outline button has no look of its own for a pressed toggle, and its dark background is set under `dark:`
+	const pressedCls = 'aria-pressed:bg-accent dark:aria-pressed:bg-accent';
 </script>
 
 <!-- the map is a keyboard target: arrows and the number pad walk, as frmMap's Form_KeyPress does -->
@@ -292,7 +294,8 @@
 					<Button {...props} type="button" variant="outline" size="sm" data-testid="map-legend-button">Legend</Button>
 				{/snippet}
 			</Popover.Trigger>
-			<Popover.Content align="start" class="w-auto p-0">
+			<!-- the legend draws its own card (border, padding, shadow): the popover adds none around it -->
+			<Popover.Content align="start" class="w-auto border-0 p-0 shadow-none">
 				{#if legend}<MapLegend entries={legend} onclose={() => (legendOpen = false)} />{/if}
 			</Popover.Content>
 		</Popover.Root>
@@ -384,9 +387,9 @@
 		<div class="flex flex-wrap items-center gap-1">
 			<span class="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">Presets</span>
 			{#each [0, 1, 2, 3, 4] as pg (pg)}
-				<Button type="button" variant="outline" size="sm" aria-pressed={pg === page} onclick={() => (page = pg)} data-testid="preset-page-{pg}">{pg * 10 + 1}-{pg * 10 + 10}</Button>
+				<Button type="button" variant="outline" size="sm" class={pressedCls} aria-pressed={pg === page} onclick={() => (page = pg)} data-testid="preset-page-{pg}">{pg * 10 + 1}-{pg * 10 + 10}</Button>
 			{/each}
-			<Button type="button" variant="outline" size="sm" aria-pressed={editing} onclick={() => (editing = !editing)} data-testid="preset-edit-toggle">{editing ? 'Done editing' : 'Edit'}</Button>
+			<Button type="button" variant="outline" size="sm" class={pressedCls} aria-pressed={editing} onclick={() => (editing = !editing)} data-testid="preset-edit-toggle">{editing ? 'Done editing' : 'Edit'}</Button>
 			{#if editing}
 				{#if confirmReset}
 					<span>Reset the presets to the default set?</span>
@@ -403,10 +406,14 @@
 					type="button"
 					variant="outline"
 					size="sm"
-					class={'max-w-40 truncate' + (editing ? ' border-dashed' : '')}
+					class={'max-w-40' + (editing ? ' border-dashed' : '')}
 					title="{p.name} ({p.map}/{p.room})"
 					onclick={() => (editing ? (editPreset = p) : onNavigate({ map: p.map, room: p.room }))}
-					data-testid="preset-{p.index}">{p.name}</Button>
+					data-testid="preset-{p.index}"
+				>
+					<!-- the button is a flex box, which cuts a long name at both ends: the name truncates in a box of its own -->
+					<span class="min-w-0 truncate">{p.name}</span>
+				</Button>
 			{/each}
 		</div>
 	</section>

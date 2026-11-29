@@ -4,7 +4,7 @@
 	import { onDestroy } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Switch } from '$lib/components/ui/switch';
-	import { DetailSection, RecordLink, StatTiles, type Tile } from '$lib/components/detail';
+	import { DetailSection, INLINE_LINK_CLASS, RecordLink, StatTiles, type Tile } from '$lib/components/detail';
 	import type { RefTarget } from '$lib/detail';
 	import { writeClipboard } from '$lib/clipboard';
 	import { REF_GROUP_TITLE, groupRefs, parseRoomKey, type RoomInfo } from '$lib/rooms';
@@ -67,7 +67,7 @@
 								<th class="w-10 py-0.5 pr-2 font-medium">{e.dir}</th>
 								<td class="py-0.5 pr-2">
 									{#if e.kind !== 'action' && e.room > 0}
-										<Button type="button" variant="link" class="h-auto p-0" onclick={() => onOpen(e.map, e.room)}>{e.name} ({e.map}/{e.room})</Button>
+										<Button type="button" variant="link" class={INLINE_LINK_CLASS} onclick={() => onOpen(e.map, e.room)}>{e.name} ({e.map}/{e.room})</Button>
 									{:else}{e.text}{/if}
 								</td>
 								<td class="text-muted-foreground py-0.5">{exitType(e)}</td>
@@ -88,7 +88,7 @@
 							{@const one = roomOf(r.target)}
 							<li class="border-b py-0.5 last:border-0">
 								{#if one}
-									<Button type="button" variant="link" class="h-auto p-0 text-left" onclick={() => onOpen(one.map, one.room)}>{r.label ?? r.text}</Button>
+									<Button type="button" variant="link" class={INLINE_LINK_CLASS} onclick={() => onOpen(one.map, one.room)}>{r.label ?? r.text}</Button>
 								{:else if r.target}
 									<RecordLink target={r.target} onLink={onFollow}>{r.label ?? r.text}</RecordLink>
 								{:else}

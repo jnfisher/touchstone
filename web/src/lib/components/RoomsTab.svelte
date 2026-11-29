@@ -249,7 +249,6 @@
 	}
 
 	const resultCols: ColDef<RoomRefRow>[] = [{ colId: 'text', headerName: 'Result', field: 'text', flex: 1 }];
-	const sel = $derived(info ? `${info.map}/${info.room}` : undefined);
 </script>
 
 <div class="grid h-full min-h-0 gap-3 lg:grid-cols-[minmax(340px,5fr)_7fr]" data-testid="rooms-tab">

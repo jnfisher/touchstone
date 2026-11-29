@@ -174,7 +174,7 @@ export function optionsList(o: MapOptionsState): string {
 	return out.join(',');
 }
 
-/** The reverse of [`optionsList`], for the pop-out's address; unknown names are ignored. */
+/** The reverse of [`optionsList`], for the map page's address; unknown names are ignored. */
 export function optionsFromList(list: string | null | undefined): MapOptionsState {
 	const o = { ...DEFAULT_MAP_OPTIONS };
 	for (const name of (list ?? '').split(',').map((s) => s.trim())) {
@@ -303,6 +303,16 @@ export function directionForKey(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altK
 		default:
 			return undefined;
 	}
+}
+
+/**
+ * A control inside the map that reads the walking keys itself: a text box, or a select, whose trigger (a
+ * `combobox`) opens and moves its list with the arrows and Page Up / Page Down and picks by typing. A key
+ * pressed there belongs to the control, not to the walk.
+ */
+export function keepsWalkKeys(t: { tagName: string; getAttribute(name: string): string | null } | null): boolean {
+	if (!t) return false;
+	return ['INPUT', 'SELECT', 'TEXTAREA'].includes(t.tagName) || t.getAttribute('role') === 'combobox';
 }
 
 /** `Segment.dir` and `Unplaced.dir` as direction names. */

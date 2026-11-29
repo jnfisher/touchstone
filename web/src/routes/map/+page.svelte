@@ -31,18 +31,21 @@
 	{#if !start}
 		<p class="text-muted-foreground text-sm" data-testid="map-page-missing">Open the large map from a room, or add ?map=1&amp;room=224 to the address.</p>
 	{/if}
-	<MapView
-		{start}
-		variant="window"
-		initial={{ size: given.size, options: given.options }}
-		onNavigate={(at) => {
-			start = at;
-			sync();
-		}}
-		onChange={(s, o) => {
-			size = s;
-			options = o;
-			sync();
-		}}
-	/>
+	<!-- shrink-0: a map taller than the page scrolls the page; left to shrink, its grid row gives way and the drawing overlaps what is under it -->
+	<div class="shrink-0">
+		<MapView
+			{start}
+			variant="window"
+			initial={{ size: given.size, options: given.options }}
+			onNavigate={(at) => {
+				start = at;
+				sync();
+			}}
+			onChange={(s, o) => {
+				size = s;
+				options = o;
+				sync();
+			}}
+		/>
+	</div>
 </div>

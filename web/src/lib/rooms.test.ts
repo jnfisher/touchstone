@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { render } from 'svelte/server';
+import RoomPanel from './components/rooms/RoomPanel.svelte';
 import {
 	DEFAULT_ROOM_OPTIONS,
 	RoomHistory,
@@ -9,6 +11,7 @@ import {
 	isRoomList,
 	parseRoomKey,
 	roomQuery,
+	type RoomInfo,
 	type RoomRefRow
 } from './rooms';
 
@@ -132,5 +135,83 @@ describe('illumination', () => {
 		expect(illuminationOf(stats('-10 (dark)'))).toBe(-10);
 		expect(illuminationOf(stats(''))).toBe(0);
 		expect(illuminationOf(undefined)).toBe(0);
+	});
+});
+
+describe('RoomPanel', () => {
+	// An invented room: no row here is MME data.
+	const info = (over: Partial<RoomInfo> = {}): RoomInfo => ({
+		found: true,
+		map: 3,
+		room: 40,
+		name: 'Gate house',
+		title: 'Rooms -- Gate house (3/40)',
+		light: -25,
+		refs_header: '',
+		refs: [],
+		exits: [],
+		tooltip: 'Gate house (3/40)',
+		message: null,
+		errors: [],
+		...over
+	});
+	const html = (i: RoomInfo) =>
+		render(RoomPanel, {
+			props: { info: i, options: { hideNpc: false, hideLairs: false, hideCmds: false }, onOpen: () => {}, onFollow: () => {} }
+		}).body;
+	/** The markup of one group's section, up to the next section. */
+	const section = (out: string, group: string) => out.split(`data-testid="room-refs-${group}"`)[1]?.split('<section')[0] ?? '';
+
+	it('links a row by what its target opens and shows the label', () => {
+		const out = html(
+			info({
+				refs: [
+					{ text: 'Monster: gate guard', label: 'gate guard', group: 'monsters', tag: '7', target: { table: 'monsters', number: 7, section: 'monsters' } },
+					{ text: 'Teleport: pull lever', label: 'Teleport: pull lever', group: 'rooms', tag: '3/41', target: { table: 'rooms', number: 0, key: '3/41', section: 'rooms' } },
+					{ text: 'Room: cellars', label: 'Room: cellars', group: 'rooms', tag: '3/50|3/60-62', target: { table: 'rooms', number: 0, key: '3/50|3/60-62', section: 'rooms' } },
+					{ text: 'Commands: pull lever', label: 'Commands: pull lever', group: 'commands', tag: '', target: null }
+				]
+			})
+		);
+		const monsters = section(out, 'monsters');
+		expect(monsters).toContain('href="/monsters/7"');
+		expect(monsters).toContain('gate guard');
+		expect(monsters).not.toContain('Monster: gate guard');
+		// a move inside the page and a list of rooms have no address of their own: buttons, not anchors
+		const rooms = section(out, 'rooms');
+		expect(rooms).toContain('Teleport: pull lever');
+		expect(rooms).toContain('Room: cellars');
+		expect(rooms).not.toContain('<a ');
+		expect(rooms.split('<button').length - 1).toBe(2);
+		const commands = section(out, 'commands');
+		expect(commands).toContain('Commands: pull lever');
+		expect(commands).not.toMatch(/<a |<button/);
+		// the summary text is copied, never printed
+		expect(out).not.toContain('Gate house (3/40)');
+		expect(out).toContain('3/40');
+	});
+
+	it('says so when a room has no exits and nothing listed', () => {
+		const out = html(info());
+		expect(out).toContain('No exits.');
+		expect(out).toContain('Nothing is listed for this room.');
+		expect(out).not.toContain('room-refs-');
+	});
+
+	it('opens an exit with a room and prints an action exit as text', () => {
+		const out = html(
+			info({
+				exits: [
+					{ dir: 'N', text: 'Courtyard (3/41)', kind: 'normal', map: 3, room: 41, exit_type: '', name: 'Courtyard' },
+					{ dir: 'D', text: 'pull the ring', kind: 'action', map: 0, room: 0, exit_type: '', name: null }
+				]
+			})
+		);
+		const exits = out.split('data-testid="exits"')[1].split('</table>')[0];
+		expect(exits.split('<button').length - 1).toBe(1);
+		expect(exits).toContain('Courtyard (3/41)');
+		expect(exits).toContain('pull the ring');
+		const tile = out.split('data-testid="tile-exits"')[1].split('data-testid=')[0];
+		expect(tile).toMatch(/>\s*2\s*</);
 	});
 });

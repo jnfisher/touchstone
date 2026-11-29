@@ -35,6 +35,10 @@
 	let dirs = $state<ExitDir[]>([]);
 	let exitsOpen = $state(false);
 
+	function searchExits() {
+		exitsOpen = false;
+		onFindExits(exitName, exact, dirs);
+	}
 	const toggleDir = (d: ExitDir) => (dirs = dirs.includes(d) ? dirs.filter((x) => x !== d) : [...dirs, d]);
 	const label = 'text-muted-foreground text-[11px] font-medium tracking-wide uppercase';
 	const enter = (e: KeyboardEvent, run: () => void) => {
@@ -75,7 +79,7 @@
 				<div class="flex flex-col gap-3 text-sm">
 					<label class="flex flex-col gap-1">
 						<span class={label}>Room name</span>
-						<Input aria-label="Room name for the exits search" data-testid="find-exits-name" bind:value={exitName} />
+						<Input aria-label="Room name for the exits search" data-testid="find-exits-name" bind:value={exitName} onkeydown={(e) => enter(e, searchExits)} />
 					</label>
 					<label class="flex items-center justify-between gap-3">
 						<span>Exact name</span>
@@ -92,10 +96,7 @@
 							size="sm"
 							disabled={busy}
 							data-testid="find-exits-submit"
-							onclick={() => {
-								exitsOpen = false;
-								onFindExits(exitName, exact, dirs);
-							}}>Search</Button>
+							onclick={searchExits}>Search</Button>
 					</div>
 				</div>
 			</Popover.Content>

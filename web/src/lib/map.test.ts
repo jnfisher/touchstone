@@ -10,6 +10,7 @@ import {
 	cellNumber,
 	createMapClient,
 	directionForKey,
+	keepsWalkKeys,
 	loadPrefs,
 	mapPageUrl,
 	mapQuery,
@@ -139,12 +140,24 @@ describe('keys', () => {
 		expect(k('x')).toBeUndefined();
 		expect(directionForKey({ key: 'ArrowUp', ctrlKey: true, altKey: false, metaKey: false })).toBeUndefined();
 	});
+
+	it('leave a text box and the size select their own keys', () => {
+		const el = (tagName: string, role: string | null = null) => ({ tagName, getAttribute: (n: string) => (n === 'role' ? role : null) });
+		// the size select's trigger is a button with the combobox role: its arrows move the list, not the walker
+		expect(keepsWalkKeys(el('BUTTON', 'combobox'))).toBe(true);
+		expect(keepsWalkKeys(el('INPUT'))).toBe(true);
+		expect(keepsWalkKeys(el('TEXTAREA'))).toBe(true);
+		// the walk pad, the presets and the map itself still walk
+		expect(keepsWalkKeys(el('BUTTON'))).toBe(false);
+		expect(keepsWalkKeys(el('DIV', 'group'))).toBe(false);
+		expect(keepsWalkKeys(null)).toBe(false);
+	});
 });
 
 describe('client', () => {
 	const reply = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
 
-	it('walking calls the go endpoint, with the window rules in the pop-out', async () => {
+	it('walking calls the go endpoint, with the window rules on the large map page', async () => {
 		const f = vi.fn((..._a: unknown[]) => reply({ Go: { map: 9001, room: 2 } }));
 		const c = createMapClient(f as unknown as typeof fetch);
 		expect(await c.go({ map: 9001, room: 1 }, 'N', false)).toEqual({ Go: { map: 9001, room: 2 } });
