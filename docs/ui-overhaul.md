@@ -72,7 +72,8 @@ token name, and checks text contrast of at least 4.5:1 in both themes):
 | `--muted`, `--accent`, `--secondary` | `#232b31` | `#e1e6e8` | raised, hover, selected row |
 | `--foreground` | `#e6eaec` | `#182024` | text |
 | `--muted-foreground` | `#93a0a8` | `#55626a` | secondary text |
-| `--border`, `--input` | `#2c353b` | `#cfd6da` | lines |
+| `--border` | `#2c353b` | `#cfd6da` | dividing lines |
+| `--input` | `#66747d` | `#7d8a92` | the edge of a control, at least 3:1 against the page and a panel (raised on 2026-11-29: at the divider's colour an empty box could hardly be seen) |
 | `--primary` (new meaning: the streak) | `#e3b341` | `#8a5f00` | selected, active, primary button |
 | `--primary-foreground` | `#1b1503` | `#ffffff` | text on the streak |
 | `--positive` | `#5cc48d` | `#1c7449` | better, met |

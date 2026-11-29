@@ -105,7 +105,9 @@ const REFERENCE: [string[], string, string][] = [
 		'#182024'
 	],
 	[['--muted-foreground'], '#93a0a8', '#55626a'],
-	[['--border', '--input'], '#2c353b', '#cfd6da'],
+	[['--border'], '#2c353b', '#cfd6da'],
+	// the edge of a control: darker than a dividing line, so an empty box can be seen (see the 3:1 case)
+	[['--input'], '#66747d', '#7d8a92'],
 	[['--primary', '--ring'], '#e3b341', '#8a5f00'],
 	[['--primary-foreground'], '#1b1503', '#ffffff'],
 	[['--positive'], '#5cc48d', '#1c7449'],
@@ -210,6 +212,19 @@ describe('theme tokens', () => {
 				const ratio = contrast(token(theme, fg), token(theme, bg));
 				// docs/ui-overhaul.md: "checks text contrast of at least 4.5:1 in both themes" (WCAG AA, body text).
 				if (ratio < 4.5) low.push(`${theme} ${fg} on ${bg}: ${ratio.toFixed(2)}`);
+			}
+		}
+		expect(low).toEqual([]);
+	});
+
+	it('a control\'s edge is at least 3:1 against the page and a panel', () => {
+		// WCAG 1.4.11 (non-text contrast): the border is all that shows an empty box, tick or switch is there.
+		// At the divider's colour it was about 1.3:1 in both themes.
+		const low: string[] = [];
+		for (const theme of themeNames) {
+			for (const bg of ['--background', '--card']) {
+				const ratio = contrast(token(theme, '--input'), token(theme, bg));
+				if (ratio < 3) low.push(`${theme} --input on ${bg}: ${ratio.toFixed(2)}`);
 			}
 		}
 		expect(low).toEqual([]);

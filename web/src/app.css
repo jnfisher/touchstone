@@ -37,7 +37,7 @@
 	--warning: oklch(0.506 0.117 56.1);
 	--violet: oklch(0.494 0.173 293.9);
 	--border: oklch(0.872 0.009 232.4);
-	--input: oklch(0.872 0.009 232.4);
+	--input: oklch(0.626 0.019 234.7);
 	--ring: oklch(0.518 0.108 77.9);
 	/* What the mascot and the mark are drawn with (U-002). The stone stays dark and the streak bright in
 	   both themes, because ochre on a dark stone does not read; hence not --muted and --primary. */
@@ -94,7 +94,7 @@
 	--warning: oklch(0.761 0.13 55.5);
 	--violet: oklch(0.748 0.121 298.2);
 	--border: oklch(0.323 0.016 237.2);
-	--input: oklch(0.323 0.016 237.2);
+	--input: oklch(0.550 0.022 236.0);
 	--ring: oklch(0.79 0.139 85.2);
 	--brand-stone: oklch(0.284 0.016 240.6);
 	--brand-stone-edge: oklch(0.488 0.021 234.9);
