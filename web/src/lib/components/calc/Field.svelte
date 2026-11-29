@@ -1,6 +1,7 @@
 <script lang="ts">
 	// A labelled text box. MME reads these with Val(), so they stay text: "abc" is a valid entry.
-	import { inputCls, labelCls } from './styles';
+	import { Input } from '$lib/components/ui/input';
+	import { labelCls } from './styles';
 
 	let {
 		label,
@@ -26,16 +27,16 @@
 <label class="flex flex-col gap-1" title={hint || undefined}>
 	<span class="{labelCls} flex h-4 items-center justify-between">
 		<span>{label}</span>
-		{#if note}<span class="text-foreground tabular-nums" data-testid="{testid}-note">{note}</span>{/if}
+		{#if note}<span class="text-foreground num" data-testid="{testid}-note">{note}</span>{/if}
 	</span>
-	<input
+	<Input
 		type="text"
+		numeric
 		inputmode="decimal"
 		autocomplete="off"
 		bind:value
 		{oninput}
 		{disabled}
 		data-testid={testid}
-		class="{inputCls} disabled:opacity-50"
 	/>
 </label>

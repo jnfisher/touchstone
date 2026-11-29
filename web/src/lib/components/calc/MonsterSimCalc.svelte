@@ -20,7 +20,10 @@
 	import ToolFrame from './ToolFrame.svelte';
 	import { useCurrentCharacter } from './current.svelte';
 	import Field from './Field.svelte';
-	import { headingCls, inputCls, labelCls } from './styles';
+	import { Button } from '$lib/components/ui/button';
+	import { Checkbox } from '$lib/components/ui/checkbox';
+	import { SimpleSelect } from '$lib/components/ui/select';
+	import { headingCls, labelCls } from './styles';
 	import WeaponPicker from './WeaponPicker.svelte';
 
 	let form = $state<SimForm>(structuredClone(SIM_DEFAULTS));
@@ -100,7 +103,8 @@
 	const tile = 'bg-background rounded-md border p-3';
 	const tileLabel = 'text-muted-foreground text-[11px] font-medium uppercase tracking-wide';
 	const th = 'text-muted-foreground px-2 py-1 text-right text-[11px] font-medium uppercase tracking-wide';
-	const td = 'px-2 py-1 text-right tabular-nums';
+	const td = 'px-2 py-1 num';
+	const classOptions = $derived([{ value: '', label: '(none)' }, ...classes.map((c) => ({ value: String(c.number), label: c.name }))]);
 	const resists: { key: keyof SimBoxes; label: string }[] = [
 		{ key: 'resist_cold', label: 'Cold' },
 		{ key: 'resist_fire', label: 'Fire' },
@@ -132,7 +136,7 @@
 						<Field label="MR" bind:value={() => shown.mr, (v) => (form.boxes.mr = v)} disabled={locked} testid="sim-mr" />
 						<Field label="Prot. Evil" bind:value={() => shown.prot_evil, (v) => (form.boxes.prot_evil = v)} disabled={locked} testid="sim-prot-evil" />
 						<label class="flex items-end gap-1.5 pb-1.5 text-sm">
-							<input type="checkbox" checked={shown.anti_magic} disabled={locked} onchange={(e) => (form.boxes.anti_magic = e.currentTarget.checked)} data-testid="sim-anti-magic" />
+							<Checkbox checked={shown.anti_magic} disabled={locked} onCheckedChange={(v) => (form.boxes.anti_magic = v)} data-testid="sim-anti-magic" />
 							Anti-Magic
 						</label>
 					</div>
@@ -144,17 +148,18 @@
 					{#if !locked}
 						<label class="flex flex-col gap-1">
 							<span class={labelCls}>Class (hit minimum and dodge caps)</span>
-							<select bind:value={form.classNumber} class={inputCls} data-testid="sim-class">
-								<option value={null}>(none)</option>
-								{#each classes as c (c.number)}<option value={c.number}>{c.name}</option>{/each}
-							</select>
+							<SimpleSelect
+								data-testid="sim-class"
+								options={classOptions}
+								bind:value={() => (form.classNumber === null ? '' : String(form.classNumber)), (v) => (form.classNumber = v === '' ? null : Number(v))}
+							/>
 						</label>
-						<button type="button" class="bg-background hover:bg-accent h-8 self-start rounded-md border px-3 text-sm" onclick={resetDefenses} data-testid="sim-reset">
+						<Button variant="outline" size="sm" class="self-start" onclick={resetDefenses} data-testid="sim-reset">
 							Reset defenses
-						</button>
+						</Button>
 					{/if}
 					<label class="flex items-center gap-2 text-sm" title="Dodge is rolled before armour class">
-						<input type="checkbox" bind:checked={form.alwaysDodge} data-testid="sim-always-dodge" />
+						<Checkbox bind:checked={form.alwaysDodge} data-testid="sim-always-dodge" />
 						Always dodge first
 					</label>
 				</div>
@@ -167,22 +172,21 @@
 				</div>
 				<div class="flex items-end gap-2">
 					<Field label="Seed (blank is {SIM_DEFAULT_SEED})" bind:value={form.seed} testid="sim-seed" hint="The same seed gives the same run; MME reseeds every time" />
-					<button type="button" class="bg-background hover:bg-accent h-8 shrink-0 rounded-md border px-3 text-sm" onclick={newSeed} data-testid="sim-new-seed">New</button>
+					<Button variant="outline" size="sm" class="shrink-0" onclick={newSeed} data-testid="sim-new-seed">New</Button>
 				</div>
 				<div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-					<label class="flex items-center gap-1.5"><input type="checkbox" bind:checked={form.dynamic} data-testid="sim-dynamic" />Dynamic rounds</label>
-					<label class="flex items-center gap-1.5"><input type="checkbox" bind:checked={form.logMaxRoundOnly} data-testid="sim-max-round-only" />Log worst round only</label>
-					<label class="flex items-center gap-1.5"><input type="checkbox" bind:checked={form.hideEnergy} data-testid="sim-hide-energy" />Hide energy</label>
+					<label class="flex items-center gap-1.5"><Checkbox bind:checked={form.dynamic} data-testid="sim-dynamic" />Dynamic rounds</label>
+					<label class="flex items-center gap-1.5"><Checkbox bind:checked={form.logMaxRoundOnly} data-testid="sim-max-round-only" />Log worst round only</label>
+					<label class="flex items-center gap-1.5"><Checkbox bind:checked={form.hideEnergy} data-testid="sim-hide-energy" />Hide energy</label>
 				</div>
-				<button
-					type="button"
-					class="bg-primary text-primary-foreground h-9 rounded-md px-4 text-sm font-medium disabled:opacity-50"
+				<Button
+					size="sm"
 					disabled={form.monster === null || running}
 					onclick={run}
 					data-testid="sim-run"
 				>
 					{running ? 'Running...' : 'Run simulation'}
-				</button>
+				</Button>
 			</div>
 			{#if loadError}<p class="text-destructive text-sm" role="alert">{loadError}</p>{/if}
 		</div>
@@ -204,15 +208,15 @@
 				<div class="grid grid-cols-3 gap-3" data-testid="sim-summary">
 					<div class={tile}>
 						<div class={tileLabel}>Avg dmg / round</div>
-						<div class="text-2xl font-semibold tabular-nums" data-testid="sim-avg">{result.summary.avg_damage}</div>
+						<div class="text-2xl font-semibold font-mono tabular-nums" data-testid="sim-avg">{result.summary.avg_damage}</div>
 					</div>
 					<div class={tile}>
 						<div class={tileLabel}>Max / seen</div>
-						<div class="text-2xl font-semibold tabular-nums" data-testid="sim-max">{result.summary.max_damage}/{result.summary.max_seen}</div>
+						<div class="text-2xl font-semibold font-mono tabular-nums" data-testid="sim-max">{result.summary.max_damage}/{result.summary.max_seen}</div>
 					</div>
 					<div class={tile}>
 						<div class={tileLabel}>Physical / spell</div>
-						<div class="text-2xl font-semibold tabular-nums" data-testid="sim-split">{result.summary.avg_phys}/{result.summary.avg_spell}</div>
+						<div class="text-2xl font-semibold font-mono tabular-nums" data-testid="sim-split">{result.summary.avg_phys}/{result.summary.avg_spell}</div>
 					</div>
 				</div>
 				<div class="mt-5 overflow-x-auto">

@@ -20,6 +20,7 @@
 		type HitEvent,
 		type HitForm,
 		type HitResult,
+		type HitStrike,
 		type HitType,
 		type MonsterChoice,
 		type WeaponChoice
@@ -27,7 +28,12 @@
 	import ToolFrame from './ToolFrame.svelte';
 	import { useCurrentCharacter } from './current.svelte';
 	import Field from './Field.svelte';
-	import { headingCls, inputCls, labelCls } from './styles';
+	import { Button } from '$lib/components/ui/button';
+	import { Checkbox } from '$lib/components/ui/checkbox';
+	import { Input } from '$lib/components/ui/input';
+	import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group';
+	import { SimpleSelect } from '$lib/components/ui/select';
+	import { headingCls, labelCls } from './styles';
 	import WeaponPicker from './WeaponPicker.svelte';
 
 	let form = $state<HitForm>(structuredClone(HIT_DEFAULTS));
@@ -161,32 +167,26 @@
 
 	const tile = 'bg-background rounded-md border p-3';
 	const tileLabel = 'text-muted-foreground text-[11px] font-medium uppercase tracking-wide';
-	const arrowCls =
-		'bg-background hover:bg-accent h-8 w-7 shrink-0 rounded-md border text-sm leading-none select-none disabled:opacity-40';
+	const classOptions = $derived(classes.map((c) => ({ value: String(c.number), label: c.name })));
+	const strikeOptions = HIT_STRIKES.map((s) => ({ value: s.value, label: s.label }));
 </script>
 
 {#snippet radios<T extends string>(
 	name: string,
+	label: string,
 	options: { value: T; label: string }[],
 	current: T,
 	pick: (v: T) => void,
 	disabled: (v: T) => boolean = () => false
 )}
-	<div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+	<RadioGroup value={current} onValueChange={(v) => pick(v as T)} aria-label={label} class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
 		{#each options as o (o.value)}
 			<label class="flex items-center gap-1.5 {disabled(o.value) ? 'opacity-50' : ''}">
-				<input
-					type="radio"
-					{name}
-					checked={current === o.value}
-					disabled={disabled(o.value)}
-					onchange={() => pick(o.value)}
-					data-testid="hit-{name}-{o.value}"
-				/>
+				<RadioGroupItem value={o.value} disabled={disabled(o.value)} data-testid="hit-{name}-{o.value}" />
 				<span class={current === o.value ? 'font-semibold' : ''}>{o.label}</span>
 			</label>
 		{/each}
-	</div>
+	</RadioGroup>
 {/snippet}
 
 <ToolFrame slug="hit" testid="calc-hit" {current} toggle>
@@ -202,12 +202,13 @@
 			/>
 			<fieldset class="flex flex-col gap-1.5">
 				<legend class={labelCls}>Calculate</legend>
-				{@render radios('type', typeOptions, form.calcType, setType)}
+				{@render radios('type', 'Calculate', typeOptions, form.calcType, setType)}
 			</fieldset>
 			<fieldset class="flex flex-col gap-1.5">
 				<legend class={labelCls}>Attacker</legend>
 				{@render radios(
 					'attacker',
+					'Attacker',
 					attackerOptions,
 					form.attacker,
 					setAttacker,
@@ -216,7 +217,7 @@
 			</fieldset>
 			<fieldset class="flex flex-col gap-1.5">
 				<legend class={labelCls}>Defender</legend>
-				{@render radios('defender', defenderOptions, form.defender, setDefender)}
+				{@render radios('defender', 'Defender', defenderOptions, form.defender, setDefender)}
 			</fieldset>
 
 			<div class="flex flex-col gap-2">
@@ -224,31 +225,31 @@
 					<div class="flex flex-col gap-1" class:opacity-50={!boxEnabled(b.index)}>
 						<span class={labelCls}>{boxLabel(b.index, b.label)}</span>
 						<div class="flex items-center gap-1">
-							<button
-								type="button"
-								class={arrowCls}
+							<Button
+								variant="outline"
+								size="icon-sm"
 								aria-label="Decrease {b.label}"
 								disabled={!boxEnabled(b.index)}
 								onclick={() => send({ event: 'modify', index: b.index * 2 })}
-								data-testid="hit-box-{b.index}-minus">-</button
+								data-testid="hit-box-{b.index}-minus">-</Button
 							>
-							<input
+							<Input
 								type="text"
+								numeric
 								inputmode="decimal"
 								autocomplete="off"
 								bind:value={form.text[b.index]}
 								oninput={typed}
 								disabled={!boxEnabled(b.index)}
 								data-testid="hit-box-{b.index}"
-								class="{inputCls} disabled:opacity-60"
 							/>
-							<button
-								type="button"
-								class={arrowCls}
+							<Button
+								variant="outline"
+								size="icon-sm"
 								aria-label="Increase {b.label}"
 								disabled={!boxEnabled(b.index)}
 								onclick={() => send({ event: 'modify', index: b.index * 2 + 1 })}
-								data-testid="hit-box-{b.index}-plus">+</button
+								data-testid="hit-box-{b.index}-plus">+</Button
 							>
 						</div>
 					</div>
@@ -256,21 +257,19 @@
 			</div>
 			<div class="flex gap-5 text-sm">
 				<label class="flex items-center gap-1.5 {en && !en.shadow ? 'opacity-50' : ''}">
-					<input
-						type="checkbox"
-						bind:checked={form.shadow}
+					<Checkbox
+						checked={form.shadow}
+						onCheckedChange={(v) => ((form.shadow = v), typed())}
 						disabled={en !== null && !en.shadow}
-						onchange={typed}
 						data-testid="hit-shadow"
 					/>
 					Shadow
 				</label>
 				<label class="flex items-center gap-1.5 {en && !en.see_hidden ? 'opacity-50' : ''}">
-					<input
-						type="checkbox"
-						bind:checked={form.seeHidden}
+					<Checkbox
+						checked={form.seeHidden}
+						onCheckedChange={(v) => ((form.seeHidden = v), typed())}
 						disabled={en !== null && !en.see_hidden}
-						onchange={typed}
 						data-testid="hit-see-hidden"
 					/>
 					See Hidden
@@ -292,28 +291,24 @@
 					</div>
 					<label class="flex flex-col gap-1">
 						<span class={labelCls}>Class</span>
-						<select
-							bind:value={form.character.classNumber}
-							onchange={charEdited}
-							disabled={locked}
+						<SimpleSelect
 							data-testid="hit-char-class"
-							class="{inputCls} disabled:opacity-60"
-						>
-							{#each classes as c (c.number)}<option value={c.number}>{c.name}</option>{/each}
-						</select>
+							options={classOptions}
+							bind:value={() => (form.character.classNumber === null ? '' : String(form.character.classNumber)), (v) => (form.character.classNumber = v === '' ? null : Number(v))}
+							onValueChange={charEdited}
+							disabled={locked}
+						/>
 					</label>
 					<div class="grid grid-cols-[1fr_5rem] gap-3">
 						<label class="flex flex-col gap-1">
 							<span class={labelCls}>Attack</span>
-							<select
-								bind:value={form.character.strike}
-								onchange={charEdited}
-								disabled={locked}
+							<SimpleSelect
 								data-testid="hit-char-strike"
-								class="{inputCls} disabled:opacity-60"
-							>
-								{#each HIT_STRIKES as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
-							</select>
+								options={strikeOptions}
+								bind:value={() => form.character.strike, (v) => (form.character.strike = v as HitStrike)}
+								onValueChange={charEdited}
+								disabled={locked}
+							/>
 						</label>
 						<Field label="Accy adj." bind:value={form.character.accyAdj} oninput={charEdited} disabled={locked} testid="hit-char-accy-adj" />
 					</div>
@@ -345,15 +340,15 @@
 				<div class="grid grid-cols-3 gap-3" data-testid="hit-stats">
 					<div class={tile}>
 						<div class={tileLabel}>Hit</div>
-						<div class="text-2xl font-semibold tabular-nums" data-testid="hit-pct">{result.hit}%</div>
+						<div class="text-2xl font-semibold font-mono tabular-nums" data-testid="hit-pct">{result.hit}%</div>
 					</div>
 					<div class={tile}>
 						<div class={tileLabel}>Dodge</div>
-						<div class="text-2xl font-semibold tabular-nums" data-testid="hit-dodge">{result.dodge}%</div>
+						<div class="text-2xl font-semibold font-mono tabular-nums" data-testid="hit-dodge">{result.dodge}%</div>
 					</div>
 					<div class={tile}>
 						<div class={tileLabel}>Overall Hit</div>
-						<div class="text-2xl font-semibold tabular-nums" data-testid="hit-overall">{result.overall_hit}%</div>
+						<div class="text-2xl font-semibold font-mono tabular-nums" data-testid="hit-overall">{result.overall_hit}%</div>
 					</div>
 				</div>
 			{/if}
@@ -361,7 +356,7 @@
 				<div class="text-muted-foreground text-sm" data-testid="hit-left">
 					{#each captionLines(result.sub_left) as line, i (i)}<div>{line}</div>{/each}
 				</div>
-				<div class="text-sm tabular-nums {result.sub_right_bold ? 'font-semibold' : ''}" data-testid="hit-right">
+				<div class="text-sm font-mono tabular-nums {result.sub_right_bold ? 'font-semibold' : ''}" data-testid="hit-right">
 					{#each captionLines(result.sub_right) as line, i (i)}<div class={line.endsWith(':') ? 'text-muted-foreground' : ''}>{line}</div>{/each}
 				</div>
 			</div>

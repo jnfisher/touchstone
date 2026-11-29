@@ -40,7 +40,11 @@
 	import ToolFrame from './ToolFrame.svelte';
 	import { useCurrentCharacter } from './current.svelte';
 	import { live } from './live.svelte';
-	import { cardCls, headingCls, inputCls, labelCls } from './styles';
+	import { Button } from '$lib/components/ui/button';
+	import { Checkbox } from '$lib/components/ui/checkbox';
+	import { Input } from '$lib/components/ui/input';
+	import { SimpleSelect } from '$lib/components/ui/select';
+	import { cardCls, headingCls, labelCls } from './styles';
 	import WeaponPicker from './WeaponPicker.svelte';
 
 	let form = $state<WeaponSimForm>(structuredClone(WEAPON_SIM_DEFAULTS));
@@ -155,9 +159,9 @@
 
 	const check = 'flex items-center gap-1.5 text-sm';
 	const th = 'text-muted-foreground px-2 py-1 text-right text-[11px] font-medium tracking-wide uppercase';
-	const td = 'px-2 py-1 text-right tabular-nums';
-	const tab = (on: boolean) =>
-		`h-8 px-3 text-sm first:rounded-l-md last:rounded-r-md border ${on ? 'bg-secondary text-secondary-foreground font-medium' : 'bg-background hover:bg-accent'} disabled:opacity-50`;
+	const td = 'px-2 py-1 num';
+	const candidateOptions = CANDIDATE_CHOICES.map((n) => ({ value: String(n), label: `Top ${n}` }));
+	const roundOptions = ROUND_CHOICES.map((n) => ({ value: String(n), label: n.toLocaleString('en-US') }));
 </script>
 
 <ToolFrame slug="weapon-sim" testid="calc-weapon-sim" layout="stack" {current} ready={charBody !== undefined} prefix="wsim">
@@ -176,19 +180,19 @@
 					<span class={labelCls}>Which weapons</span>
 					<div class="flex flex-wrap gap-x-4 gap-y-1">
 						<label class={check} title="Keep weapons above the character's level, to plan ahead. Damage still uses the character's stats as they are now.">
-							<input type="checkbox" bind:checked={form.ignoreLevel} data-testid="wsim-ignore-level" />
+							<Checkbox bind:checked={form.ignoreLevel} data-testid="wsim-ignore-level" />
 							Ignore level
 						</label>
 						<label class={check} title="Keep weapons the character's alignment cannot wield">
-							<input type="checkbox" bind:checked={form.ignoreAlignment} data-testid="wsim-ignore-alignment" />
+							<Checkbox bind:checked={form.ignoreAlignment} data-testid="wsim-ignore-alignment" />
 							Ignore alignment
 						</label>
 						<label class={check} title="Limited items exist in small numbers in the realm">
-							<input type="checkbox" bind:checked={form.includeLimited} data-testid="wsim-limited" />
+							<Checkbox bind:checked={form.includeLimited} data-testid="wsim-limited" />
 							Limited items
 						</label>
 						<label class={check} title="Skip weapons that no room, shop, monster, chest or script in the data gives: leftovers such as test items">
-							<input type="checkbox" bind:checked={form.onlyObtainable} data-testid="wsim-obtainable" />
+							<Checkbox bind:checked={form.onlyObtainable} data-testid="wsim-obtainable" />
 							Obtainable only
 						</label>
 					</div>
@@ -210,13 +214,14 @@
 						{#each TARGET_FIELDS as f (f.key)}
 							<label class="flex items-center gap-1 text-sm" title={f.hint}>
 								<span class="text-muted-foreground text-xs">{f.label}</span>
-								<input
+								<Input
 									type="text"
+									numeric
 									inputmode="numeric"
 									autocomplete="off"
 									bind:value={form.target[f.key]}
 									data-testid="wsim-target-{f.key}"
-									class="{inputCls} !w-16"
+									class="w-16"
 								/>
 							</label>
 						{/each}
@@ -226,25 +231,31 @@
 			<div class="flex flex-wrap items-end gap-x-5 gap-y-2">
 				<label class="flex flex-col gap-1" title="How many of the best weapons by each attack are simulated; the rest are ruled out by MME's own damage figure">
 					<span class={labelCls}>Shortlist</span>
-					<select bind:value={form.candidates} class="{inputCls} !w-28" data-testid="wsim-candidates">
-						{#each CANDIDATE_CHOICES as n (n)}<option value={n}>Top {n}</option>{/each}
-					</select>
+					<SimpleSelect
+						data-testid="wsim-candidates"
+						class="w-28"
+						options={candidateOptions}
+						bind:value={() => String(form.candidates), (v) => (form.candidates = Number(v))}
+					/>
 				</label>
 				<label class="flex flex-col gap-1" title="Rounds rolled for each attack of each weapon; more is steadier and slower">
 					<span class={labelCls}>Rounds</span>
-					<select bind:value={form.rounds} class="{inputCls} !w-28" data-testid="wsim-rounds">
-						{#each ROUND_CHOICES as n (n)}<option value={n}>{n.toLocaleString('en-US')}</option>{/each}
-					</select>
+					<SimpleSelect
+						data-testid="wsim-rounds"
+						class="w-28"
+						options={roundOptions}
+						bind:value={() => String(form.rounds), (v) => (form.rounds = Number(v))}
+					/>
 				</label>
-				<button
-					type="button"
-					class="border-input hover:bg-accent h-8 rounded-md border px-3 text-sm"
+				<Button
+					variant="outline"
+					size="sm"
 					title="Roll again with new dice (seed {form.seed}); a small change between rolls is the simulation's noise"
 					data-testid="wsim-reroll"
 					onclick={() => (form.seed = Math.floor(Math.random() * 0xffffff) + 1)}
 				>
 					Roll again
-				</button>
+				</Button>
 				<div class="flex flex-col gap-1">
 					<span class={labelCls}>Always include</span>
 					<div class="flex flex-wrap items-center gap-2">
@@ -252,15 +263,16 @@
 							<WeaponPicker choices={weapons} bind:value={pin} label="" testid="wsim-pin" onchoose={addPin} />
 						</div>
 						{#each pinnedNames as p (p.number)}
-							<button
-								type="button"
-								class="bg-muted hover:bg-accent rounded-md border px-2 py-0.5 text-xs"
+							<Button
+								variant="ghost"
+								size="sm"
+								class="bg-muted h-auto border-border px-2 py-0.5 text-xs"
 								title="Stop including {p.name}"
 								data-item={p.number}
 								onclick={() => (form.pinned = form.pinned.filter((n) => n !== p.number))}
 							>
 								{p.name} ×
-							</button>
+							</Button>
 						{/each}
 					</div>
 				</div>
@@ -269,44 +281,39 @@
 
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
 			<div class="flex" role="tablist" aria-label="Rounds to rank by">
-				<button type="button" role="tab" aria-selected={view === 'regular'} class={tab(view === 'regular')} data-testid="wsim-view-regular" onclick={() => show('regular')}>
+				<Button role="tab" variant={view === 'regular' ? 'secondary' : 'ghost'} size="sm" aria-selected={view === 'regular'} data-testid="wsim-view-regular" onclick={() => show('regular')}>
 					Regular rounds
-				</button>
-				<button
-					type="button"
+				</Button>
+				<Button
 					role="tab"
+					variant={view === 'backstab' ? 'secondary' : 'ghost'}
+					size="sm"
 					aria-selected={view === 'backstab'}
-					class={tab(view === 'backstab')}
 					disabled={result !== undefined && !result.can_backstab}
 					title={result && !result.can_backstab ? "This character's class and race cannot backstab" : undefined}
 					data-testid="wsim-view-backstab"
 					onclick={() => show('backstab')}
 				>
 					Backstab rounds
-				</button>
+				</Button>
 			</div>
-			<input
-				type="search"
-				placeholder="Search..."
-				aria-label="Search weapons"
-				bind:value={search}
-				class="bg-background border-input placeholder:text-muted-foreground focus-visible:ring-ring h-8 w-48 rounded-md border px-3 text-sm outline-none focus-visible:ring-2"
-			/>
-			<span class="text-muted-foreground text-sm tabular-nums" data-testid="wsim-summary">
+			<Input type="search" placeholder="Search..." aria-label="Search weapons" bind:value={search} class="w-48" />
+			<span class="text-muted-foreground text-sm font-mono tabular-nums" data-testid="wsim-summary">
 				{#if result}
 					{shown} shown: simulated {result.simulated} of {result.usable} usable weapons, {result.rounds.toLocaleString('en-US')} rounds each, in {result.elapsed_ms < 10 ? result.elapsed_ms.toFixed(1) : Math.round(result.elapsed_ms)} ms
 				{:else if !calc.error}
 					Simulating...
 				{/if}
 			</span>
-			<button
-				type="button"
-				class="bg-background border-input hover:bg-accent ml-auto h-8 rounded-md border px-3 text-sm"
+			<Button
+				variant="outline"
+				size="sm"
+				class="ml-auto"
 				aria-pressed={!collapsed}
 				onclick={() => (collapsed = !collapsed)}
 			>
 				{collapsed ? 'Show details' : 'Hide details'}
-			</button>
+			</Button>
 		</div>
 
 		<div class="relative min-h-0 flex-1">
@@ -361,7 +368,7 @@
 											{#if versus !== undefined && !r.equipped}
 												<span class={Math.round(versus) >= 0 ? 'text-positive' : 'text-destructive'}>{signedPct(versus)}</span> against the weapon in hand in {view === 'backstab' ? 'backstab' : 'regular'} rounds.
 											{/if}
-											<button type="button" class="text-primary underline" data-testid="wsim-open-weapon" onclick={() => openInWeapons(r.number)}>Open in Weapons</button>
+											<Button variant="link" class="h-auto p-0" data-testid="wsim-open-weapon" onclick={() => openInWeapons(r.number)}>Open in Weapons</Button>
 										</p>
 										<h3 class={headingCls}>Simulated damage a round</h3>
 										<table class="w-full border-collapse text-[13px]">

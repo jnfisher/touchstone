@@ -1,6 +1,8 @@
 <script lang="ts">
 	// The header picker's list in a compact dropdown: one character ("use another" on a calculator) or several
 	// (a party). Realm characters only; the Sandbox is the active picker's business.
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
 	import { fullName, searchPicker, type RealmSummary } from '$lib/realm';
 
 	let {
@@ -46,9 +48,9 @@
 <svelte:window onclick={onWindowClick} />
 
 <div class="relative inline-block" bind:this={box} data-testid={testid}>
-	<button
-		type="button"
-		class="bg-background border-input hover:bg-accent h-7 rounded-md border px-2 text-xs"
+	<Button
+		variant="outline"
+		size="sm"
 		aria-haspopup="listbox"
 		aria-expanded={open}
 		disabled={characters.length === 0}
@@ -56,31 +58,32 @@
 		onclick={() => (open = !open)}
 	>
 		{label} <span aria-hidden="true">&#9662;</span>
-	</button>
+	</Button>
 	{#if open}
 		<div class="bg-popover text-popover-foreground absolute top-full left-0 z-50 mt-1 w-80 max-w-[90vw] rounded-md border p-2 shadow-md" data-testid="{testid}-panel">
-			<input
+			<Input
 				type="search"
 				bind:value={text}
 				placeholder="Search characters..."
 				aria-label="Search characters"
 				data-testid="{testid}-search"
-				class="bg-background border-input mb-2 h-7 w-full rounded-md border px-2 text-xs outline-none"
+				class="mb-2 h-7 text-xs"
 			/>
 			<ul role="listbox" aria-multiselectable={multiple} class="max-h-60 overflow-auto text-sm">
 				{#each matches as c (c.id)}
 					{@const on = selected.includes(c.id)}
 					<li role="option" aria-selected={on}>
-						<button
-							type="button"
-							class="hover:bg-accent flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left {on ? 'bg-accent' : ''}"
+						<Button
+							variant="ghost"
+							size="sm"
+							class="h-auto w-full justify-between gap-2 px-2 py-1 text-left {on ? 'bg-accent' : ''}"
 							disabled={multiple && !on && selected.length >= max}
 							data-testid="{testid}-{c.id}"
 							onclick={() => pick(c.id)}
 						>
 							<span class="truncate">{multiple ? (on ? '[x] ' : '[ ] ') : ''}{fullName(c)}</span>
 							<span class="text-muted-foreground shrink-0 text-xs">{c.race_name} {c.class_name} L{c.level}</span>
-						</button>
+						</Button>
 					</li>
 				{/each}
 				{#if !matches.length}<li class="text-muted-foreground px-2 py-1">No match.</li>{/if}

@@ -5,7 +5,9 @@
 	import ToolFrame from './ToolFrame.svelte';
 	import Field from './Field.svelte';
 	import { live } from './live.svelte';
-	import { headingCls, inputCls, labelCls } from './styles';
+	import { Input } from '$lib/components/ui/input';
+	import { SimpleSelect } from '$lib/components/ui/select';
+	import { headingCls, labelCls } from './styles';
 
 	let classes = $state.raw<ClassRec[]>([]);
 	let races = $state.raw<Race[]>([]);
@@ -30,6 +32,8 @@
 	// The table box shows what class and race give until it is typed over; picking a class or race
 	// hands it back (cmbClass_Click / cmbRace_Click rewrite it).
 	const tableText = $derived(form.table ?? (result?.table === null ? '' : String(result?.table ?? '')));
+	const classOptions = $derived([{ value: '0', label: 'custom' }, ...classes.map((c) => ({ value: String(c.number), label: c.name }))]);
+	const raceOptions = $derived([{ value: '0', label: 'custom' }, ...races.map((r) => ({ value: String(r.number), label: r.name }))]);
 	const th = 'text-muted-foreground bg-card sticky top-0 px-3 py-1 text-[11px] font-medium';
 </script>
 
@@ -38,41 +42,35 @@
 		<div class="flex flex-col gap-3">
 			<label class="flex flex-col gap-1">
 				<span class={labelCls}>Class</span>
-				<select
-					bind:value={form.classNumber}
-					onchange={() => (form.table = null)}
+				<SimpleSelect
 					data-testid="exp-class"
-					class={inputCls}
-				>
-					<option value={0}>custom</option>
-					{#each classes as c (c.number)}<option value={c.number}>{c.name}</option>{/each}
-				</select>
+					options={classOptions}
+					bind:value={() => String(form.classNumber), (v) => (form.classNumber = Number(v))}
+					onValueChange={() => (form.table = null)}
+				/>
 			</label>
 			<label class="flex flex-col gap-1">
 				<span class={labelCls}>Race</span>
-				<select
-					bind:value={form.raceNumber}
-					onchange={() => (form.table = null)}
+				<SimpleSelect
 					data-testid="exp-race"
-					class={inputCls}
-				>
-					<option value={0}>custom</option>
-					{#each races as r (r.number)}<option value={r.number}>{r.name}</option>{/each}
-				</select>
+					options={raceOptions}
+					bind:value={() => String(form.raceNumber), (v) => (form.raceNumber = Number(v))}
+					onValueChange={() => (form.table = null)}
+				/>
 			</label>
 			<label
 				class="flex flex-col gap-1"
 				title="Class table + 100 + race table; type over it for a custom table"
 			>
 				<span class={labelCls}>Exp Table %</span>
-				<input
+				<Input
 					type="text"
+					numeric
 					inputmode="numeric"
 					autocomplete="off"
 					value={tableText}
 					oninput={(e) => (form.table = e.currentTarget.value)}
 					data-testid="exp-table-number"
-					class={inputCls}
 				/>
 			</label>
 			<div class="grid grid-cols-2 gap-3">
@@ -102,9 +100,9 @@
 					<tbody>
 						{#each result.rows as r (r.level)}
 							<tr class="border-t">
-								<td class="px-3 py-0.5 text-right tabular-nums">{r.level}</td>
-								<td class="px-3 py-0.5 text-right tabular-nums">{r.exp_text}</td>
-								<td class="text-muted-foreground px-3 py-0.5 text-right tabular-nums">{r.needed_text}</td>
+								<td class="px-3 py-0.5 num">{r.level}</td>
+								<td class="px-3 py-0.5 num">{r.exp_text}</td>
+								<td class="text-muted-foreground px-3 py-0.5 num">{r.needed_text}</td>
 							</tr>
 						{/each}
 					</tbody>
