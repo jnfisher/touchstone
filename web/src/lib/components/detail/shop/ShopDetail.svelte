@@ -23,13 +23,16 @@
 	let error = $state<string>();
 	// Answers can arrive out of order while the Charm is being typed; only the last request counts.
 	let ticket = 0;
-	let shown = false;
+
+	// The context is a new object whenever any part of it changes; only the record matters here.
+	const number = $derived(ctx.number);
 
 	$effect(() => {
-		const n = ctx.number;
+		const n = number;
 		const c = charm;
 		const mineTicket = ++ticket;
-		// Typing a Charm fires a request per digit; the first load of a record goes at once.
+		// Typing a Charm fires a request per digit, so a change to the shown prices waits for a pause;
+		// a record's first prices are asked for at once.
 		const timer = setTimeout(
 			() => {
 				api
@@ -38,14 +41,15 @@
 						if (mineTicket !== ticket) return;
 						prices = p;
 						error = undefined;
-						shown = true;
 					})
 					.catch((e) => {
 						if (mineTicket !== ticket) return;
+						// the prices on show are those of another Charm than the box now holds
+						prices = undefined;
 						error = e instanceof Error ? e.message : String(e);
 					});
 			},
-			untrack(() => (shown ? 150 : 0))
+			untrack(() => prices?.shop === n) ? 150 : 0
 		);
 		return () => clearTimeout(timer);
 	});
@@ -64,7 +68,7 @@
 	});
 
 	// Prices of another record are not this record's.
-	const current = $derived(prices && prices.shop === ctx.number ? prices : undefined);
+	const current = $derived(prices && prices.shop === number ? prices : undefined);
 	const stock = $derived(current && !current.training ? stockRows(current) : []);
 	const training = $derived(current?.training ? trainingRows(current) : []);
 </script>
@@ -77,7 +81,8 @@
 			<p class="text-destructive text-sm" role="alert">Could not load the prices: {error}</p>
 		{/if}
 		{#if pane.shop.stock.length > 0 || stock.length > 0}
-			<DetailSection title="Stock" count={stock.length}>
+			<!-- The pane lists the same slots as the prices, so its count stands in until they arrive. -->
+			<DetailSection title="Stock" count={current ? stock.length : pane.shop.stock.length}>
 				<div class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5" data-testid="shop-controls">
 					<label class="flex items-center gap-2">
 						<span>Charm</span>

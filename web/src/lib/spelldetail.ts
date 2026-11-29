@@ -3,10 +3,7 @@
 // formatted; nothing here parses the pane's text rows.
 import type { SpellFacts, Tone } from '$lib/detail';
 import type { Tile } from '$lib/components/detail/view';
-
-export function fmt(n: number): string {
-	return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
-}
+import { fmt } from '$lib/itemdetail';
 
 export function rangeText(r: { min: number; max: number }): string {
 	return r.min === r.max ? String(r.min) : `${r.min} - ${r.max}`;
@@ -37,8 +34,10 @@ export function spellTiles(s: SpellFacts): Tile[] {
 		}
 		const round = c.round_damage > 0 ? c.round_damage : c.round_heal;
 		if (round > 0) tiles.push({ id: 'round', label: 'Per round', value: fmt(round) });
+		// MME's cast calculation (CalculateSpellCast) raises a duration below 1 to 1 and treats only a
+		// duration above 1 as a spell that lasts, so the 1 the pane sends for an instant spell is no round.
 		tiles.push(
-			c.duration > 0
+			c.duration > 1
 				? { id: 'duration', label: 'Duration', value: String(c.duration), unit: 'rounds' }
 				: { id: 'duration', label: 'Duration', value: 'Instant' }
 		);

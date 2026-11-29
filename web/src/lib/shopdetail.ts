@@ -42,17 +42,21 @@ export interface StockRow {
 	sellFull: string;
 }
 
+/**
+ * A price's two lines: the short text and, when it says more, the full coin wording. A price with no
+ * short text ("Free", "(no value)") is its full wording alone, so the first line is never blank.
+ */
+function priceLines(short: string, full: string): [string, string] {
+	if (!short) return [full, ''];
+	return [short, full !== short ? full : ''];
+}
+
 export function stockRows(p: ShopPrices): StockRow[] {
-	return p.items.map((r) => ({
-		item: r.item,
-		name: r.name,
-		max: String(r.max),
-		regen: r.regen,
-		buy: r.buy_short,
-		buyFull: r.buy !== r.buy_short ? r.buy : '',
-		sell: r.sell_short,
-		sellFull: r.sell !== r.sell_short ? r.sell : ''
-	}));
+	return p.items.map((r) => {
+		const [buy, buyFull] = priceLines(r.buy_short, r.buy);
+		const [sell, sellFull] = priceLines(r.sell_short, r.sell);
+		return { item: r.item, name: r.name, max: String(r.max), regen: r.regen, buy, buyFull, sell, sellFull };
+	});
 }
 
 export function trainingRows(p: ShopPrices): { level: string; cost: string }[] {

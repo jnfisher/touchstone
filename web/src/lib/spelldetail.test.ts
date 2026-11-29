@@ -37,6 +37,10 @@ describe('spell detail', () => {
 		const instant = spellTiles(base).find((t) => t.id === 'duration')!;
 		expect(instant.value).toBe('Instant');
 		expect(instant.unit).toBeUndefined();
+		// CalculateSpellCast never leaves a duration below 1: 1 is what the pane sends for an instant spell
+		const floored = spellTiles(withCast({ duration: 1 })).find((t) => t.id === 'duration')!;
+		expect(floored.value).toBe('Instant');
+		expect(floored.unit).toBeUndefined();
 		const timed = spellTiles(withCast({ duration: 6 })).find((t) => t.id === 'duration')!;
 		expect(timed.value).toBe('6');
 		expect(timed.unit).toBe('rounds');

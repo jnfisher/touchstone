@@ -56,7 +56,23 @@ describe('shop detail', () => {
 
 	it('rows carry both prices', () => {
 		const [r] = stockRows(prices);
-		expect(r).toMatchObject({ item: 9001, max: '5', buy: '37g 5s', buyFull: '37 gold, 5 silver', sell: '10 gold', sellFull: '' });
+		expect(r).toEqual({
+			item: 9001,
+			name: 'Test Blade',
+			max: '5',
+			regen: '50% for 1 per 1h30m',
+			buy: '37g 5s',
+			buyFull: '37 gold, 5 silver',
+			sell: '10 gold',
+			sellFull: ''
+		});
+	});
+
+	it('a price with no short text is its full wording alone', () => {
+		// the server's short text is empty for an item that costs nothing or has no value
+		const free = { ...prices.items[0], buy: 'Free', buy_short: '', sell: '(no value)', sell_short: '' };
+		const [r] = stockRows({ ...prices, items: [free] });
+		expect([r.buy, r.buyFull, r.sell, r.sellFull]).toEqual(['Free', '', '(no value)', '']);
 	});
 
 	it('training rows', () => {
