@@ -132,7 +132,10 @@ Removed in U-003d; `touchstone_rules::item_manager` and its fixture stay.
 
 - The page no longer asks MME's "calculate the monster damage first?" question. Where MME would ask, the page calculates
   and shows the progress; a Cancel, or a calculation that cannot run or fails, counts as MME's "No" and the list shows the
-  damage as it stands. The server's `prompt` and `/api/monster-damage/dismiss` are unchanged.
+  damage as it stands. The server's `prompt` and `/api/monster-damage/dismiss` are unchanged. After "Clear calculated
+  damage" the list is shown once with the damage cleared, without the question (MME asks again the next time it
+  filters, and here the answer is a calculation, which would undo the Clear at once); the next change to what the list
+  is made from calculates again.
 - The server keeps the arrays, the stored defense description and the party flag in one store tagged with the load number
   of the data, so a reload starts from "nothing calculated" (MME clears them when it reloads its database). The page asks
   the server to clear them when a character is loaded, pasted, started new or deleted, as MME's `LoadCharacter`

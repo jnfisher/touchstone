@@ -35,14 +35,14 @@ export function isQuicksilver(info: Info | undefined): boolean {
 	return info?.profile?.name === 'quicksilver';
 }
 
-/** The header badge, kept short for the header: "QS 1.20.0", or "Stock" with the content version when there is one. */
+/** The status control's text, kept short for the top bar: "QS 1.20.0", or "Stock" with the content version when there is one. */
 export function profileBadge(info: Info): string {
 	const p = info.profile;
 	const name = p?.name === 'quicksilver' ? 'QS' : 'Stock';
 	return p?.content_version ? `${name} ${p.content_version}` : name;
 }
 
-/** The badge's tooltip: what the badge means, and the balance overrides from `touchstone.toml` if any. */
+/** The line under it in the control's popover: what the short text means, and the balance overrides from `touchstone.toml` if any. */
 export function profileBadgeTitle(info: Info): string {
 	const p = info.profile;
 	if (p?.name !== 'quicksilver') return 'Stock MajorMUD rules';

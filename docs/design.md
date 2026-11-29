@@ -487,7 +487,8 @@ one-at-a-time queue as the Weapon Simulator.
 The planner is also a section of both character sheets ("Gear Planner", closed until opened), planning for that
 sheet's character; a realm character that is not the active one is planned through the planner's own borrowed copy,
 so opening a sheet never changes the active character. "Wear this set" (and "Wear" on one row) writes the Sandbox's
-slots; on a realm character, "Try this set in the Sandbox" copies the character to the Sandbox wearing the set. It
+slots; on a realm character the two buttons read "Try this set in the Sandbox" and "Try in the Sandbox" and copy the
+character to the Sandbox wearing the set, in the Characters page's turn queue with its other picks. It
 replaces MME's Find Best, Next Best, Hold and Exclude, whose endpoint is gone (the rules module and its fixture
 test remain).
 
