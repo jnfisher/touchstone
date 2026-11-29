@@ -18,10 +18,12 @@ describe('detail hosts', () => {
 		const on = compareAction(true, () => 'x');
 		expect(on.pressed).toBe(true);
 		expect(on.label).toBe('Pinned');
-		const f = vi.fn(() => 'ignored');
+		const f = vi.fn(() => 'full');
 		const off = compareAction(false, f);
 		expect(off.label).toBe('Pin to compare');
-		expect(off.run?.()).toBe('ignored');
+		expect(off.pressed).toBe(false);
+		// the row shows a returned string, so the callback's answer must come through
+		expect(off.run?.()).toBe('full');
 		expect(f).toHaveBeenCalledOnce();
 		expect(copyAction(() => undefined).id).toBe('copy');
 	});

@@ -99,5 +99,12 @@ describe('pins', () => {
 		expect(once).toEqual({ ...emptyLists(), weapons: [20], armour: [11, 10] });
 		expect(withEquipped(once, gear, items)).toEqual(once);
 		expect(start.armour).toEqual([11]);
+		// a full kind takes no more, and the other kind still does
+		const full = Array.from({ length: MAX_PINS }, (_, i) => i + 100);
+		expect(withEquipped({ ...emptyLists(), armour: full }, gear, items)).toEqual({
+			...emptyLists(),
+			weapons: [20],
+			armour: full
+		});
 	});
 });

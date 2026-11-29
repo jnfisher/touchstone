@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { api } from './api';
 import { fullMessage } from './compare';
 import { createMenuActions } from './menuactions.svelte';
 import { dialogs } from './dialogs.svelte';
@@ -39,6 +40,25 @@ describe('menu actions', () => {
 		const full = { ...(x.d as { cmp: object }).cmp, toggle: () => 'full' };
 		const a = createMenuActions({ ...(x.d as object), cmp: full } as never);
 		expect(await a.run('saveList', { list: 'weapons', number: 9 })).toBe(fullMessage('weapons'));
+	});
+
+	it('pins a pane line by what it stands for, an item by its type in the items table', async () => {
+		const x = deps();
+		const table = vi
+			.spyOn(api, 'table')
+			.mockResolvedValue([{ number: 20, item_type: 1 }, { number: 21, item_type: 0 }, { number: 22, item_type: 8 }] as never);
+		const a = createMenuActions(x.d);
+		const line = (kind: string, number: number) => ({ list: 'monsterDetail' as const, number: 7, line: { kind, number } });
+		await a.run('monsterList', line('item', 20));
+		await a.run('monsterList', line('item', 21));
+		// CompareAddItem has no list for a key or a scroll; a record the table lacks adds nothing either
+		expect(await a.run('monsterList', line('item', 22))).toBeUndefined();
+		expect(await a.run('monsterList', line('item', 99))).toBeUndefined();
+		await a.run('monsterList', line('spell', 3));
+		await a.run('monsterList', line('monster', 4));
+		expect(x.toggles).toEqual([['weapons', 20], ['armour', 21], ['spells', 3], ['monsters', 4]]);
+		expect(table).toHaveBeenCalledWith('items');
+		table.mockRestore();
 	});
 
 	it('opens the combat setup with what MME passes it', async () => {

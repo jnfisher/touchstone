@@ -78,7 +78,6 @@
 		});
 	};
 
-	// A monster's pane has no text: the copy is the list's "Copy Details" of its lines.
 	const pinKind = $derived(
 		(COMPARE_KINDS as readonly string[]).includes(slug) ? (slug as CompareKind) : undefined
 	);
@@ -87,6 +86,7 @@
 		...(pinKind
 			? [compareAction(cmp.has(pinKind, number), () => createMenuActions().addToCompare(pinKind, number))]
 			: []),
+		// A monster's pane has no text: the copy is the list's "Copy Details" of its lines.
 		copyAction(() => {
 			const pane = loader.pane;
 			if (pane?.lines?.length) {

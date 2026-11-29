@@ -47,7 +47,7 @@
 			if (n !== undefined) lastLoad = n;
 		});
 	});
-	// some pages read the saved settings without loading them (the Rooms list, the add-to-compare jump)
+	// some pages read the saved settings without loading them (the Rooms list)
 	onMount(() => void getSettingsStore().load());
 	const options = getOptionsStore();
 	const title = $derived(pageTitle(view.options, character.doc.name));

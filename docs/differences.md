@@ -81,8 +81,9 @@ Removed in U-003d; `touchstone_rules::item_manager` and its fixture stay.
 - `SaveCharacter` keeps the saved quantity in an Integer, so a CARRIED/STASH row with a quantity past 32767 is
   run-time error 6 there. `POST /api/paste/character` leaves the saved `carried`/`stash` lists as they were
   for such a list; the rest of the paste still applies.
-- Reset All Character Fields asks "Clear saved weapon, armour, spell, and monsters lists?" without MME's second
-  sentence, "The item manager is cleared regardless."; the blank character it starts carries and stashes nothing.
+- Reset All Character Fields does not ask MME's "Clear saved weapon, armour, spell, and monsters lists? The item
+  manager is cleared regardless." (see "Options menu and shell"); the blank character it starts carries and stashes
+  nothing.
 
 ## Monster Attack Simulator window (P4-28b)
 
@@ -259,16 +260,16 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
   Monsters list's "Calculate" menu; Clear Learned Spells and Reset All Character Fields as the Sandbox's "Clear
   learned spells" and "Reset character" buttons, beside "Import from game text" (Paste Character); Remove All Filters
   as "Clear all" on each list's filter bar (U-020b); Settings as the page `/settings` behind the rail's link (U-043);
-  the two checked items as switches on that page, each saved when it is flipped; the Spell Book as a button on the
+  "Show shops first" as a switch on that page, saved when it is flipped; the Spell Book as a button on the
   Spells list. The bullets below describe the actions, which are unchanged. The two Sandbox buttons are disabled
   while a realm character is the active one: the actions edit the active character, which is then not the Sandbox's.
 - Not ported: Import Character from NMR, Export Character to NMR and Reload MME. The status control's Reload game
   data button reads a live game database again.
 - Reset All Character Fields does not ask "Unload character file first (no save)?". The browser autosaves the open
   character, so a reset that stayed linked to the file would overwrite it; the port always starts a blank, unsaved
-  character and leaves the stored file alone (MME's Yes answer). The other two questions are kept. MME asks the
-  compare-lists question after it has already cleared the learned spells, so a Cancel there leaves half a reset; the
-  port asks both questions first and changes nothing on Cancel.
+  character and leaves the stored file alone (MME's Yes answer). "Are you sure?" is kept. MME's last question, "Clear
+  saved weapon, armour, spell, and monsters lists?", is not asked either (U-034a): the lists are pins kept by the
+  browser, not part of the character, and a reset leaves them alone.
 - Reset All Character Fields also puts the global filter (the "Usable by" pill's values) back to its defaults, as
   MME's `CharReset` does with the class, race, level and alignment boxes.
 - Remove All Filters is "Clear all" on a list's filter bar, shown while that list has a filter or a search. It
