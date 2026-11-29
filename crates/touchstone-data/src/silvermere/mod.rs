@@ -15,10 +15,11 @@ use touchstone_model::World;
 pub use error::{Error, Result};
 pub use realm::{CastSpell, Realm, RealmCharacter, Slotted};
 
-/// Migration versions this build reads: silvermere's two, and Quicksilver's 9001
-/// (`content_version` on `world_import`). A database may hold any prefix-closed subset that
-/// includes version 1 and 2; anything else is refused.
-pub const SUPPORTED_MIGRATIONS: &[i64] = &[1, 2, 9001];
+/// Migration versions this build reads: silvermere's 1 and 2, Quicksilver's 9001
+/// (`content_version` on `world_import`), and two that only add tables the loader does not read:
+/// 3 (moderation: account sanctions, IP bans, realm closure) and 9002 (corpses). A database may
+/// hold any subset that includes versions 1 and 2; anything else is refused.
+pub const SUPPORTED_MIGRATIONS: &[i64] = &[1, 2, 3, 9001, 9002];
 
 /// A held read-only connection to a running server's database.
 #[derive(Debug)]
