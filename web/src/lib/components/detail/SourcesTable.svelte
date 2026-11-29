@@ -31,6 +31,7 @@
 		{/if}
 		{#each groups as g (g.group)}
 			<DetailSection testid="sources-{g.group}" title={titles?.[g.group] ?? DEFAULT_SOURCE_TITLES[g.group]} count={g.rows.length}>
+				<div class="overflow-x-auto">
 				<table class="w-full">
 					{#if g.group === 'shops'}
 						<thead>
@@ -66,6 +67,7 @@
 						{/each}
 					</tbody>
 				</table>
+				</div>
 			</DetailSection>
 		{/each}
 	</div>

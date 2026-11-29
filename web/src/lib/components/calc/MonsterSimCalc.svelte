@@ -130,7 +130,7 @@
 				<summary class="{labelCls} cursor-pointer">Defender</summary>
 				<div class="mt-3 flex flex-col gap-3">
 					{#if charError}<ErrorState inline error={charError} class="text-xs" />{/if}
-					<div class="grid grid-cols-3 gap-3">
+					<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 						<Field label="AC" bind:value={() => shown.ac, (v) => (form.boxes.ac = v)} disabled={locked} testid="sim-ac" />
 						<Field label="DR" bind:value={() => shown.dr, (v) => (form.boxes.dr = v)} disabled={locked} testid="sim-dr" />
 						<Field label={form.alwaysDodge ? 'Dodge %' : 'Dodge'} bind:value={() => shown.dodge, (v) => (form.boxes.dodge = v)} disabled={locked} testid="sim-dodge" />
@@ -141,7 +141,7 @@
 							Anti-Magic
 						</label>
 					</div>
-					<div class="grid grid-cols-5 gap-2">
+					<div class="grid grid-cols-1 gap-2 sm:grid-cols-5">
 						{#each resists as r (r.key)}
 							<Field label={r.label} bind:value={() => String(shown[r.key]), (v) => (form.boxes[r.key] = v as never)} disabled={locked} testid="sim-{r.key.replace('resist_', 'res-')}" />
 						{/each}
@@ -167,7 +167,7 @@
 			</details>
 
 			<div class="flex flex-col gap-3 border-t pt-3">
-				<div class="grid grid-cols-2 gap-3">
+				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<Field label="Rounds (max {SIM_MAX_ROUNDS.toLocaleString('en-US')})" bind:value={form.rounds} disabled={form.dynamic} testid="sim-rounds" />
 					<Field label="Log rounds" bind:value={form.logRounds} testid="sim-log-rounds" hint="MME keeps 100" />
 				</div>
@@ -206,7 +206,7 @@
 				<ErrorState inline class="mb-3" error="{result.error.text}: the run stopped, partial results shown." />
 			{/if}
 			{#if result.summary}
-				<div class="grid grid-cols-3 gap-3" data-testid="sim-summary">
+				<div class="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="sim-summary">
 					<div class={tile}>
 						<div class={tileLabel}>Avg dmg / round</div>
 						<div class="text-2xl font-semibold font-mono tabular-nums" data-testid="sim-avg">{result.summary.avg_damage}</div>

@@ -84,6 +84,7 @@
 
 {#if between.length}
 	<h5 class="text-muted-foreground mb-0.5 text-xs font-medium">Between rounds</h5>
+	<div class="overflow-x-auto">
 	<table data-testid="monster-between-rounds" class="mb-2 w-full">
 		<thead>
 			<tr class="text-muted-foreground text-xs">
@@ -105,4 +106,5 @@
 			{/each}
 		</tbody>
 	</table>
+	</div>
 {/if}

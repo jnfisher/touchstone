@@ -60,6 +60,7 @@
 	<div>
 		<DetailSection title="Exits" count={info.exits.length}>
 			{#if info.exits.length}
+				<div class="overflow-x-auto">
 				<table class="w-full text-left text-sm" data-testid="exits">
 					<tbody>
 						{#each info.exits as e (e.dir)}
@@ -75,6 +76,7 @@
 						{/each}
 					</tbody>
 				</table>
+				</div>
 			{:else}
 				<p class="text-muted-foreground text-sm" data-testid="exits">No exits.</p>
 			{/if}

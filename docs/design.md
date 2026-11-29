@@ -384,7 +384,13 @@ record numbers, shops first, open the last character) take effect at once; the e
 and simulation rounds sit in a closed Advanced section with its own Save, because their numbers are
 clamped and the page shows what will be stored first.
 
-**Screen widths.** Not written yet (U-051).
+**Screen widths.** Three layouts, set in `web/src/lib/layout.ts` (`PHONE_BELOW`, `RAIL_FROM`,
+`SIDE_BY_SIDE_FROM`). Below 768 px (a phone) a list fills the screen, its detail opens as a bottom sheet
+when a row is tapped, and the grid pins the name column while the others scroll sideways. From 768 to
+1099 px the detail sits under the list; from 1100 px the two sit side by side. The navigation rail starts
+at 1024 px; below it the bottom bar holds the five groups. `web/src/lib/phone.test.ts` keeps the rules
+that can be read from source (no fixed width wider than a phone, fixed grid tracks behind a breakpoint,
+dynamic viewport units, a sheet for every split, the safe area).
 
 **Browser check.** Not written yet (U-053).
 

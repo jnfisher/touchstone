@@ -340,7 +340,7 @@
 			{/each}
 
 			<div class="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)]">
-				<div class="bg-card rounded-md border lg:min-h-0 lg:overflow-auto">
+				<div class="bg-card overflow-x-auto rounded-md border lg:min-h-0 lg:overflow-auto">
 					<table class="w-full border-collapse text-[13px]" data-testid="gear-slots">
 						<thead class="bg-muted sticky top-0 z-10">
 							<tr>
@@ -480,6 +480,7 @@
 					<section class="{cardCls} !p-3 text-[13px]" data-testid="gear-stats">
 						<h3 class={headingCls}>What changes</h3>
 						{#if changedStats.length}
+							<div class="overflow-x-auto">
 							<table class="w-full border-collapse">
 								<tbody>
 									{#each changedStats as st (st.label)}
@@ -492,6 +493,7 @@
 									{/each}
 								</tbody>
 							</table>
+							</div>
 						{:else}
 							<p class="text-muted-foreground">The gear worn now is already the best found for this goal.</p>
 						{/if}
@@ -534,6 +536,7 @@
 				<section data-testid="gear-kill-list">
 					<h3 class={headingCls}>Kill list ({kills.length} {kills.length === 1 ? 'monster' : 'monsters'})</h3>
 					{#if kills.length}
+						<div class="overflow-x-auto">
 						<table class="w-full border-collapse">
 							<tbody>
 								{#each kills as k (k.monster)}
@@ -554,6 +557,7 @@
 								{/each}
 							</tbody>
 						</table>
+						</div>
 					{:else}
 						<p class="text-muted-foreground">No monster drops any of the suggested items.</p>
 					{/if}
@@ -561,6 +565,7 @@
 				<section data-testid="gear-shop-list">
 					<h3 class={headingCls}>Shops ({shops.length})</h3>
 					{#if shops.length}
+						<div class="overflow-x-auto">
 						<table class="w-full border-collapse">
 							<tbody>
 								{#each shops as s (s.shop)}
@@ -578,6 +583,7 @@
 								{/each}
 							</tbody>
 						</table>
+						</div>
 					{:else}
 						<p class="text-muted-foreground">No shop sells any of the suggested items.</p>
 					{/if}
@@ -585,6 +591,7 @@
 				{#if others.length}
 					<section data-testid="gear-other-list">
 						<h3 class={headingCls}>Found, given or scripted</h3>
+						<div class="overflow-x-auto">
 						<table class="w-full border-collapse">
 							<tbody>
 								{#each others as w (w.item)}
@@ -607,6 +614,7 @@
 								{/each}
 							</tbody>
 						</table>
+						</div>
 					</section>
 				{/if}
 				<p class="text-muted-foreground text-xs">

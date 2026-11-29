@@ -17,7 +17,7 @@
 
 <div class="bg-background/80 fixed inset-0 z-[60] flex items-center justify-center p-4" role="presentation">
 	<div
-		class="bg-card flex h-[70vh] w-full max-w-2xl flex-col gap-2 rounded-lg border p-4 shadow-xl"
+		class="bg-card flex h-[70dvh] w-full max-w-2xl flex-col gap-2 rounded-lg border p-4 shadow-xl"
 		role="dialog"
 		aria-modal="true"
 		aria-label="What Leads Here?"

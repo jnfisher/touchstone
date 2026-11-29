@@ -21,7 +21,7 @@
 		{sideOffset}
 		{align}
 		class={cn(
-			"bg-popover text-popover-foreground z-50 w-72 origin-(--bits-popover-content-transform-origin) rounded-md border p-3 shadow-md outline-none",
+			"bg-popover text-popover-foreground z-50 w-72 max-w-[calc(100vw-1rem)] origin-(--bits-popover-content-transform-origin) rounded-md border p-3 shadow-md outline-none",
 			className
 		)}
 		{...restProps}

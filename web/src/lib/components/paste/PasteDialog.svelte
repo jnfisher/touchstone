@@ -204,6 +204,7 @@
 					{#if changes.length === 0}
 						<p class="text-sm" data-testid="paste-nochanges">Nothing on the character changes.</p>
 					{:else}
+						<div class="overflow-x-auto">
 						<table class="w-full text-sm" data-testid="paste-changes">
 							<tbody>
 								{#each changes as c (c.label)}
@@ -215,6 +216,7 @@
 								{/each}
 							</tbody>
 						</table>
+						</div>
 					{/if}
 
 					{#if result.prompts.length || result.events.length}

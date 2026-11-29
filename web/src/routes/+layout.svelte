@@ -91,7 +91,7 @@
 	<div class="flex h-dvh">
 		<nav aria-label="Sections" data-testid="rail" class="bg-card hidden w-52 shrink-0 border-r lg:block"><Rail {theme} /></nav>
 		<div class="flex min-w-0 flex-1 flex-col">
-			<header data-testid="top-bar" class="flex h-12 shrink-0 items-center gap-2 border-b px-3"><TopBar /></header>
+			<header data-testid="top-bar" class="flex min-h-12 shrink-0 items-center gap-2 border-b px-3 pt-[env(safe-area-inset-top)]"><TopBar /></header>
 			<main id="main" tabindex="-1" class="min-h-0 flex-1 p-2 outline-none sm:p-4">{#if infoStore.error && !infoStore.current}
 					<ErrorState
 						title={UNREACHABLE.title}
@@ -104,7 +104,7 @@
 					{@render children()}
 				{/if}
 			</main>
-			<nav aria-label="Sections" data-testid="bottom-bar" class="bg-card flex shrink-0 border-t lg:hidden"><BottomBar {theme} /></nav>
+			<nav aria-label="Sections" data-testid="bottom-bar" class="bg-card flex shrink-0 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"><BottomBar {theme} /></nav>
 		</div>
 	</div>
 	<MenuDialogs />

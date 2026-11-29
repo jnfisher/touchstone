@@ -51,7 +51,7 @@
 	{:else}
 		<p class="text-muted-foreground text-sm">Nothing to show until a class and race are picked.</p>
 	{/if}
-	<div class="mt-3 grid grid-cols-2 gap-3">
+	<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
 		<label class="flex flex-col gap-1">
 			<span class={labelCls}>Magic resist (text)</span>
 			<input

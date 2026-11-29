@@ -112,6 +112,8 @@
 	let shown = $state(0);
 	let gridWidth = $state<number>();
 	let detailHidden = $state(false);
+	// A phone shows the detail as a sheet; it opens on a tap, not on a selection restored from the address.
+	let detailOpen = $state(false);
 
 	// Each table is fetched when its tab first opens (rooms alone is several MB) and cached by the
 	// API client, so coming back to a tab is instant.
@@ -521,7 +523,7 @@
 		{#snippet actions()}
 			<button
 				type="button"
-				class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm"
+				class="bg-background border-input hover:bg-accent hidden h-8 rounded-md border px-3 text-sm md:inline-flex md:items-center"
 				aria-pressed={!detailHidden}
 				data-testid="toggle-detail"
 				onclick={() => (detailHidden = !detailHidden)}
@@ -563,7 +565,7 @@
 			<LoadingState label={title.toLowerCase()} />
 		{:else}
 			<RowContextMenu items={menuItems} onAction={runMenu} onBefore={() => (ctx = undefined)}>
-			<SplitPane storageKey="touchstone.split.{slug}" autoWidth={gridWidth} bind:collapsed={detailHidden}>
+			<SplitPane storageKey="touchstone.split.{slug}" autoWidth={gridWidth} bind:collapsed={detailHidden} bind:detailOpen detailTitle={title}>
 				{#snippet left()}
 					{#if computedTab}
 						<DataGrid
@@ -575,6 +577,7 @@
 							storageKey={slug}
 							onSelect={(r: EvalRow) => select(r.number)}
 							onSort={sorted}
+							onRowClick={() => (detailOpen = true)}
 							onRowContext={(r: EvalRow) => rowMenu(r)}
 							onCount={(n) => (shown = n)}
 							onWidth={(w) => (gridWidth = w)}
@@ -588,6 +591,7 @@
 						quickFilter={search}
 						storageKey={slug}
 						onSelect={(r) => select(Number(explorer.rowId(r)))}
+						onRowClick={() => (detailOpen = true)}
 						onCount={(n) => (shown = n)}
 						onWidth={(w) => (gridWidth = w)}
 					/>

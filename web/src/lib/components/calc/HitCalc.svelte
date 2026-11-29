@@ -280,7 +280,7 @@
 			<details open class="border-t pt-3" data-testid="hit-character">
 				<summary class="{labelCls} cursor-pointer">Current character</summary>
 				<div class="mt-3 flex flex-col gap-3">
-					<div class="grid grid-cols-3 gap-3">
+					<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 						<Field label="Accuracy" bind:value={form.character.accuracy} oninput={charEdited} disabled={locked} testid="hit-char-accuracy" />
 						<Field label="AC" bind:value={form.character.ac} oninput={charEdited} disabled={locked} testid="hit-char-ac" />
 						<Field label="Dodge" bind:value={form.character.dodge} oninput={charEdited} disabled={locked} testid="hit-char-dodge" />
@@ -336,7 +336,7 @@
 				<ErrorState inline class="mb-3" testid="hit-errors" error={result.errors.map((e) => `${e.text} in ${e.source}`).join('; ')} />
 			{/if}
 			{#if result.hit !== null}
-				<div class="grid grid-cols-3 gap-3" data-testid="hit-stats">
+				<div class="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="hit-stats">
 					<div class={tile}>
 						<div class={tileLabel}>Hit</div>
 						<div class="text-2xl font-semibold font-mono tabular-nums" data-testid="hit-pct">{result.hit}%</div>

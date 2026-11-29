@@ -78,7 +78,7 @@
 		{/snippet}
 	</Popover.Trigger>
 	<Popover.Content data-testid="mf-party" align="start" class="w-80">
-		<div class="-m-1 grid max-h-[70vh] gap-2 overflow-y-auto p-1">
+		<div class="-m-1 grid max-h-[70dvh] gap-2 overflow-y-auto p-1">
 			{#if realm.available}
 				<div class="flex flex-wrap items-center gap-2">
 					<CharacterDropdown

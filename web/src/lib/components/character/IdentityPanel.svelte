@@ -9,8 +9,8 @@
 </script>
 
 <div>
-	<div class="grid grid-cols-2 gap-3">
-		<label class="col-span-2 flex flex-col gap-1">
+	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+		<label class="flex sm:col-span-2 flex-col gap-1">
 			<span class={labelCls}>Name</span>
 			<input
 				type="text"

@@ -50,6 +50,7 @@
 	let classes = $state.raw<ClassRec[]>([]);
 	let races = $state.raw<Race[]>([]);
 	let search = $state('');
+	let detailOpen = $state(false);
 	// the character the copy failed for: the message is that sheet's, not the next one's
 	let copyError = $state.raw<{ id: number; text: string }>();
 
@@ -174,7 +175,7 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col" data-testid="character-tab">
-	<SplitPane storageKey="touchstone.split.characters" autoWidth={listWidth === undefined ? undefined : Math.min(listWidth, LIST_MAX)}>
+	<SplitPane storageKey="touchstone.split.characters" autoWidth={listWidth === undefined ? undefined : Math.min(listWidth, LIST_MAX)} bind:detailOpen detailTitle="Character">
 		{#snippet left()}
 			<div class="flex h-full min-h-0 flex-col gap-2">
 				<FilterBar
@@ -204,6 +205,7 @@
 						{selectedId}
 						storageKey="characters"
 						onSelect={(r: CharacterRow) => void pick(r)}
+						onRowClick={() => (detailOpen = true)}
 						onWidth={(w) => (listWidth = w)}
 					/>
 				</div>

@@ -74,7 +74,7 @@
 					data-testid="exp-table-number"
 				/>
 			</label>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<Field label="Level range: from" bind:value={form.from} testid="exp-from" />
 				<Field label="to" bind:value={form.to} testid="exp-to" />
 			</div>

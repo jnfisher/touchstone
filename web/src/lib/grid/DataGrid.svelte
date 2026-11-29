@@ -10,6 +10,7 @@
 	} from 'ag-grid-community';
 	import { onMount, untrack } from 'svelte';
 	import { filterReset } from '$lib/explorer-state.svelte';
+	import { isPhone } from '$lib/layout';
 	import { sortsOf, type SortSpec } from '$lib/urlstate';
 	import { getViewStore } from '$lib/view.svelte';
 	import { clampWidth, findNext, fitWidth, isRightAligned, loadWidths, saveWidths, toTsv, type Measure, type Widths } from './helpers';
@@ -77,6 +78,7 @@
 	} = $props();
 
 	let host: HTMLDivElement;
+	let winW = $state(1600);
 	let api: GridApi<T> | undefined;
 	// The columns the last sizing covered (ids joined with `|`); unset until the first sizing.
 	let sizedIds: string | undefined;
@@ -217,6 +219,13 @@
 		}
 	}
 
+	// On a phone the name column stays in view while the other columns scroll sideways. A grid with
+	// no `name` column is left alone (applyColumnState skips ids it does not know).
+	function pinName() {
+		if (!api?.getColumn('name')) return;
+		api.applyColumnState({ state: [{ colId: 'name', pinned: isPhone(winW) ? 'left' : null }] });
+	}
+
 	function selectMany(ids: string[] | undefined) {
 		if (!api || !multiSelect || !ids) return;
 		const want = new Set(ids);
@@ -291,6 +300,7 @@
 				if (e.source === 'uiColumnSorted') onSort?.(sortsOf(e.api.getColumnState()));
 			},
 			onFirstDataRendered: () => {
+				pinName();
 				sizeColumns();
 				select(selectedId);
 				selectMany(selectedIds);
@@ -315,6 +325,10 @@
 		if (sizedIds !== undefined) untrack(() => sizeColumns());
 	});
 	$effect(() => {
+		void winW;
+		pinName();
+	});
+	$effect(() => {
 		void filterReset.epoch;
 		api?.setFilterModel(null);
 	});
@@ -335,11 +349,14 @@
 	});
 	$effect(() => {
 		api?.setGridOption('columnDefs', columnDefs);
+		untrack(pinName);
 		// Columns that arrive after the first sizing would keep AG Grid's default width. Untracked,
 		// so what sizing reads (the density, the props) does not make this effect set the columns again.
 		if (sizedIds !== undefined && sizedIds !== displayedIds()) untrack(() => sizeColumns());
 	});
 </script>
+
+<svelte:window bind:innerWidth={winW} />
 
 <div bind:this={host} class="h-full w-full"></div>
 

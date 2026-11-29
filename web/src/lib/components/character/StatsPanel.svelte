@@ -48,6 +48,7 @@
 </script>
 
 <div>
+	<div class="overflow-x-auto">
 	<div class="grid {caps?.soft_caps ? 'grid-cols-[6rem_5rem_1fr_3rem_9rem]' : 'grid-cols-[6rem_5rem_1fr_3rem]'} items-center gap-x-2 gap-y-1.5 text-sm">
 		<span></span><span class="text-muted-foreground text-xs">Base</span>
 		<span class="text-muted-foreground text-xs">With bless and gear</span>
@@ -73,6 +74,7 @@
 			<span class="text-muted-foreground text-xs tabular-nums">{cps ? cps.stat_costs[i] : ''}</span>
 			{#if caps?.soft_caps}<span class="text-muted-foreground text-xs" data-testid="char-stat-cap-{i}">{capNote(capOf(caps, i))}</span>{/if}
 		{/each}
+	</div>
 	</div>
 	{#if cps}
 		<dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-sm" data-testid="char-cps">

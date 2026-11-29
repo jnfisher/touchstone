@@ -95,7 +95,7 @@
 
 	<section data-testid="settings-knobs">
 		<h3 class={legend}>Knobs (0.01 to 10, 1 is neutral)</h3>
-		<div class="grid grid-cols-2 gap-x-3 gap-y-2">
+		<div class="grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-2">
 			{#each KNOB_HELP as k (k.key)}
 				<div class="flex flex-col gap-1">
 					<div class="flex items-center justify-between">

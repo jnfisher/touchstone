@@ -14,6 +14,7 @@
 		<GenericBody {pane} {ctx} />
 	{:else}
 		<DetailSection title="Stats">
+			<div class="overflow-x-auto">
 			<table class="w-full" data-testid="race-stats">
 				<thead>
 					<tr class="text-muted-foreground text-xs">
@@ -32,6 +33,7 @@
 					{/each}
 				</tbody>
 			</table>
+			</div>
 		</DetailSection>
 		{#if pane.race.abilities.length > 0}
 			<DetailSection title="Abilities" testid="race-abilities">

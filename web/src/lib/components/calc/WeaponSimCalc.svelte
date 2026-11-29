@@ -56,6 +56,7 @@
 	let shown = $state(0);
 	let gridWidth = $state<number>();
 	let collapsed = $state(false);
+	let detailOpen = $state(false);
 	let pin = $state<number | null>(null);
 
 	let items = $state.raw<Item[]>([]);
@@ -299,7 +300,7 @@
 					Backstab rounds
 				</Button>
 			</div>
-			<Input type="search" placeholder="Search..." aria-label="Search weapons" bind:value={search} class="w-48" />
+			<Input type="search" placeholder="Search..." aria-label="Search weapons" bind:value={search} class="w-full sm:w-48" />
 			<span class="text-muted-foreground text-sm font-mono tabular-nums" data-testid="wsim-summary">
 				{#if result}
 					{shown} shown: simulated {result.simulated} of {result.usable} usable weapons, {result.rounds.toLocaleString('en-US')} rounds each, in {result.elapsed_ms < 10 ? result.elapsed_ms.toFixed(1) : Math.round(result.elapsed_ms)} ms
@@ -308,7 +309,7 @@
 			<Button
 				variant="outline"
 				size="sm"
-				class="ml-auto"
+				class="ml-auto hidden md:inline-flex"
 				aria-pressed={!collapsed}
 				onclick={() => (collapsed = !collapsed)}
 			>
@@ -329,7 +330,7 @@
 					title={view === 'backstab' ? 'No weapon this character can wield has backstab accuracy.' : 'No weapon this character can wield deals damage to this target.'}
 				/>
 			{:else}
-				<SplitPane storageKey="touchstone.split.weapon-sim" autoWidth={gridWidth === undefined ? undefined : Math.min(gridWidth, 900)} bind:collapsed>
+				<SplitPane storageKey="touchstone.split.weapon-sim" autoWidth={gridWidth === undefined ? undefined : Math.min(gridWidth, 900)} bind:collapsed bind:detailOpen detailTitle={selected?.name ?? 'Weapon'}>
 					{#snippet left()}
 						{#key view}
 							<div class="h-full" data-item-rows>
@@ -342,6 +343,7 @@
 								storageKey="weapon-sim-{view}"
 								rowState={(r: WeaponSimRow) => (r.needs_level || r.wrong_alignment || r.unobtainable ? 'muted' : undefined)}
 								onSelect={(r: WeaponSimRow) => (picked = r.number)}
+								onRowClick={() => (detailOpen = true)}
 								onRowDoubleClick={(r: WeaponSimRow) => openInWeapons(r.number)}
 								onCount={(n) => (shown = n)}
 								onWidth={(w) => (gridWidth = w)}
@@ -374,6 +376,7 @@
 											<Button variant="link" class={INLINE_LINK_CLASS} data-testid="wsim-open-weapon" onclick={() => openInWeapons(r.number)}>Open in Weapons</Button>
 										</p>
 										<h3 class={headingCls}>Simulated damage a round</h3>
+										<div class="overflow-x-auto">
 										<table class="w-full border-collapse text-[13px]">
 											<thead>
 												<tr class="border-b">
@@ -416,6 +419,7 @@
 												{/each}
 											</tbody>
 										</table>
+										</div>
 										{#if r.backstab && view === 'regular'}
 											<p class="text-muted-foreground mt-1 text-xs">Backstab is the opening round only; see the Backstab rounds view to rank by it.</p>
 										{/if}

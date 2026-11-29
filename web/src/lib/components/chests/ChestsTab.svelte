@@ -52,6 +52,7 @@
 	let shown = $state(0);
 	let gridWidth = $state<number>();
 	let collapsed = $state(false);
+	let detailOpen = $state(false);
 
 	const listed = (item: number) => store.list?.chests.some((c) => c.item === item) ?? false;
 	// On a second visit the list is on screen while it loads again, and a chest clicked meanwhile is not in
@@ -103,7 +104,7 @@
 			aria-label="Search Chests"
 			value={search}
 			oninput={(e) => typed(e.currentTarget.value)}
-			class="bg-background border-input placeholder:text-muted-foreground focus-visible:ring-ring h-8 w-56 rounded-md border px-3 text-sm outline-none focus-visible:ring-2"
+			class="bg-background border-input placeholder:text-muted-foreground focus-visible:ring-ring h-8 w-full rounded-md border px-3 sm:w-56 text-sm outline-none focus-visible:ring-2"
 		/>
 		<label class="flex items-center gap-1 text-sm" title="Sell prices and the average sale use this charm (50 by default)">
 			Charm
@@ -119,7 +120,7 @@
 		</label>
 		<button
 			type="button"
-			class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm"
+			class="bg-background border-input hover:bg-accent hidden h-8 rounded-md border px-3 text-sm md:inline-flex md:items-center"
 			aria-pressed={!collapsed}
 			data-testid="toggle-detail"
 			onclick={() => (collapsed = !collapsed)}
@@ -134,7 +135,7 @@
 		{:else if !store.list}
 			<LoadingState label="chests" />
 		{:else}
-			<SplitPane storageKey="touchstone.split.chests" autoWidth={gridWidth === undefined ? undefined : Math.min(gridWidth, 750)} bind:collapsed>
+			<SplitPane storageKey="touchstone.split.chests" autoWidth={gridWidth === undefined ? undefined : Math.min(gridWidth, 750)} bind:collapsed bind:detailOpen detailTitle={store.detail?.name ?? 'Chest'}>
 				{#snippet left()}
 					<DataGrid
 						rows={store.list!.chests}
@@ -143,6 +144,7 @@
 						selectedId={store.selected === undefined ? undefined : String(store.selected)}
 						quickFilter={search}
 						storageKey="chests"
+						onRowClick={() => (detailOpen = true)}
 						onSelect={(r: ChestSummary) => {
 							chosen = true;
 							query.set({ [PARAM.selected]: r.item });

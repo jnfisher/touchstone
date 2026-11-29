@@ -7,7 +7,7 @@
 	let {
 		grid,
 		size,
-		maxHeight = '70vh',
+		maxHeight = '70dvh',
 		onHover,
 		onPick,
 		onContext

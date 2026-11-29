@@ -45,7 +45,7 @@
 			Show every bless spell
 		</label>
 	</div>
-	<div class="grid grid-cols-2 gap-2">
+	<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
 		{#each { length: BLESS_SLOT_COUNT } as _, i (i)}
 			<label class="flex flex-col gap-1">
 				<span class={labelCls}>Slot {i + 1}</span>

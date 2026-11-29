@@ -52,6 +52,17 @@ const docWidth = (page) => page.evaluate(() => document.documentElement.scrollWi
 		assert.ok((await docWidth(page)) <= w, `${w}px: the page scrolls sideways with the picker open`);
 
 		await page.screenshot({ path: path.join(out, `shell-${w}.png`) });
+
+		if (w < 768) {
+			// a list opens its detail as a bottom sheet, and the page still does not scroll sideways
+			await page.keyboard.press('Escape');
+			await page.goto(`${base}/weapons`);
+			await page.locator('[data-testid=split][data-mode=sheet]').waitFor();
+			await page.locator('.ag-center-cols-container .ag-row').first().click();
+			await page.getByTestId('detail-sheet').waitFor();
+			assert.ok((await docWidth(page)) <= w, `${w}px: the page scrolls sideways with the detail sheet open`);
+			await page.screenshot({ path: path.join(out, `sheet-${w}.png`) });
+		}
 		await ctx.close();
 	}
 	await browser.close();

@@ -99,6 +99,7 @@
 		{/if}
 		{#if casts.length}
 			<DetailSection title="Casts">
+				<div class="overflow-x-auto">
 				<table data-testid="item-casts" class="w-full">
 					<thead>
 						<tr class="text-muted-foreground text-xs">
@@ -119,6 +120,7 @@
 						{/each}
 					</tbody>
 				</table>
+				</div>
 			</DetailSection>
 		{/if}
 		{#if restrictions.length}

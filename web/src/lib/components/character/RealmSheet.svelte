@@ -107,6 +107,7 @@
 			{/snippet}
 			<div class="grid items-start gap-x-6 gap-y-3 xl:grid-cols-2">
 				{#each groups as g (g.title)}
+					<div class="overflow-x-auto">
 					<table class="w-full text-sm" data-testid="sheet-{g.title.toLowerCase().replace(/ /g, '-')}">
 						<thead>
 							<tr class="text-muted-foreground text-[11px] tracking-wide uppercase">
@@ -123,6 +124,7 @@
 							{/each}
 						</tbody>
 					</table>
+					</div>
 				{/each}
 			</div>
 			{#if stored.length}

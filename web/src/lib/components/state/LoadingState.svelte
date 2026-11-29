@@ -52,7 +52,7 @@
 	{:else if shape === 'panel'}
 		<span class="sr-only">{text}</span>
 		<Skeleton class="h-6 w-1/2" />
-		<div class="grid grid-cols-4 gap-2">
+		<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
 			{#each [0, 1, 2, 3] as n (n)}<Skeleton class="h-14" />{/each}
 		</div>
 		{#each [0, 1, 2] as n (n)}<Skeleton class="h-4 w-full" />{/each}

@@ -39,7 +39,7 @@
 					{#each store.groups as g (g.kind)}
 						<Command.Group heading={g.label}>
 							{#each g.entries as e (e.id)}
-								<Command.Item value="{e.kind}:{e.id}" data-testid="search-item" data-kind={e.kind} onSelect={() => pick(e)}>
+								<Command.Item value="{e.kind}:{e.id}" data-testid="search-item" data-kind={e.kind} class="min-h-11 md:min-h-0" onSelect={() => pick(e)}>
 									<span class="min-w-0 truncate">{e.name}</span>
 									{#if e.kind === 'rooms'}
 										<Command.Shortcut>{e.id}</Command.Shortcut>
