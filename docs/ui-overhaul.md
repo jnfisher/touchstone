@@ -290,6 +290,10 @@ of its parts.
 | 6 | U-052a | Words for columns and labels | sonnet | U-051, U-021, U-022, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044 |
 | 6 | U-052b | Accessibility pass and the last hand-written controls | sonnet | U-052a, U-021, U-022, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044 |
 | 6 | U-053 | Screenshot check | sonnet | U-051, U-052b |
+| 7 | U-054 | Clear the browser check's known findings | opus | U-053 |
+| 7 | U-055a | Loose ends: lists, detail, compare, rooms | opus | U-054 |
+| 7 | U-055b | Loose ends: character sheet, tools, settings | opus | U-055a |
+| 7 | U-056 | Loose ends: server answers, wording and docs | opus | U-053 |
 | art | A-002 | Item art generator (ComfyUI) | sonnet | — |
 | art | A-003a | Serve item art (art_dir, image and index endpoints) | sonnet | — |
 | art | A-001a | Item description field (model field, None everywhere) | haiku | U-053, A-003a |
@@ -332,6 +336,8 @@ what the other writes:
   `Target.section` from U-004a).
 - Wave 6 is one chain, U-050, U-051, U-052a, U-052b, U-053: the four sweeps edit the same
   components, and their lints are absolute, so each waits for every card that writes UI.
+- Wave 7 fixes what the reviewers of waves 1 to 6 logged in `tasks/STATUS.md`: U-054, U-055a
+  and U-055b are one chain in `web/`; U-056 is the server and the docs and runs beside them.
 - A-001a after U-053 and A-003a. A-001a adds a line to every `Item { .. }` literal in the
   Rust tests, so no card that writes Rust may be in flight beside it; and A-001b, A-003b and
   A-003c, which follow it, then edit the web as the sweeps left it and are held to the sweeps'

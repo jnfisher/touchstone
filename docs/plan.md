@@ -11,7 +11,7 @@
 | 4 | Web UI: shell, explorers, character, compare, calculators, exp/hr | written after T-013 |
 | 5 | Release: aarch64/x86_64 musl binaries, systemd unit, Pi install doc | T-050 |
 | 6 | Optional: map, pathing, reachability, live game state | decided at the end of phase 4 |
-| 7 | UI overhaul: identity, navigation, filters, structured detail views, legacy tools removed | U-001 to U-053, see `docs/ui-overhaul.md` |
+| 7 | UI overhaul: identity, navigation, filters, structured detail views, legacy tools removed | U-001 to U-056, see `docs/ui-overhaul.md` |
 | 8 | Item art generated with ComfyUI from the live database's item descriptions | A-001 to A-003, see `docs/ui-overhaul.md` |
 
 The phase 3 and 4 cards come from `docs/inventory.md` section 8 (T-003), which maps every MME
