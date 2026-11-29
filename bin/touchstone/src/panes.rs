@@ -389,7 +389,7 @@ fn target_of(r: &LocationRow) -> Option<Target> {
 
 /// Name the list a target's record is shown in. An item's depends on the record (weapon, worn
 /// armour or neither); every other table has one list, named as the table.
-fn with_section(world: &World, t: &mut Target) {
+pub(crate) fn with_section(world: &World, t: &mut Target) {
     t.section = Some(match t.table {
         "items" => structured::section_of_item(world, t.number),
         other => other,

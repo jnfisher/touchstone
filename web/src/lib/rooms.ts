@@ -3,9 +3,25 @@
 // (`/api/rooms/...`); this module shapes the requests and keeps the history as MME does.
 import type { RefTarget } from './detail';
 
+export type RefGroup =
+	| 'monsters'
+	| 'npcs'
+	| 'items'
+	| 'spells'
+	| 'shops'
+	| 'lairs'
+	| 'rooms'
+	| 'commands'
+	| 'scripts'
+	| 'other';
+
 export interface RoomRefRow {
 	text: string;
 	tag: string;
+	/** What kind of row it is, decided by the server from the start of the text; the finders' rows have none. */
+	group?: RefGroup;
+	/** The text without the leading word the group's heading already says. */
+	label?: string;
 	/** Where `GotoLocation` would take the row; null for rows that open a command tree or nothing. */
 	target: RefTarget | null;
 }
@@ -61,6 +77,44 @@ export const DEFAULT_ROOM_OPTIONS: RoomOptions = {
 	allExits: false,
 	illu: 0
 };
+
+export const REF_GROUP_ORDER: RefGroup[] = [
+	'monsters',
+	'npcs',
+	'lairs',
+	'items',
+	'shops',
+	'spells',
+	'commands',
+	'scripts',
+	'rooms',
+	'other'
+];
+export const REF_GROUP_TITLE: Record<RefGroup, string> = {
+	monsters: 'Monsters',
+	npcs: 'NPCs',
+	lairs: 'Lairs',
+	items: 'Items',
+	shops: 'Shops',
+	spells: 'Spells',
+	commands: 'Commands',
+	scripts: 'Scripts',
+	rooms: 'Rooms',
+	other: 'More'
+};
+
+/** A room's references by kind in the page's fixed order; empty kinds are left out and rows keep their order. */
+export function groupRefs(refs: readonly RoomRefRow[]): { group: RefGroup; rows: RoomRefRow[] }[] {
+	return REF_GROUP_ORDER.map((group) => ({ group, rows: refs.filter((r) => (r.group ?? 'other') === group) })).filter(
+		(g) => g.rows.length > 0
+	);
+}
+
+/** The Illuminate line of the sheet's stats ("25", "-10 (dark)"): its leading whole number, 0 when there is none. */
+export function illuminationOf(stats: readonly string[] | undefined): number {
+	const m = /^\s*(-?\d+)/.exec(stats?.[23] ?? '');
+	return m ? Number(m[1]) : 0;
+}
 
 /** The direction buttons of the "Find Room with Exits" window, in MME's order. */
 export const EXIT_DIRS = ['N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW', 'U', 'D'] as const;

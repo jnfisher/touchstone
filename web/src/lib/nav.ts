@@ -43,6 +43,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 /** The item's own page, or a page under it (a record, a room); an `exact` item only its own. */
 export function isActive(item: NavItem, pathname: string): boolean {
 	if (item.exact) return pathname.replace(/\/+$/, '') === item.href;
+	// the large map is the rooms page's map at full size, so the rail keeps Rooms and map marked there
+	if (item.id === 'rooms' && pathname.replace(/\/+$/, '') === '/map') return true;
 	return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 

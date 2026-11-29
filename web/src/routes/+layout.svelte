@@ -2,7 +2,6 @@
 	import '../app.css';
 	import { onMount, untrack } from 'svelte';
 	import favicon from '$lib/assets/favicon.svg';
-	import { page } from '$app/state';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { isEditable, listFilterIn, shortcutFor } from '$lib/shortcuts';
 	import { getThemeStore } from '$lib/theme.svelte';
@@ -52,9 +51,6 @@
 	const options = getOptionsStore();
 	const title = $derived(pageTitle(view.options, character.doc.name));
 
-	// the pop-out map (frmMap) is a window of its own: no rail or top bar
-	const bare = $derived(page.url.pathname === '/map');
-
 	function onKey(e: KeyboardEvent) {
 		const sc = shortcutFor(e, isEditable(e.target as HTMLElement | null));
 		if (sc === 'search') {
@@ -87,20 +83,14 @@
 </svelte:head>
 
 <Tooltip.Provider>
-	{#if bare}
-		<main class="h-dvh overflow-auto p-3" data-testid="popout-main">
-			{@render children()}
-		</main>
-	{:else}
-		<div class="flex h-dvh">
-			<nav aria-label="Sections" data-testid="rail" class="bg-card hidden w-52 shrink-0 border-r lg:block"><Rail {theme} /></nav>
-			<div class="flex min-w-0 flex-1 flex-col">
-				<header data-testid="top-bar" class="flex h-12 shrink-0 items-center gap-2 border-b px-3"><TopBar /></header>
-				<main id="main" tabindex="-1" class="min-h-0 flex-1 p-2 outline-none sm:p-4">{@render children()}</main>
-				<nav aria-label="Sections" data-testid="bottom-bar" class="bg-card flex shrink-0 border-t lg:hidden"><BottomBar {theme} /></nav>
-			</div>
+	<div class="flex h-dvh">
+		<nav aria-label="Sections" data-testid="rail" class="bg-card hidden w-52 shrink-0 border-r lg:block"><Rail {theme} /></nav>
+		<div class="flex min-w-0 flex-1 flex-col">
+			<header data-testid="top-bar" class="flex h-12 shrink-0 items-center gap-2 border-b px-3"><TopBar /></header>
+			<main id="main" tabindex="-1" class="min-h-0 flex-1 p-2 outline-none sm:p-4">{@render children()}</main>
+			<nav aria-label="Sections" data-testid="bottom-bar" class="bg-card flex shrink-0 border-t lg:hidden"><BottomBar {theme} /></nav>
 		</div>
-	{/if}
+	</div>
 	<MenuDialogs />
 	<ItemHover />
 	{#if options.notice}

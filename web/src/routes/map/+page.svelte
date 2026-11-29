@@ -1,12 +1,12 @@
 <script lang="ts">
-	// The external map window (frmMap): `/map?map=&room=&size=&options=` opened by the Rooms tab's External Map button.
-	// It carries its own room; walking and clicking redraw it and keep the address in step.
+	// The large map as a page of the app: `/map?map=&room=&size=&options=`, linked from the room's map on the Rooms
+	// page. It carries its own room; walking and clicking redraw it and keep the address in step.
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import MapView from '$lib/components/map/MapView.svelte';
-	import { optionsParam, parsePopout, type MapOptionsState, type MapSize, type RoomRef } from '$lib/map';
+	import { optionsParam, parseMapPage, type MapOptionsState, type MapSize, type RoomRef } from '$lib/map';
 
-	const given = untrack(() => parsePopout(page.url.search));
+	const given = untrack(() => parseMapPage(page.url.search));
 	let start = $state<RoomRef | undefined>(given.at);
 	let size: MapSize | undefined;
 	let options: MapOptionsState | undefined;
@@ -26,9 +26,10 @@
 
 <svelte:head><title>touchstone map</title></svelte:head>
 
-<div class="mx-auto flex max-w-[1100px] flex-col gap-2" data-testid="popout">
+<!-- the shell's <main> does not scroll, so the page scrolls itself -->
+<div class="mx-auto flex h-full max-w-[1100px] flex-col gap-2 overflow-auto" data-testid="map-page">
 	{#if !start}
-		<p class="text-muted-foreground text-sm" data-testid="popout-missing">Open this window from the Rooms tab, or add ?map=1&amp;room=224 to the address.</p>
+		<p class="text-muted-foreground text-sm" data-testid="map-page-missing">Open the large map from a room, or add ?map=1&amp;room=224 to the address.</p>
 	{/if}
 	<MapView
 		{start}

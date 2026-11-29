@@ -29,6 +29,10 @@ describe('navigation', () => {
 		expect(activeItem('/weapons')?.id).toBe('weapons');
 		expect(activeItem('/weapons/12')?.id).toBe('weapons');
 		expect(activeItem('/rooms/1/224')?.id).toBe('rooms');
+		expect(activeItem('/map')?.id).toBe('rooms');
+		expect(activeItem('/map/')?.id).toBe('rooms');
+		expect(activeGroup('/map')?.id).toBe('world');
+		expect(activeItem('/maps')).toBeUndefined();
 		expect(activeItem('/tools/hit')?.id).toBe('tool-hit');
 		expect(activeItem('/tools')?.id).toBe('tools');
 		expect(activeGroup('/tools/hit')?.id).toBe('tools');

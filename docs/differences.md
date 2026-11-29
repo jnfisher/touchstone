@@ -241,6 +241,9 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
   rooms; the port asks afresh, which gives the same text.
 - MapGetRoomLoc compares each existing row's Tag with the teleport's `map/room` text; a numeric Tag (NPC, shop, placed item,
   room spell) makes that a type mismatch that ends the procedure, so such rooms lose their command rows. Reproduced.
+- Since U-042 the page shows a structured panel instead of the tooltip text ("Copy details" yields it), "All exits in
+  summary" is not offered, and the illumination the text is built with is the active character's Illuminate value
+  instead of a box.
 
 ## Spells filters, hide record numbers, builder width (P4-33)
 
@@ -564,18 +567,21 @@ where the port stops short of the window or reads the data on purpose.
 
 ## Web map view (M-002)
 
-The map draws the server's `MapGrid` as SVG (`web/src/lib/components/map/`) on the Rooms tab and in `/map`, the pop-out
-for frmMap. Every control of frmMain's map frame and frmMap is wired except the ones below.
+The map draws the server's `MapGrid` as SVG (`web/src/lib/components/map/`) on the Rooms page and at `/map`, the large
+map as a page of the app rather than a window (U-042). Every control of frmMain's map frame and frmMap is wired except the ones below.
 
 - **Left click.** MME's left click only lists the room's references (`MapGetRoomLoc`). Here a click selects the room in
   the Rooms explorer and re-centres the map on it, as the card asks; right click keeps MME's meaning (redraw from the
   room, follow an up or down exit, ask when a cell has both, shift re-centres on any cell).
 - **Window-only chrome.** "Not Always on Top", "Allow Main To Overlap", "Show Map Controls" and the window position
   keys are desktop-window settings with no meaning in a browser window. "Find Room" / "Find Next" of frmMap is the Rooms
-  tab's name finder; the pop-out has no copy of it. "Route to Room" is the Rooms tab's button.
+  tab's name finder; the large map page has no copy of it. "Route to Room" is the Rooms tab's button.
 - **MegaMUD choices.** "MegaMud Rooms" (also mark) and the "Find MegaMud Room/Group" button need a MegaMUD file the
   server does not read (see M-001).
-- **Pop-out and the Rooms tab** do not talk to each other: a click in the pop-out selects the room in that window only.
+- **No second window.** Since U-042 there is no pop-out: "Large map" opens `/map` inside the app, and the map keeps one
+  caption per option (frmMap's full wording).
+- **Not offered:** MME's Redraw, Show Blocks, Allow Dupes and Allow Overwrite. The server's `/api/map` still takes
+  `dupes` and `overwrite`; the page never sends them, and an old link or stored choice that names them is ignored.
 - **Presets** live in settings.json (`map_presets`, edited entries only), not the registry; "Reset" clears them, which
   `LoadPresets(True)` also ends up as (every saved map is zeroed so the defaults come back). The edit dialog is
   reached through an "Edit" toggle instead of a per-button edit control.
@@ -583,8 +589,6 @@ for frmMap. Every control of frmMain's map frame and frmMap is wired except the 
   localStorage, not in settings.ini. The tab's size list adds the main window's fixed grid to frmMap's six.
 - **Walking keys** are the number pad digits as in frmMap, plus the arrow keys and Page Up / Page Down for U and D, and
   work while the map has focus.
-- **Caption wording.** The tab uses frmMain's short box captions ("Not Hidden"), the pop-out frmMap's ("Don't Follow
-  Hidden").
 
 ## Quicksilver: end-to-end cells (Q-016)
 

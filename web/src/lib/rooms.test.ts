@@ -4,9 +4,12 @@ import {
 	RoomHistory,
 	createRoomsClient,
 	exitSearchReady,
+	groupRefs,
+	illuminationOf,
 	isRoomList,
 	parseRoomKey,
-	roomQuery
+	roomQuery,
+	type RoomRefRow
 } from './rooms';
 
 describe('room keys', () => {
@@ -100,5 +103,34 @@ describe('Go Back history', () => {
 		for (let k = 0; k < 20; k++) seen.push(h.back()!.room);
 		expect(seen).toEqual(Array.from({ length: 20 }, (_, k) => 29 - k));
 		expect(h.back()).toEqual({ map: 1, room: 29 }); // past the last slot: wraps to the second
+	});
+});
+
+describe('reference groups', () => {
+	const row = (text: string, group?: RoomRefRow['group']): RoomRefRow => ({ text, tag: '', target: null, group });
+	it("groups a room's references in a fixed order", () => {
+		const out = groupRefs([
+			row('Room: B', 'rooms'),
+			row('Item: sword', 'items'),
+			row('mystery'),
+			row('Monster: a', 'monsters'),
+			row('Item: axe', 'items'),
+			row('Room: A', 'rooms')
+		]);
+		expect(out.map((g) => g.group)).toEqual(['monsters', 'items', 'rooms', 'other']);
+		expect(out[1].rows.map((r) => r.text)).toEqual(['Item: sword', 'Item: axe']);
+		expect(out[2].rows.map((r) => r.text)).toEqual(['Room: B', 'Room: A']);
+		expect(out[3].rows[0].text).toBe('mystery');
+		expect(groupRefs([])).toEqual([]);
+	});
+});
+
+describe('illumination', () => {
+	it('reads the illumination off the sheet', () => {
+		const stats = (v: string) => Array.from({ length: 24 }, (_, i) => (i === 23 ? v : ''));
+		expect(illuminationOf(stats('25'))).toBe(25);
+		expect(illuminationOf(stats('-10 (dark)'))).toBe(-10);
+		expect(illuminationOf(stats(''))).toBe(0);
+		expect(illuminationOf(undefined)).toBe(0);
 	});
 });

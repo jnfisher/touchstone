@@ -11,11 +11,12 @@ import {
 	createMapClient,
 	directionForKey,
 	loadPrefs,
+	mapPageUrl,
 	mapQuery,
+	OPTION_BOXES,
 	optionsFromList,
 	optionsList,
-	parsePopout,
-	popoutUrl,
+	parseMapPage,
 	presetPage,
 	savePrefs,
 	withPreset,
@@ -54,11 +55,6 @@ describe('MapGrid', () => {
 		expect(count(out, 'data-testid="map-start"')).toBe(1);
 		for (const m of ['command', 'npc', 'lair', 'missing', 'overwritten']) expect(out).toContain(`var(--map-mark-${m})`);
 	});
-
-	it('outlines every block only when asked', () => {
-		expect(html(hubGrid)).not.toContain('map-block');
-		expect(count(html(hubGrid, { showBlocks: true }), 'data-testid="map-block"')).toBe(hubGrid.cols * hubGrid.rows);
-	});
 });
 
 describe('MapLegend', () => {
@@ -72,8 +68,8 @@ describe('MapLegend', () => {
 
 describe('options and queries', () => {
 	it('round-trip through the server list', () => {
-		const o = { ...DEFAULT_MAP_OPTIONS, follow: true, noLairs: true, overwrite: true, alsoMark: 'shops' as const };
-		expect(optionsList(o)).toBe('follow,no_lairs,overwrite,mark_shops');
+		const o = { ...DEFAULT_MAP_OPTIONS, follow: true, noLairs: true, noRestricted: true, alsoMark: 'shops' as const };
+		expect(optionsList(o)).toBe('follow,no_lairs,no_restricted,mark_shops');
 		expect(optionsFromList(optionsList(o))).toEqual(o);
 		expect(optionsFromList('bogus,no_tips').noTips).toBe(true);
 	});
@@ -92,15 +88,30 @@ describe('options and queries', () => {
 		expect(cellNumber('zoom21', 0, 0)).toBe(9001);
 	});
 
-	it('carry the room and options to the pop-out and back', () => {
-		const o = { ...DEFAULT_MAP_OPTIONS, dupes: true, noTips: true };
-		const url = popoutUrl({ map: 1, room: 224 }, '50x50', o);
-		expect(url).toBe('/map?map=1&room=224&size=50x50&options=dupes%2Cno_tips');
-		const p = parsePopout(url.slice(4));
+	it('carry the room and options to the map page and back', () => {
+		const o = { ...DEFAULT_MAP_OPTIONS, noHidden: true, noTips: true };
+		const url = mapPageUrl({ map: 1, room: 224 }, '50x50', o);
+		expect(url).toBe('/map?map=1&room=224&size=50x50&options=no_hidden%2Cno_tips');
+		const p = parseMapPage(url.slice(4));
 		expect(p.at).toEqual({ map: 1, room: 224 });
 		expect(p.size).toBe('50x50');
 		expect(p.options).toEqual(o);
-		expect(parsePopout('?map=x').at).toBeUndefined();
+		expect(parseMapPage('?map=x').at).toBeUndefined();
+	});
+
+	it('ignores the options that were removed', () => {
+		expect(optionsFromList('dupes,overwrite,follow')).toEqual({ ...DEFAULT_MAP_OPTIONS, follow: true });
+		const store = {
+			getItem: () => '{"size":"30x30","options":{"dupes":true,"follow":true}}',
+			setItem: () => {}
+		};
+		const o = loadPrefs('tab', store).options;
+		expect(o.follow).toBe(true);
+		expect('dupes' in o).toBe(false);
+	});
+
+	it('offers seven option boxes', () => {
+		expect(OPTION_BOXES.map((b) => b.key)).toEqual(['follow', 'noHidden', 'noLairs', 'noNpcs', 'noCmds', 'noTips', 'noRestricted']);
 	});
 
 	it('remember per browser, surviving bad storage', () => {

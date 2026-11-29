@@ -452,6 +452,92 @@ async fn room_references_and_tooltips_match_the_oracle() {
     );
 }
 
+/// The expected groups come from the reference texts of fixtures/rules/rooms.json: the first word
+/// of each row decides, as `GotoLocation` reads it.
+#[tokio::test]
+async fn room_refs_carry_a_group_and_a_label() {
+    fn group_of(word: &str) -> &'static str {
+        match word {
+            "Monster" | "Summon" => "monsters",
+            "NPC" => "npcs",
+            "Item" => "items",
+            "Spell" | "Casts" => "spells",
+            "Shop" => "shops",
+            "Lair" => "lairs",
+            "Room" | "Group" | "Teleport" | "Action" => "rooms",
+            "Command" | "Commands" | "cmd" => "commands",
+            "Textblock" | "Execute" | "Greet" => "scripts",
+            _ => "other",
+        }
+    }
+    let fx = fixture();
+    let data = &fx["header"]["data"];
+    let mut apps: Vec<(f64, axum::Router)> = Vec::new();
+    let mut checked = 0;
+    let mut groups = std::collections::BTreeSet::new();
+    let (mut shorter, mut kept_command) = (false, false);
+    for case in fx["cases"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        if id.starts_with("dmg-") || id == "room-missing" {
+            continue;
+        }
+        let steps = case["inputs"]["steps"].as_array().unwrap();
+        if !steps.iter().any(|st| st["call"] == "MapGetRoomLoc") {
+            continue;
+        }
+        let nmr = nmr_of(&fx, case);
+        if !apps.iter().any(|(n, _)| *n == nmr) {
+            apps.push((nmr, router(world(data, nmr))));
+        }
+        let app = &apps.iter().find(|(n, _)| *n == nmr).unwrap().1;
+        let query = query_of(&fx, case);
+        for st in steps.iter().filter(|st| st["call"] == "MapGetRoomLoc") {
+            let (m, r) = (i(&st["args"][0]), i(&st["args"][1]));
+            let (status, got) = call(app, &format!("/api/rooms/{m}/{r}?{query}"), None).await;
+            assert_eq!(status, StatusCode::OK, "{id} {m}/{r}");
+            for x in got["refs"].as_array().unwrap() {
+                let text = x["text"].as_str().unwrap();
+                let word: String = text.chars().take_while(|c| c.is_alphabetic()).collect();
+                let group = group_of(&word);
+                assert_eq!(x["group"], group, "{id} {m}/{r} {text:?}");
+                let dropped = ["Monster", "NPC", "Item", "Spell", "Shop", "Lair", "Command"]
+                    .contains(&word.as_str())
+                    && text.starts_with(&format!("{word}: "));
+                let want = if dropped {
+                    &text[word.len() + 2..]
+                } else {
+                    text
+                };
+                assert_eq!(x["label"], want, "{id} {m}/{r} {text:?}");
+                assert!(x["tag"].is_string() && x.get("target").is_some());
+                if let Some(table) = x["target"]["table"].as_str() {
+                    let section = x["target"]["section"].as_str();
+                    match table {
+                        "items" => assert!(
+                            matches!(section, Some("weapons" | "armour" | "items")),
+                            "{id} {m}/{r} {text:?}"
+                        ),
+                        "monsters" | "spells" | "shops" => {
+                            assert_eq!(section, Some(table), "{id} {m}/{r} {text:?}");
+                        }
+                        _ => {}
+                    }
+                }
+                shorter |= want.len() < text.len();
+                kept_command |= group == "commands"
+                    && matches!(word.as_str(), "Commands" | "cmd")
+                    && want == text;
+                groups.insert(group);
+                checked += 1;
+            }
+        }
+    }
+    assert!(checked >= 100, "{checked} refs checked");
+    assert!(groups.len() >= 3, "{groups:?}");
+    assert!(shorter, "no label is shorter than its text");
+    assert!(kept_command, "no Commands or cmd row seen");
+}
+
 #[tokio::test]
 async fn a_room_row_links_and_exits_are_listed() {
     let fx = fixture();
@@ -469,6 +555,7 @@ async fn a_room_row_links_and_exits_are_listed() {
     let npc = &v["refs"][0];
     assert_eq!(npc["target"]["table"], "monsters");
     assert_eq!(npc["target"]["number"], 9001);
+    assert_eq!(npc["target"]["section"], "monsters");
     let (status, v) = call(&app, "/api/rooms/9999/1", None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(v["found"], false);

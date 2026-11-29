@@ -165,6 +165,11 @@ the UI fetches whole tables once and filters and sorts in the browser:
   characters. `average` takes `{form}` and recounts the average boxes; `continue` takes
   `{form, current_damage, current_damage_out, answer}` and answers what the boxes get as
   `{status, filter, question, message}`.
+- `GET /api/rooms/{map}/{room}`: a room's title, exits, tooltip text and reference rows. Each `refs[]` row keeps
+  its MME `text` and `tag` and adds `group` (monsters, npcs, items, spells, shops, lairs, rooms, commands, scripts or
+  other) and `label` (the text without a leading word the group's heading already says); both are read from the start of
+  the row's text, by the prefixes `GotoLocation` tests. `refs[].target` carries the `section` of the record it opens, as
+  the detail panes' targets do.
 - `POST /api/calc/{exp,hit,monster-sim}` (and `monster-sim/defender`): the three MME calculator windows
   that are kept.
 - `POST /api/calc/weapon-sim` with `{character, ignore_level, ignore_alignment, include_limited, target, rounds,
@@ -352,7 +357,13 @@ sits in `ToolFrame`: the same header, the same line saying which character the t
 (`ToolCharacter`), and for the calculators inputs beside results. `/calc` and `/calc/<name>`
 redirect to the hub or the tool, keeping the query string.
 
-**Rooms and map.** Not written yet (U-042).
+**Rooms and map.** One page, `/rooms/<map>/<room>`: a finder (map and room numbers, a piece of the name, rooms with
+given exits) and a structured room panel in the left column, the map in the right. The panel shows the name, actions
+("Copy details" puts the MME summary text on the clipboard; the text itself is not printed), light and exit tiles, an
+exits table, and what is in the room grouped by the server's `refs[].group`, each row a link. `/map` is the large map as
+a page of the app, in the shell with the rail, reached by "Large map" on the room's map; Redraw, Show Blocks, Allow Dupes,
+Allow Overwrite and the pop-out window are gone. The room request's illumination is the active character's Illuminate
+value.
 
 **Settings.** Settings are the page `/settings`, not a window. The switches (theme, list density,
 record numbers, shops first, open the last character) take effect at once; the exp/hr models, knobs
