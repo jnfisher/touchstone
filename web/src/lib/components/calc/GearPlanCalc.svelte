@@ -108,6 +108,9 @@
 	const shops = $derived(plan ? shopList(plan) : []);
 	const others = $derived(plan ? otherWays(plan) : []);
 	const changedStats = $derived(plan ? plan.stats.filter((s) => s.before !== s.after) : []);
+	// On a sheet there is no "use another" line to say that the sheet's character could not be read, and without
+	// this the page would say "Planning..." for good. A plan made from an earlier read stays up.
+	const problem = $derived(calc.error ?? loadError ?? (who && !plan ? current.overrideError : undefined));
 
 	// The plan scored exactly this set, so the slots are written as they are.
 	function wear(only?: number) {
@@ -162,7 +165,14 @@
 <svelte:window onkeydown={(e) => e.key === 'Escape' && (showPlan = false)} />
 
 {#snippet body()}
-	{#if !charBody && current.override === undefined}
+	{#if !charBody && current.override === undefined && who?.kind === 'realm'}
+		<!-- A realm character always has a class and race: without them here its input is still being read, or was refused. -->
+		{#if active.inputError}
+			<p class="text-destructive text-sm" role="alert" data-testid="gear-error">{active.inputError}</p>
+		{:else}
+			<p class="text-muted-foreground text-sm">Loading the character...</p>
+		{/if}
+	{:else if !charBody && current.override === undefined}
 		<div class="{cardCls} text-sm" data-testid="gear-no-character">
 			<p class="font-medium">No character is loaded.</p>
 			<p class="text-muted-foreground mt-1">
@@ -243,8 +253,8 @@
 			{/if}
 		</section>
 
-		{#if calc.error || loadError}
-			<p class="text-destructive text-sm" role="alert" data-testid="gear-error">{calc.error ?? loadError}</p>
+		{#if problem}
+			<p class="text-destructive text-sm" role="alert" data-testid="gear-error">{problem}</p>
 		{:else if !plan}
 			<p class="text-muted-foreground text-sm">Planning...</p>
 		{:else}

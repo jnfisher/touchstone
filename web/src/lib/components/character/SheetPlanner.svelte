@@ -2,6 +2,7 @@
 	// The Gear Planner as a section of a character sheet: it plans for the sheet's own character, and "Wear" writes
 	// the Sandbox's slots (a realm character is never written; its set is tried on a Sandbox copy instead).
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { copyToSandbox, getSandboxStore, type ActiveChoice } from '$lib/character.svelte';
 	import type { CharacterDoc } from '$lib/character';
 	import { characterPath } from '$lib/characters';
@@ -16,7 +17,8 @@
 		error = undefined;
 		try {
 			await copyToSandbox(getSandboxStore(), { ...input, equipped: eq });
-			await goto(characterPath({ kind: 'sandbox' }));
+			// the list's filters are in the address and stay, as on every other way from one sheet to another
+			await goto(characterPath({ kind: 'sandbox' }) + page.url.search);
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		}

@@ -262,6 +262,9 @@ describe('wearing a plan', () => {
 		expect(planEquipped(worn, p)).toEqual([10, 0, 0, 0, 3, ...Array(15).fill(0)]);
 		expect(planEquipped(worn, p, 2)).toEqual([1, 0, 0, 0, 3, ...Array(15).fill(0)]);
 		expect(planEquipped(worn, p, 0)[0]).toBe(10);
+		// a slot the plan keeps, or does not have, changes nothing
+		expect(planEquipped(worn, p, 4)).toEqual([1, 0, 2, 0, 3, ...Array(15).fill(0)]);
+		expect(planEquipped(worn, p, 7)).toEqual([1, 0, 2, 0, 3, ...Array(15).fill(0)]);
 		// a short list is padded to 20 and the input is left alone
 		expect(planEquipped(worn, p)).toHaveLength(20);
 		expect(worn).toEqual([1, 0, 2, 0, 3]);
