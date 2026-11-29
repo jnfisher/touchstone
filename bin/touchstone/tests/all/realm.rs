@@ -251,8 +251,9 @@ async fn items_mme_has_no_place_for_are_listed_not_dropped() {
     let hale = of("Hale");
     let un = hale["unmapped"].as_array().unwrap();
     assert!(
-        un.iter().any(|u| u["kind"] == "worn"
-            && u["reason"].as_str().unwrap().contains("no equip slot")),
+        un.iter()
+            .any(|u| u["kind"] == "worn"
+                && u["reason"].as_str().unwrap().contains("no equipment slot")),
         "{un:?}"
     );
 

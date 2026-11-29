@@ -6,7 +6,8 @@ use axum::http::StatusCode;
 use serde_json::{Value, json};
 
 use crate::evaluate::{
-    case, character, filters_fixture, filters_router, fixture, listed, numbers, post,
+    case, character, filters_fixture, filters_router, filters_router_with, fixture, listed,
+    numbers, post,
 };
 
 /// The wire names of the weapon types, by `chkHanded` index.
@@ -406,6 +407,82 @@ async fn levels_ahead_only_adds_rows() {
             ahead_widens(&app, tab, level_column).await,
             "no level widens the {tab} list"
         );
+    }
+}
+
+/// Copies of the first item of `item_type` (1 weapon, 0 armour) without a level rule, one per
+/// `(number, from, to)`, usable from level `from` to level `to` only (abilities 135 and 136).
+fn windowed(items: &mut Vec<touchstone_model::Item>, item_type: i32, windows: &[(i32, i32, i32)]) {
+    let model = items
+        .iter()
+        .find(|it| {
+            it.item_type == item_type
+                && it.in_game
+                && it.limit == 0
+                && (item_type != 0 || it.worn == 2)
+                && it
+                    .abilities
+                    .iter()
+                    .all(|a| ![135, 136].contains(&a.ability))
+        })
+        .unwrap()
+        .clone();
+    for &(number, from, to) in windows {
+        let mut it = model.clone();
+        it.number = number;
+        let mut free = it.abilities.iter_mut().filter(|a| a.ability == 0);
+        for (ability, value) in [(135, from), (136, to)] {
+            *free.next().unwrap() = touchstone_model::AbilitySlot { ability, value };
+        }
+        items.push(it);
+    }
+}
+
+// touchstone's own: levels ahead lists an item usable at some level from the character's to the
+// last one, here one whose window (abilities 135 and 136, as ItemIsUsableByChar reads them) lies
+// strictly between the two, which neither the character's level nor the last level can use
+#[tokio::test]
+async fn levels_ahead_lists_an_item_usable_only_on_the_way() {
+    // 90001/90011 open and close inside 20 to 25; 90002/90012 open after 25; 90003/90013 closed
+    // before 20
+    let windows = |base: i32| [(base + 1, 22, 23), (base + 2, 26, 30), (base + 3, 10, 19)];
+    let app = filters_router_with(|items| {
+        windowed(items, 1, &windows(90_000));
+        windowed(items, 0, &windows(90_010));
+    });
+    let mut ch = warrior();
+    for (tab, base) in [("weapons", 90_000), ("armour", 90_010)] {
+        ch["level"] = json!(22);
+        let at = ask(&app, tab, &for_character(&ch, 0, json!({}))).await;
+        assert_eq!(
+            row(&at, i64::from(base + 1))["number"],
+            base + 1,
+            "{tab}: usable at 22"
+        );
+        ch["level"] = json!(20);
+        let got = ask(&app, tab, &for_character(&ch, 5, json!({}))).await;
+        assert_eq!(row(&got, i64::from(base + 1))["unlock_level"], 22, "{tab}");
+        for missing in [base + 2, base + 3] {
+            assert!(
+                rows(&got).iter().all(|r| r["number"] != missing),
+                "{tab}: {missing} is listed"
+            );
+        }
+        // a chosen chip lists the same rows as the open list holds of its kind
+        let chips: Vec<Value> = if tab == "weapons" {
+            WEAPON_KINDS.iter().map(|k| type_chosen(k)).collect()
+        } else {
+            vec![slot_chosen("head")]
+        };
+        let mut found = 0;
+        for chip in chips {
+            let cut = ask(&app, tab, &for_character(&ch, 5, chip)).await;
+            found += rows(&cut)
+                .iter()
+                .filter(|r| r["number"] == base + 1 && r["unlock_level"] == 22)
+                .count();
+        }
+        assert_eq!(found, 1, "{tab}");
     }
 }
 

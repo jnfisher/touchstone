@@ -783,13 +783,21 @@ pub(crate) fn filters_fixture() -> Value {
 }
 
 pub(crate) fn filters_router() -> axum::Router {
+    filters_router_with(|_| {})
+}
+
+/// [`filters_router`] with its items changed by `edit` first.
+pub(crate) fn filters_router_with(edit: impl FnOnce(&mut Vec<Item>)) -> axum::Router {
     let rows = fixture();
     let ours = filters_fixture();
     let info = SourceInfo {
         kind: "mdb",
         path: "test".into(),
     };
-    let w = world_with(&rows["header"]["data"], Some(filter_items(&ours)));
+    let mut items = filter_items(&ours);
+    edit(&mut items);
+    items.sort_by_key(|r| r.number);
+    let w = world_with(&rows["header"]["data"], Some(items));
     let loaded = Loaded::build(w, info, None, 1).unwrap();
     app(AppState::with_data_dir(
         loaded,

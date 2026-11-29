@@ -1,4 +1,5 @@
-//! The Paste Character dialog's endpoint (FEAT-PASTE): `POST /api/paste/character`.
+//! The endpoint behind "Import from game text" (FEAT-PASTE, MME's Paste Character):
+//! `POST /api/paste/character`.
 //!
 //! The port in `touchstone-rules` asks through a `Prompter` and writes into a plain state. A
 //! request here is stateless: it carries the character, the pasted text and the answers given so
@@ -489,7 +490,7 @@ fn run_once(
 }
 
 /// A blank Char tab, as `LoadCharacter` with clear-selections leaves it. The saved item lists and
-/// the unmodelled `.mmec` keys belong to the file and stay.
+/// the `extra` entries belong to the stored character and stay.
 fn blank_character(keep: &CharacterDto) -> CharacterDto {
     CharacterDto {
         level: 1,

@@ -1155,8 +1155,8 @@ async fn monster_facts_mirror_the_lines() {
     );
 }
 
-/// The tone of each VB colour the monster pane uses: the table of `structured::tone_of`, which
-/// mirrors `COLOR_CLASS` in web/src/lib/monsters.ts. A negative colour is a system colour.
+/// The tone of each VB colour the monster pane uses: the table of `structured::tone_of`, kept
+/// apart so a change to that table shows here. A negative colour is a system colour.
 fn tone_for(color: i64) -> Option<&'static str> {
     let rgb = |r: i64, g: i64, b: i64| r + g * 256 + b * 65_536;
     Some(match color {
@@ -1330,6 +1330,7 @@ fn labelled<'a>(pane: &'a Value, label: &str) -> Option<&'a str> {
 async fn spell_facts_mirror_the_rows() {
     let panes = spell_panes().await;
     let (mut casts, mut resists, mut classes, mut ranges, mut each) = (0, 0, 0, 0, 0);
+    let (mut instant, mut one_round) = (0, 0);
     for (id, pane) in &panes {
         let sp = &pane["spell"];
         assert_eq!(pane["header"]["number"], pane["number"], "{id}");
@@ -1339,6 +1340,14 @@ async fn spell_facts_mirror_the_rows() {
             casts += 1;
             assert!(sp["cast"].is_object(), "{id}");
             assert_eq!(sp["cast"]["uses_character"], false, "{id}");
+            // CalculateSpellCast raises the duration below 1 to 1 and changes nothing else
+            let base = sp["cast"]["base_duration"].as_i64().unwrap();
+            assert_eq!(sp["cast"]["duration"].as_i64(), Some(base.max(1)), "{id}");
+            match base {
+                ..1 => instant += 1,
+                1 => one_round += 1,
+                _ => {}
+            }
             assert_eq!(
                 labelled(pane, "Target"),
                 Some(text(&sp["target"]["label"])),
@@ -1415,6 +1424,10 @@ async fn spell_facts_mirror_the_rows() {
         }
     }
     assert!(panes.len() > 20, "{}", panes.len());
+    assert!(
+        instant > 0 && one_round > 0,
+        "{instant} instant, {one_round} one round"
+    );
     assert!(
         casts > 20 && resists > 20 && classes > 0 && ranges > 0 && each > 0,
         "{casts} casts, {resists} resists, {classes} class lists, {ranges} ranges, {each} mana each"

@@ -224,8 +224,10 @@ pub struct GearPlanJson {
     pub evaluations: u32,
     pub passes: u32,
     pub level: i32,
-    /// The request's levels ahead, so the summary can name it.
+    /// The request's levels ahead and "any level", so the summary can name the one the plan was
+    /// made with.
     pub level_ahead: i32,
+    pub ignore_level: bool,
     /// The skipped items that exist, named, in the order they were skipped.
     pub skipped: Vec<SkippedJson>,
     /// A limit the suggested set still breaks (nothing the character can wear meets it).
@@ -430,6 +432,7 @@ pub fn run(
         passes: found.passes,
         level: ch.level,
         level_ahead: req.allow.level_ahead,
+        ignore_level: req.allow.ignore_level,
         skipped: req
             .skipped
             .iter()

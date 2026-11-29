@@ -18,7 +18,7 @@ use touchstone_rules::Profile;
 use touchstone_rules::char_panel::ExpRequired;
 use touchstone_rules::character::{AttackConfig, AttackType, Character, LearnedSpells};
 use touchstone_rules::gear::STAT_COUNT;
-use touchstone_rules::mmec::ItemStack;
+use touchstone_rules::item_manager::ItemStack;
 use touchstone_rules::pipeline::{CharacterState, PipelineOptions, refresh_all};
 use touchstone_rules::spell_cast::UsableEnv;
 use touchstone_rules::spells::spell_is_bless_spell;

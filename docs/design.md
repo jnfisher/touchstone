@@ -137,14 +137,17 @@ the UI fetches whole tables once and filters and sorts in the browser:
     MME's default for its box.
   - `facets`: `{"type": {"1h_blunt": n, ...}}` on Weapons and `{"slot": {"head": n, ...}}` on
     Armour, every key present. A count is the number of item rows the list would hold with that
-    value chosen and the request's other filters as they are: when the request chooses one itself,
-    the same steps run once more with that one control open.
+    value chosen and the request's other filters as they are: the rows are built once with that
+    control open and counted, and a chosen value is a cut of them, compared with what is worn on
+    its own.
   - `global_filter.level_ahead` (0 to 999, used only with `use_character`; Weapons, Armour and
-    Spells): the ported filter runs a second time with the character's level raised by that much
-    (capped at 999), and the records only that pass lists are added after the list for the
-    character's own level. Each of those rows has `rows[].unlock_level`, the level it asks for (an
-    item's ability 135, a spell's required level). Only the level the filter tests moves: every
-    cell is still worked out for the character as it is.
+    Spells): the list holds every record usable at some level from the character's to that many
+    levels on (capped at 999). The ported filter runs again at the last level and, for Weapons and
+    Armour, at the unlock level of each item whose maximum level (ability 136) closes before it;
+    the records only those passes list are added after the list for the character's own level.
+    Each of those rows has `rows[].unlock_level`, the level it asks for (an item's ability 135, a
+    spell's required level). Only the level the filter tests moves: every cell is still worked
+    out for the character as it is.
   - `options.vs_worn` (Weapons and Armour, with a character in use): `rows[].vs_worn`
     `{slot, worn, deltas, upgrade}` compares a row with the item in its equipment slot (0 to 19;
     `worn` is 0 for an empty slot, which compares as zeros), and the table's `vs_worn`
@@ -172,10 +175,11 @@ the UI fetches whole tables once and filters and sorts in the browser:
   the detail panes' targets do.
 - `POST /api/calc/{exp,hit,monster-sim}` (and `monster-sim/defender`): the three MME calculator windows
   that are kept.
-- `POST /api/calc/weapon-sim` with `{character, ignore_level, ignore_alignment, include_limited, target, rounds,
-  candidates, seed, pinned}`: the Weapon Simulator, touchstone's own (see below).
-- `POST /api/calc/gear-plan` with `{character, goal, ignore_level, ignore_alignment, include_limited,
-  only_obtainable, second_wrist, target, min_ac, max_encum, locked, skipped}`: the Gear Planner, touchstone's own (see below).
+- `POST /api/calc/weapon-sim` with `{character, ignore_level, level_ahead, ignore_alignment, include_limited,
+  only_obtainable, target, rounds, candidates, seed, pinned}`: the Weapon Simulator, touchstone's own (see below).
+- `POST /api/calc/gear-plan` with `{character, goal, ignore_level, level_ahead, ignore_alignment, include_limited,
+  only_obtainable, second_wrist, target, min_ac, max_encum, locked, skipped}`: the Gear Planner, touchstone's own (see
+  below). The answer echoes `level_ahead` and `ignore_level`, so a summary names the levels the plan was made for.
 - `GET/PUT /api/settings`: the options that change results (exp/hr models and knobs, monster sim
   rounds, open-last-character), stored as `<data_dir>/settings.json`. PUT applies MME's Save rules
   (knob clamp, round range, A+B+C when no model is ticked) and returns what it stored; a damaged
@@ -203,7 +207,8 @@ chance, damage range or the spell cast, energy and how often it fits in a round,
 spells it casts between rounds and the stored damage per round; what MME rounds or words on the
 way to a line (experience, the chances, a spell's effect) is read from that line. A `spell` has
 the record's numbers, what `CalculateSpellCast` answered for the pane (`SpellDetail::cast`: level,
-minimum, average and maximum, casts per round, mana, chance to cast), whether the filter's
+minimum, average and maximum, casts per round, mana, chance to cast, the duration and, as
+`base_duration`, the duration before its floor of 1), whether the filter's
 character can use it, and the effect, resistance and class list the rows word. A `shop` has its
 type, level range, markup and class, and each stock line (item, how it restocks, the price beside
 its copper value) or, for a trainer, each level's cost. A `class` has its experience percent,
@@ -455,7 +460,7 @@ reload.
 
 ## Weapon Simulator (W-001)
 
-Calculators > Weapon Simulator lists the best weapons for the character in use. It is not an MME window. The server
+Tools > Weapon Simulator (`/tools/weapon-sim`) lists the best weapons for the character in use. It is not an MME window. The server
 (`bin/touchstone/src/weapon_sim.rs`) evaluates the character once, scores every weapon it may wield with
 `CalculateAttack` (attack, bash and, for a weapon with backstab accuracy and a character with stealth, backstab),
 keeps the best few by each plus the weapon in hand and any pinned ones, and rolls those round by round
@@ -470,7 +475,7 @@ case to a few hundred million dice. `docs/differences.md` ("Weapon simulator") s
 
 ## Gear Planner (G-001)
 
-Calculators > Gear Planner fills the worn slots (every slot but the weapon) with the gear that does most for one goal:
+Tools > Gear Planner (`/tools/gear-plan`) fills the worn slots (every slot but the weapon) with the gear that does most for one goal:
 melee damage, backstab, armour class, dodge, spellcasting, mana regen, hit points or stealth. It is not an MME window;
 MME's Find Best ranks one slot's items by one ability. The server (`bin/touchstone/src/gear_plan.rs`) lists what each
 slot may hold under the request's switches (`usable.rs`, shared with the Weapon Simulator) and hands the search to

@@ -385,7 +385,14 @@ async fn levels_ahead_admits_items_up_to_that_level() {
     }
     let v = run(&[(HEAD, CAP)], json!({ "level_ahead": 5 })).await;
     assert_eq!(v["level_ahead"], 5);
-    assert_eq!(run(&[(HEAD, CAP)], json!({})).await["level_ahead"], 0);
+    assert_eq!(v["ignore_level"], false);
+    let v = run(&[(HEAD, CAP)], json!({})).await;
+    assert_eq!(v["level_ahead"], 0);
+    assert_eq!(v["ignore_level"], false);
+    assert_eq!(
+        run(&[(HEAD, CAP)], json!({ "ignore_level": true })).await["ignore_level"],
+        true
+    );
 }
 
 #[tokio::test]

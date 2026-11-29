@@ -46,6 +46,17 @@ describe('spell detail', () => {
 		expect(timed.unit).toBe('rounds');
 	});
 
+	it('the duration before the floor tells one round from instant', () => {
+		const tile = (o: { duration: number; base_duration: number }) =>
+			spellTiles(withCast(o)).find((t) => t.id === 'duration')!;
+		// bin/touchstone structured/spell.rs: base_duration is the cast level's duration before
+		// CalculateSpellCast raises it to 1
+		expect(tile({ duration: 1, base_duration: 1 })).toMatchObject({ value: '1', unit: 'round' });
+		expect(tile({ duration: 1, base_duration: 0 })).toMatchObject({ value: 'Instant' });
+		expect(tile({ duration: 1, base_duration: 0 }).unit).toBeUndefined();
+		expect(tile({ duration: 6, base_duration: 6 })).toMatchObject({ value: '6', unit: 'rounds' });
+	});
+
 	it("the mana tile is the round's total for a spell cast more than once", () => {
 		const multi = spellTiles({ ...withCast({ casts: 3, mana_cost: 15 }), mana: 5 }).find((t) => t.id === 'mana')!;
 		expect(multi.value).toBe('15');

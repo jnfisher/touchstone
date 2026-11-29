@@ -294,19 +294,23 @@ impl ArmourControls {
 
 // ---------- levels ahead ----------
 
-/// The entries of the pass at the later level for records the pass at the character's level does
-/// not hold, in their order. `record` is the record number of an entry, `None` for an entry
-/// without one (those belong to the first pass alone).
+/// The entries of the passes at later levels for records no earlier pass holds, the first pass's
+/// first and each in its own order. `record` is the record number of an entry, `None` for an
+/// entry without one (those belong to the pass at the character's level alone).
 pub(crate) fn only_ahead<T>(
     base: &[T],
-    ahead: Vec<T>,
+    passes: impl IntoIterator<Item = Vec<T>>,
     record: impl Fn(&T) -> Option<i32>,
 ) -> Vec<T> {
-    let held: HashSet<i32> = base.iter().filter_map(&record).collect();
-    ahead
-        .into_iter()
-        .filter(|e| record(e).is_some_and(|n| !held.contains(&n)))
-        .collect()
+    let mut held: HashSet<i32> = base.iter().filter_map(&record).collect();
+    let mut out = Vec::new();
+    for pass in passes {
+        out.extend(
+            pass.into_iter()
+                .filter(|e| record(e).is_some_and(|n| held.insert(n))),
+        );
+    }
+    out
 }
 
 /// The level `ItemIsUsableByChar` asks of an item: every ability-135 slot must be met, so the
@@ -628,6 +632,28 @@ impl<'a> ItemRows<'a> {
     pub(crate) fn keep_upgrades(&mut self) {
         self.rows
             .retain(|r| r.extra.vs_worn.as_ref().is_some_and(|v| v.upgrade));
+    }
+
+    /// A copy of the rows whose record `keep` accepts, and of every row without a record, as they
+    /// were before any comparison.
+    pub(crate) fn cut(&self, keep: impl Fn(&Item) -> bool) -> Self {
+        let rows = self
+            .rows
+            .iter()
+            .filter(|r| r.item.is_none_or(&keep))
+            .map(|r| ItemRow {
+                row: r.row.clone(),
+                item: r.item,
+                extra: RowExtra {
+                    unlock_level: r.extra.unlock_level,
+                    vs_worn: None,
+                },
+            })
+            .collect();
+        Self {
+            rows,
+            vs_worn: None,
+        }
     }
 
     /// How many rows each `cmbArmourWorn` entry would list, every entry present.

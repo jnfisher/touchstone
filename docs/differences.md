@@ -53,6 +53,10 @@ nothing in the server or the web app reads or writes a file with it (the server 
 - `FilterSpells` and `FilterMonsters` are not part of `filter_all` (card P3-30), nor is the `RefreshAll` that
   `FilterAll` ends with.
 
+- "Levels ahead" (touchstone's own) asks MME's filters about more than one level: the last level, and for Weapons
+  and Armour the unlock level of each item whose maximum level (ability 136) ends before the last level, so an item
+  usable only between the character's level and the last one is listed. MME's filters are asked about one level.
+
 ## List filters, spells and monsters (P3-30)
 
 - MME lists spells in the table's physical order, which is not by number for some rows; the port lists by number and the
@@ -105,6 +109,10 @@ Removed in U-003d; `touchstone_rules::item_manager` and its fixture stay.
 - GreaterMUD and Paramud branches (aura-item AC/DR line, cast-on-kill percent, Ganghouse value) are not ported.
 
 ## Detail panes (P4-DP)
+
+- A spell's Duration tile reads `cast.base_duration`, the duration at the cast level before `CalculateSpellCast`
+  raises one below 1 to 1, so a spell stored with duration 1 shows "1 round" where the raised value alone cannot
+  tell it from an instant spell. `cast.duration` and the pane's text keep MME's raised value.
 
 - Reference lists are sorted by the server (`/api/detail`): each `SortListView` request sorts the rows held at that
   moment by first-column text, ignoring case; an item's final refresh sorts by the first column's tag, highest first
@@ -751,7 +759,7 @@ is picked, and nothing is written to the realm or to the saved sandbox character
 
 ## Weapon simulator (W-001)
 
-Calculators > Weapon Simulator is a touchstone addition; MME has no such window. What it rolls is MME's:
+Tools > Weapon Simulator is a touchstone addition; MME has no such window. What it rolls is MME's:
 
 - **The blow.** For each weapon and attack the simulator calls `CalculateAttack` as the Weapons tab's maximum-effort
   list does (the character's profile for that attack, the weapon swapped in for the one in hand, the target's AC, DR,
@@ -783,7 +791,7 @@ Calculators > Weapon Simulator is a touchstone addition; MME has no such window.
 
 ## Gear planner (G-001)
 
-Calculators > Gear Planner is a touchstone addition. MME's Find Best picks, per slot, the item with the most of one
+Tools > Gear Planner is a touchstone addition. MME's Find Best picks, per slot, the item with the most of one
 ability (or AC + DR); the planner picks a whole set for a goal and differs from it in these ways:
 
 - **A set is scored on the character's sheet.** Each candidate set is put on the character and `RefreshAll` runs

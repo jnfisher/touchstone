@@ -13,6 +13,18 @@ export function durationText(rounds: number): string {
 	return rounds > 0 ? `${rounds} rounds` : 'Instant';
 }
 
+// The type lives in detail.ts; the field is read here so a server without it still gives a tile.
+type CastFacts = NonNullable<SpellFacts['cast']> & { base_duration?: number };
+
+function durationTile(c: CastFacts): Tile {
+	// MME's cast calculation (CalculateSpellCast) raises a duration below 1 to 1, so `duration` alone
+	// cannot tell a spell that lasts one round from an instant one; `base_duration` is the value
+	// before that floor. Without it only a duration above 1 is known to last.
+	const rounds = c.base_duration ?? (c.duration > 1 ? c.duration : 0);
+	if (rounds < 1) return { id: 'duration', label: 'Duration', value: 'Instant' };
+	return { id: 'duration', label: 'Duration', value: String(rounds), unit: rounds === 1 ? 'round' : 'rounds' };
+}
+
 export function spellTiles(s: SpellFacts): Tile[] {
 	const c = s.cast;
 	const tiles: Tile[] = [{ id: 'level', label: 'Level', value: String(s.req_level) }];
@@ -34,13 +46,7 @@ export function spellTiles(s: SpellFacts): Tile[] {
 		}
 		const round = c.round_damage > 0 ? c.round_damage : c.round_heal;
 		if (round > 0) tiles.push({ id: 'round', label: 'Per round', value: fmt(round) });
-		// MME's cast calculation (CalculateSpellCast) raises a duration below 1 to 1 and treats only a
-		// duration above 1 as a spell that lasts, so the 1 the pane sends for an instant spell is no round.
-		tiles.push(
-			c.duration > 1
-				? { id: 'duration', label: 'Duration', value: String(c.duration), unit: 'rounds' }
-				: { id: 'duration', label: 'Duration', value: 'Instant' }
-		);
+		tiles.push(durationTile(c));
 	}
 	return tiles;
 }

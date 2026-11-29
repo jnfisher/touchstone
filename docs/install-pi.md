@@ -12,9 +12,9 @@ besides the binary. Commands below run as a user with `sudo`.
 The Pi 4 has 4 GB, shared with the game. With the stock database (about 27,000 rooms, 1,100
 monsters, 1,950 items) a freshly started server uses about 41 MB resident (static musl build,
 measured on x86_64 after startup; the glibc build measured 49 MB). A live silvermere database with
-more content grows that in proportion. Each reload (when someone presses the refresh button and the game
-has committed since the last load) briefly builds a second copy of the data before swapping, so budget about twice the
-figure (an estimate from how reload works, not a measurement). The binary is about 9 MB.
+more content grows that in proportion. Each reload (when someone presses Reload game data in the status
+control and the game has committed since the last load) briefly builds a second copy of the data before
+swapping, so budget about twice the figure (an estimate from how reload works, not a measurement). The binary is about 9 MB.
 
 ## Download and verify
 

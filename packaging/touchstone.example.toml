@@ -14,7 +14,8 @@ data_dir = "/var/lib/touchstone"
 
 [source]
 # "mdb": an MMUD Explorer database. "silvermere": a running silvermere/Quicksilver game's SQLite
-# file, read live; the web UI's refresh button reads it again. The source is required.
+# file, read live; Reload game data in the web UI's status control reads it again. The source is
+# required.
 kind = "silvermere"
 
 # mdb: either an already converted .sqlite (see tools/mdb-fetch.sh), or a .mdb, which is converted

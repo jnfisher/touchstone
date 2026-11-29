@@ -17,10 +17,16 @@ use touchstone_vb6::{cint, clng, val};
 use crate::RulesError;
 use crate::game_text::{ListRow, instr_ci, parse_action_and_qty, trim};
 use crate::gear::ItemManagerRow;
-use crate::mmec::ItemStack;
 use crate::textblock::obtained_from_is_gettable;
 
 type R<T> = Result<T, RulesError>;
+
+/// An Item Manager row: `item|qty` in `IM_CARRIED` / `IM_STASH`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ItemStack {
+    pub item: i32,
+    pub qty: i32,
+}
 
 /// `LV_SetActionCell`'s action indexes: the button indexes of `cmdCompareNav`.
 pub mod action {
