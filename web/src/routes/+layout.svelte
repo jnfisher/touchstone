@@ -13,6 +13,8 @@
 	import ItemHover from '$lib/components/ItemHover.svelte';
 	import MenuDialogs from '$lib/components/MenuDialogs.svelte';
 	import PasteDialog from '$lib/components/paste/PasteDialog.svelte';
+	import SearchPalette from '$lib/components/search/SearchPalette.svelte';
+	import { getSearchStore } from '$lib/search.svelte';
 	import BottomBar from '$lib/components/shell/BottomBar.svelte';
 	import Rail from '$lib/components/shell/Rail.svelte';
 	import TopBar from '$lib/components/shell/TopBar.svelte';
@@ -39,7 +41,11 @@
 	$effect(() => {
 		const n = infoStore.current?.load_count;
 		untrack(() => {
-			if (n !== undefined && lastLoad !== undefined && n !== lastLoad) void activeChar.sync();
+			if (n !== undefined && lastLoad !== undefined && n !== lastLoad) {
+				void activeChar.sync();
+				// the tables the search indexed changed with the database
+				getSearchStore().refresh();
+			}
 			if (n !== undefined) lastLoad = n;
 		});
 	});
@@ -52,7 +58,16 @@
 	const bare = $derived(page.url.pathname === '/map');
 
 	function onKey(e: KeyboardEvent) {
-		if (shortcutFor(e, isEditable(e.target as HTMLElement | null)) !== 'filter') return;
+		const sc = shortcutFor(e, isEditable(e.target as HTMLElement | null));
+		if (sc === 'search') {
+			e.preventDefault();
+			e.stopPropagation();
+			const search = getSearchStore();
+			if (search.open) search.hide();
+			else void search.show();
+			return;
+		}
+		if (sc !== 'filter') return;
 		// a page with no list keeps the key: there it is just a character
 		const box = listFilterIn(document);
 		if (!box) return;
@@ -98,6 +113,7 @@
 	{/if}
 	<SettingsDialog bind:open={options.settingsOpen} {theme} {view} />
 	<SpellBookDialog />
+	<SearchPalette />
 	{#if options.pasteOpen}
 		<PasteDialog store={character} onclose={() => (options.pasteOpen = false)} />
 	{/if}

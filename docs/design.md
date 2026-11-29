@@ -270,7 +270,7 @@ columns. "Upgrades only" keeps the rows the server
 calls an upgrade: more damage per round for a weapon, and for armour better in at least one of AC,
 DR, accuracy and crits and worse in none.
 
-**Search.** Not written yet (U-022).
+**Search.** The search palette (Ctrl K, or the `search-open` button in the top bar) searches an index built in the browser from the six tables the lists cache (`web/src/lib/search.ts`): records, pages, and rooms by `map/room`. Rooms by name are asked from `GET /api/rooms/find-text`, so the rooms table is never downloaded for it. The index is rebuilt after a reload of the live database.
 
 **Detail views.** Every record is shown by `DetailView` in `web/src/lib/components/detail/`, as
 the side panel or as the page at the record's address. The view is handed its pane (`/api/detail`)
