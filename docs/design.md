@@ -270,7 +270,14 @@ columns. "Upgrades only" keeps the rows the server
 calls an upgrade: more damage per round for a weapon, and for armour better in at least one of AC,
 DR, accuracy and crits and worse in none.
 
-**Search.** The search palette (Ctrl K, or the `search-open` button in the top bar) searches an index built in the browser from the six tables the lists cache (`web/src/lib/search.ts`): records, pages, and rooms by `map/room`. Rooms by name are asked from `GET /api/rooms/find-text`, so the rooms table is never downloaded for it. The index is rebuilt after a reload of the live database.
+**Search.** The search palette (Ctrl K, or the `search-open` button in the top bar) searches an
+index built in the browser (`web/src/lib/search.ts`) from the six tables the lists cache (items,
+monsters, spells, shops, classes and races) and the app's pages; nothing is fetched until it is
+first opened. A record is found by its name or its number, and each item is listed once, under the
+tab its links open. Rooms are not in the index, so the rooms table is never downloaded for it:
+`map/room` opens a room directly, and a name of three letters or more is asked from
+`GET /api/rooms/find-text` once typing pauses. The index is rebuilt after a reload of the live
+database.
 
 **Detail views.** Every record is shown by `DetailView` in `web/src/lib/components/detail/`, as
 the side panel or as the page at the record's address. The view is handed its pane (`/api/detail`)

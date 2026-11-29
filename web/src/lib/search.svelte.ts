@@ -60,6 +60,9 @@ export function createSearchStore(deps: SearchDeps = defaultDeps()) {
 	let roomsBusy = $state(false);
 	let building: Promise<void> | undefined;
 	let fresh = false;
+	// counts refreshes: a build that was running when the index was dropped read the tables of the old database,
+	// so its answer must not come back as the index
+	let gen = 0;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let ctl: AbortController | undefined;
 	// counts requests so an answer for an older query is dropped even if its abort lost the race
@@ -75,18 +78,21 @@ export function createSearchStore(deps: SearchDeps = defaultDeps()) {
 	}
 
 	async function build() {
+		const mine = gen;
 		status = 'loading';
 		error = undefined;
 		try {
 			const [tables, nmr] = await Promise.all([deps.tables(fresh), deps.nmr()]);
+			if (mine !== gen) return;
 			index = buildIndex(tables, nmr, deps.pages);
 			fresh = false;
 			status = 'ready';
 		} catch (e) {
+			if (mine !== gen) return;
 			error = message(e);
 			status = 'error';
 		} finally {
-			building = undefined;
+			if (mine === gen) building = undefined;
 		}
 	}
 
@@ -131,6 +137,7 @@ export function createSearchStore(deps: SearchDeps = defaultDeps()) {
 			status = 'idle';
 			error = undefined;
 			fresh = true;
+			gen++;
 			building = undefined;
 		},
 		setQuery(text: string) {

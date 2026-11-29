@@ -113,8 +113,9 @@ export function searchIndex(index: readonly SearchEntry[], query: string, perKin
 		more: Math.max(0, entries.length - perKind)
 	});
 	if (q === '') {
+		// with nothing typed the palette is the app's menu, so every page is listed, not the first few
 		const pages = index.filter((e) => e.kind === 'page');
-		return pages.length ? [group('page', pages)] : [];
+		return pages.length ? [{ kind: 'page', label: KIND_LABEL.page, entries: pages, more: 0 }] : [];
 	}
 	const digits = /^\d+$/.test(q);
 	const byKind = new Map<SearchKind, { e: SearchEntry; r: number }[]>();

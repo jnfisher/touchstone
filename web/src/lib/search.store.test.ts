@@ -31,6 +31,35 @@ describe('search store', () => {
 		expect(store.status).toBe('ready');
 	});
 
+	it('opens that overlap share one build', async () => {
+		const { deps, store } = make();
+		const a = store.show();
+		const b = store.show();
+		expect(store.status).toBe('loading');
+		await Promise.all([a, b]);
+		expect(deps.tables).toHaveBeenCalledTimes(1);
+		expect(store.status).toBe('ready');
+	});
+
+	it('a refresh during a build drops that build', async () => {
+		const old: SearchTables = { ...empty, monsters: [{ number: 1, name: 'Old Rat', in_game: true } as never] };
+		const now: SearchTables = { ...empty, monsters: [{ number: 2, name: 'New Rat', in_game: true } as never] };
+		let finishOld!: (t: SearchTables) => void;
+		const tables = vi.fn(async (_fresh: boolean) => now);
+		tables.mockImplementationOnce(() => new Promise<SearchTables>((resolve) => (finishOld = resolve)));
+		const { store } = make({ tables });
+		const first = store.show();
+		// the database is read again while the first build still waits for its tables
+		store.refresh();
+		finishOld(old);
+		await first;
+		expect(store.status).toBe('idle');
+		await store.show();
+		expect(tables).toHaveBeenLastCalledWith(true);
+		store.setQuery('rat');
+		expect(store.groups.flatMap((g) => g.entries.map((e) => e.name))).toEqual(['New Rat']);
+	});
+
 	it('asks for rooms once typing pauses', async () => {
 		const { deps, store } = make();
 		await store.show();
@@ -121,11 +150,27 @@ describe('search store', () => {
 	});
 
 	it('hide clears the query', async () => {
-		const { store } = make();
+		const signals: AbortSignal[] = [];
+		const { deps, store } = make({
+			rooms: vi.fn((_q: string, _l: number, s: AbortSignal) => {
+				signals.push(s);
+				return new Promise(() => {});
+			}) as never
+		});
 		await store.show();
 		store.setQuery('weapons');
+		await vi.advanceTimersByTimeAsync(300);
+		expect(store.roomsBusy).toBe(true);
 		store.hide();
 		expect(store.query).toBe('');
 		expect(store.open).toBe(false);
+		expect(signals[0].aborted).toBe(true);
+		expect(store.roomsBusy).toBe(false);
+		// a request that was still waiting for the pause is not sent after the palette closed
+		void store.show();
+		store.setQuery('hall');
+		store.hide();
+		await vi.advanceTimersByTimeAsync(500);
+		expect(deps.rooms).toHaveBeenCalledTimes(1);
 	});
 });

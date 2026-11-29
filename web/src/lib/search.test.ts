@@ -40,10 +40,14 @@ describe('search index', () => {
 	});
 
 	it('an empty query lists the pages', () => {
-		const g = searchIndex(index(), '  ');
+		// more pages than a group keeps for a typed query: with nothing typed none is left out
+		const many = Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, label: `Page ${i}`, href: `/p${i}` }));
+		const g = searchIndex(buildIndex(tables(), 1.83, many), '  ');
 		expect(g).toHaveLength(1);
 		expect(g[0].kind).toBe('page');
 		expect(g[0].label).toBe(KIND_LABEL.page);
+		expect(g[0].entries.map((e) => e.href)).toEqual(many.map((p) => p.href));
+		expect(g[0].more).toBe(0);
 	});
 
 	it('ranks an exact name over a prefix over a word start over a substring', () => {
@@ -53,8 +57,11 @@ describe('search index', () => {
 	});
 
 	it('finds a record by its number', () => {
-		const g = searchIndex(index(), '11').find((x) => x.kind === 'monsters')!;
-		expect(g.entries[0].number).toBe(11);
+		// 'Rat 11' starts a word with the digits and has the shorter name, and still comes after record 11
+		const t = { ...tables(), monsters: [monster(12, 'Rat 11'), monster(11, 'Giant Rat')] };
+		const g = searchIndex(buildIndex(t, 1.83, pages), '11').find((x) => x.kind === 'monsters')!;
+		expect(g.entries.map((e) => e.number)).toEqual([11, 12]);
+		expect(g.entries[0].href).toBe('/monsters/11');
 	});
 
 	it('keeps six per kind and counts the rest', () => {
@@ -67,9 +74,7 @@ describe('search index', () => {
 	it('groups in a fixed order', () => {
 		const rooms = roomEntries([{ map: 1, room: 2, name: 'Weapon room' }]);
 		const kinds = withRooms(searchIndex(index(), 'n'), rooms).map((g) => g.kind);
-		expect(kinds.indexOf('page')).toBeLessThan(kinds.indexOf('weapons'));
-		expect(kinds.indexOf('weapons')).toBeLessThan(kinds.indexOf('monsters'));
-		expect(kinds.indexOf('monsters')).toBeLessThan(kinds.indexOf('rooms'));
+		expect(kinds).toEqual(['page', 'weapons', 'items', 'monsters', 'rooms']);
 	});
 
 	it('reads a map/room query', () => {

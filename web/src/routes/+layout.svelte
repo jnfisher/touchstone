@@ -43,8 +43,11 @@
 		untrack(() => {
 			if (n !== undefined && lastLoad !== undefined && n !== lastLoad) {
 				void activeChar.sync();
-				// the tables the search indexed changed with the database
-				getSearchStore().refresh();
+				// the tables the search indexed changed with the database; an open palette would otherwise sit on
+				// the dropped index until it is closed and opened again
+				const search = getSearchStore();
+				search.refresh();
+				if (search.open) void search.show();
 			}
 			if (n !== undefined) lastLoad = n;
 		});
