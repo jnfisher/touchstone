@@ -84,6 +84,13 @@ describe('computed endpoints', () => {
 		expect(f.mock.calls[3][0]).toBe('/api/spell-book/class');
 	});
 
+	it('reads the art index', async () => {
+		const f = vi.fn(async (_p: string) => res(200, { items: [[7, 100]] }));
+		const api = createApi(f as unknown as typeof fetch);
+		expect(await api.artIndex()).toEqual({ items: [[7, 100]] });
+		expect(f.mock.calls[0][0]).toBe('/api/art/index');
+	});
+
 	it('fetches shop prices fresh each time', async () => {
 		const f = vi.fn(async (_p: string) => res(200, { shop: 3, items: [] }));
 		const api = createApi(f as unknown as typeof fetch);

@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Component, Snippet } from 'svelte';
+	import { kindOfFacts } from '$lib/art';
+	import ItemArt from '$lib/components/ItemArt.svelte';
 	import type { Pane, PaneKind, RefTarget } from '$lib/detail';
 	import type { SectionSlug } from '$lib/sections';
 	import DetailActions from './DetailActions.svelte';
@@ -85,6 +87,10 @@
 	);
 </script>
 
+{#snippet itemMedia()}
+	<ItemArt {number} kind={kindOfFacts(pane?.item)} size={mode === 'page' ? 'xl' : 'lg'} />
+{/snippet}
+
 <article
 	data-testid="detail"
 	data-kind={kind}
@@ -93,7 +99,7 @@
 		? 'mx-auto max-w-4xl text-sm'
 		: 'bg-card h-full overflow-auto rounded-md border text-[13px] leading-5'}
 >
-	<DetailHeader {header} {mode} hideNumber={hideNumbers} {media} />
+	<DetailHeader {header} {mode} hideNumber={hideNumbers} media={media ?? (kind === 'items' ? itemMedia : undefined)} />
 	<div class="flex flex-col gap-3 p-3">
 		<DetailActions {actions} />
 		{#if !pane}

@@ -63,6 +63,9 @@
 	{#if !item}
 		<GenericBody {pane} {ctx} />
 	{:else}
+		{#if pane.description}
+			<p data-testid="item-description" class="text-muted-foreground mb-3 italic">{pane.description}</p>
+		{/if}
 		{#if usable}
 			<div class="mb-2">
 				<Badge variant={badgeVariant(usable.tone)} data-testid="item-usable">{usable.label}</Badge>

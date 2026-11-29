@@ -7,6 +7,7 @@
 	import { evalRequest } from '$lib/character';
 	import { getCharacterStore } from '$lib/character.svelte';
 	import { paneClient, type Pane } from '$lib/detail';
+	import ItemArt from '$lib/components/ItemArt.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { DEFAULT_FILTER } from '$lib/globalfilter';
 	import { hoverSummary } from '$lib/itemdetail';
@@ -110,7 +111,10 @@
 		role="tooltip"
 		data-testid="item-hover"
 	>
-		<div class="mb-1.5 font-semibold">{shown.item.name} <span class="text-muted-foreground font-normal">({shown.item.number})</span></div>
+		<div class="mb-1.5 flex items-start gap-3">
+			<ItemArt number={shown.item.number} kind={shown.item} size="md" />
+			<div class="min-w-0 font-semibold">{shown.item.name} <span class="text-muted-foreground font-normal">({shown.item.number})</span></div>
+		</div>
 		<dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5">
 			{#each facts as f (f.label)}
 				<dt class="text-muted-foreground">{f.label}</dt>

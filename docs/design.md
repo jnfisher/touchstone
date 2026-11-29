@@ -489,7 +489,7 @@ One component, `ItemHover.svelte`, is mounted in the layout and listens on the d
 name with `data-item="<number>"`, or a grid whose row ids are item numbers with `data-item-rows` (the name cell then
 answers). Marked so far: the Gear Planner, the Weapon Simulator, the Chests tab's contents, the item links of the
 detail panes, and the Character tab's equipment (each slot's pick, the rows of its list, and a realm character's worn
-gear and inventory). No server change.
+gear and inventory). The card's first line carries the item's art (see Item art). No server change.
 
 ## Item art
 
@@ -497,3 +497,10 @@ Item pictures are generated off the server by `tools/item-art`, from the item de
 never committed. They live in `art_dir` (default `<data_dir>/art`) as `items/<number>.webp`, and the server only
 serves the files it finds there (`bin/touchstone/src/art.rs`): the index lists them, and the image route builds its
 path from a parsed item number and answers 404 for anything else.
+
+In the web, `GET /api/art/index` is read once per page load into the art store (`art.svelte.ts`); a server that
+answers 404 leaves the index empty. `ItemArt.svelte` shows the image only for an item the index lists (the one place a
+path is built is `art.ts`), and otherwise a lucide glyph chosen by the item's type, weapon type or worn slot, so
+layouts do not shift when art arrives; an image that fails to load falls back to the glyph. It sits in the header of
+an item's detail view (panel and page) and in the item popover. After new images are copied in, reloading the page
+shows them.

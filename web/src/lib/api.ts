@@ -39,6 +39,11 @@ export interface Item {
 	description: string | null;
 }
 
+/** `GET /api/art/index`: item number and the version of its image (the file's change time). */
+export interface ArtIndexJson {
+	items: [number, number][];
+}
+
 export interface MonsterAttack {
 	name: string;
 	att_type: number;
@@ -595,6 +600,9 @@ export function createApi(fetchFn: FetchFn = (...a) => fetch(...a)) {
 		// the hide_record_numbers setting decides whether names carry their numbers
 		async spellCasts(n: number): Promise<SpellCasts> {
 			return getJson(`/api/spells/${n}/casts`);
+		},
+		async artIndex(): Promise<ArtIndexJson> {
+			return getJson('/api/art/index');
 		},
 		async itemChest(n: number): Promise<Chest> {
 			return getJson(`/api/items/${n}/chest`);
