@@ -78,7 +78,9 @@ the space matters.
 
 The images go to the touchstone server's `art_dir` (default `<data_dir>/art`) as
 `items/<n>.webp` (A-003a, `docs/install-pi.md`): `rsync -a <out>/items/ host:<art_dir>/items/`.
-Masters, the manifest and any database copy stay on the GPU machine and are never committed.
+The finished WebP files are committed as `art/items/<n>.webp` (copied in by hand: `--out` inside
+the repository is refused). Masters, the manifest and any database copy stay on the GPU machine
+and are never committed.
 
 ## Template
 

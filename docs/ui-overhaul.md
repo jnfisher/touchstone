@@ -228,8 +228,13 @@ rules modules stay.
     master (about 1.4 MB each, about 1.6 GB in all) so the set can be re-sized or re-cropped
     without regenerating. Only the small WebP files (about 12 KB each at 384 px, about 14 MB in
     all) go to the server's `art_dir`. Masters are never committed or copied off magi.
-- **Storage.** Images are never committed. They live in the server's `art_dir` (default
-  `<data_dir>/art`) as `items/<number>.webp`; the server serves them and the UI shows them in the
+- **Storage.** The web-ready images are committed as `art/items/<number>.webp` (John,
+  2026-11-29): Quicksilver's items are the stock set, so the art fits stock data too (all 1,204
+  illustrated numbers exist in the stock `.mdb`; Quicksilver's 24 extra items have no art). The
+  generator never writes into the repository: a finished run is copied in by hand, and the
+  masters, manifest and database copies stay on the GPU machine. The server reads them from its
+  `art_dir` (default `<data_dir>/art`) as `items/<number>.webp`, so deploying is
+  `rsync -a art/ <data_dir>/art/`; the server serves them and the UI shows them in the
   detail header, the item popover and the character's slot grid, with the slot or type glyph as
   the fallback.
 
