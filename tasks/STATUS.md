@@ -153,6 +153,9 @@ separate PRs. Done so far (no PR numbers; see the branch log):
 | A-001a | Item description field (model field, None everywhere) |
 | A-001b | Item descriptions from live sources |
 | A-003a | Serve item art (art_dir, image and index endpoints) |
+| U-020b | Filter bar on the lists, slot and type chips, Usable by with levels ahead |
+| U-020c | vs worn columns and Upgrades only |
+| U-030a | Detail framework (the view and its parts) |
 
 A-002 (the item-art generator) is built by the Claude Code session on magi, per
 `docs/item-art-handoff.md`.
