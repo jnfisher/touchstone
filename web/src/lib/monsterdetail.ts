@@ -85,6 +85,13 @@ export interface AttackRow {
 	hitSpell: SpellRef | null;
 }
 
+/** An attack row's energy text as the amount and the "up to n a round" note, which the table sets on two lines. */
+export function energyParts(energy: string): { amount: string; note: string } {
+	const at = energy.indexOf(' (');
+	if (at < 0) return { amount: energy, note: '' };
+	return { amount: energy.slice(0, at), note: energy.slice(at + 2).replace(/\)$/, '') };
+}
+
 export function attackRows(m: MonsterFacts): AttackRow[] {
 	return m.attacks.map((a) => {
 		const cast = a.spell;

@@ -11,6 +11,7 @@ import {
 	calcLines,
 	damageRows,
 	dodgeOf,
+	energyParts,
 	itemTarget,
 	itemTargets,
 	monsterActionList,
@@ -125,6 +126,19 @@ describe('monster detail', () => {
 		]);
 		const rob: MonsterAttackFact = { ...PHYSICAL, kind: 'rob', min: 1, max: 4, accuracy: 55, max_per_round: null };
 		expect(attackRows(monster({ attacks: [rob] }))[0]).toMatchObject({ kind: 'rob', damage: '1-4', accuracy: '55', energy: '500' });
+	});
+	it('splits the energy text for the two lines of the attack table', () => {
+		expect(energyParts('500 (up to 2 a round)')).toEqual({ amount: '500', note: 'up to 2 a round' });
+		expect(energyParts('1000')).toEqual({ amount: '1000', note: '' });
+	});
+	it('puts a spell attack\'s effect on a row of its own, so the table keeps five columns', () => {
+		const html = render(DetailView, { props: { kind: 'monsters', slug: 'monsters', number: SAMPLE_MONSTER_PANE.number, pane: SAMPLE_MONSTER_PANE, mode: 'page' } }).body;
+		const table = html.slice(html.indexOf('data-testid="monster-attacks"'));
+		const head = table.slice(0, table.indexOf('</thead>'));
+		expect(head.match(/<th\b/g)?.length).toBe(5);
+		expect(head).not.toContain('Effect');
+		expect(table).toContain('data-testid="monster-attack-effect"');
+		expect(table).toContain('colspan="5"');
 	});
 
 	it('lists the facts that apply', () => {
