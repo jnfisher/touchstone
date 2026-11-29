@@ -14,8 +14,7 @@ export function durationText(rounds: number): string {
 	return rounds > 0 ? `${rounds} rounds` : 'Instant';
 }
 
-// The type lives in detail.ts; the field is read here so a server without it still gives a tile.
-type CastFacts = NonNullable<SpellFacts['cast']> & { base_duration?: number };
+type CastFacts = NonNullable<SpellFacts['cast']>;
 
 function durationTile(c: CastFacts): Tile {
 	// MME's cast calculation (CalculateSpellCast) raises a duration below 1 to 1, so `duration` alone

@@ -307,6 +307,8 @@ export interface SpellFacts {
 		max: number;
 		casts: number;
 		duration: number;
+		/** The cast level's duration before MME's cast calculation raises it to 1: 0 is an instant spell. */
+		base_duration?: number;
 		mana_cost: number;
 		chance: number;
 		oom_rounds: number;
