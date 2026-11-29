@@ -12,6 +12,7 @@ import {
 	createEvaluateClient,
 	evaluateBody,
 	EvaluateError,
+	hasSortColumn,
 	isEvalTab,
 	toColDefs,
 	unlockOrder,
@@ -318,5 +319,20 @@ describe('vs worn columns', () => {
 			'name',
 			'dmg'
 		]);
+	});
+	it('a sort from the address holds on a vs worn column, and only while the list has it', () => {
+		expect(hasSortColumn(table, 'vs_ac')).toBe(true);
+		expect(hasSortColumn(table, 'vs_enc')).toBe(true);
+		expect(hasSortColumn(table, 'name')).toBe(true);
+		// a difference the server did not compare, and the group's own id, sort nothing
+		expect(hasSortColumn(table, 'vs_dr')).toBe(false);
+		expect(hasSortColumn(table, 'vs_worn')).toBe(false);
+		expect(hasSortColumn({ columns, rows: [row] }, 'vs_ac')).toBe(false);
+		// "Unlocks at" is there only when levels ahead listed a row
+		expect(hasSortColumn(table, 'unlock')).toBe(false);
+		expect(hasSortColumn({ columns, rows: [{ ...row, unlock_level: 35 }] }, 'unlock')).toBe(true);
+		const group = toColDefs(columns, [{ col: 'vs_ac', dir: 'desc' }], { table }).find((d) => 'children' in d);
+		const kids = (group && 'children' in group ? group.children : []) as ColDef<EvalRow>[];
+		expect(kids.find((c) => c.colId === 'vs_ac')?.sort).toBe('desc');
 	});
 });

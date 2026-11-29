@@ -23,7 +23,7 @@
 	import { getCompareStore } from '$lib/compare.svelte';
 	import { COMPARE_KINDS, type CompareKind } from '$lib/compare';
 	import { paneBody, paneClient, paneKind, type Pane, type RefTarget } from '$lib/detail';
-	import { evaluateBody, evaluateClient, toColDefs as evalColDefs, type EvalRow, type EvalTable } from '$lib/evaluate';
+	import { evaluateBody, evaluateClient, hasSortColumn, toColDefs as evalColDefs, type EvalRow, type EvalTable } from '$lib/evaluate';
 	import { getGlobalFilterStore } from '$lib/globalfilter.svelte';
 	import { getMonsterFilterStore } from '$lib/monsters.svelte';
 	import { filterReset, roomsView, shopView, spellBar, spellFilters } from '$lib/explorer-state.svelte';
@@ -249,10 +249,8 @@
 		void resort;
 		if (!payload) return [];
 		// a column the list does not have (an old link, a column an option took away) sorts nothing
-		const unlocks = payload.rows.some((r) => r.unlock_level !== undefined);
-		const known = sorts.filter(
-			(s) => (s.col === 'unlock' && unlocks) || payload.columns.some((c) => c.id === s.col)
-		);
+		const table = payload;
+		const known = sorts.filter((s) => hasSortColumn(table, s.col));
 		return evalColDefs(payload.columns, known.length ? known : explorer.defaultSort, {
 			hideNumbers: settings.current.hide_record_numbers,
 			table: payload

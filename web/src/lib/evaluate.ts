@@ -225,6 +225,17 @@ export const VS_WORN_WORDS: Record<string, { label: string; hint: string }> = {
 	speed: { label: 'Speed', hint: 'Attack speed (lower is faster)' }
 };
 
+/**
+ * Whether a sort from the address names a column this table shows: one of its own, the "Unlocks at" column
+ * that levels ahead adds, or a vs worn difference. A sort on anything else (an old link, a column an option
+ * took away) is dropped, so the list keeps its default order instead of none.
+ */
+export function hasSortColumn(table: EvalTable, col: string): boolean {
+	if (table.columns.some((c) => c.id === col)) return true;
+	if (col === 'unlock') return table.rows.some((r) => r.unlock_level !== undefined);
+	return table.vs_worn?.columns.some((c) => `vs_${c.id}` === col) ?? false;
+}
+
 /** The row is the item the character wears in its slot. */
 export function isWornRow(row: EvalRow): boolean {
 	return row.vs_worn !== undefined && row.vs_worn.worn === row.number;
