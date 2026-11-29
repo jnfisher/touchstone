@@ -64,6 +64,7 @@ fn item(number: i32, name: String, limit: i32, encum: i32, item_type: i32) -> It
         in_game: true,
         obtained_from: None,
         references: None,
+        description: None,
     }
 }
 

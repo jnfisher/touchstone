@@ -96,6 +96,7 @@ fn world(data: &Value, nmr: f64) -> World {
             in_game: true,
             obtained_from: None,
             references: None,
+            description: None,
         })
         .collect();
     let monsters = table(&data["monsters"])

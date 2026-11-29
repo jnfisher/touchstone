@@ -175,6 +175,7 @@ pub(crate) fn world(data: &Value) -> World {
                 in_game: true,
                 obtained_from: Some(r.s("Obtained From")),
                 references: None,
+                description: None,
             }
         })
         .collect();

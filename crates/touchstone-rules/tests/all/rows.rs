@@ -78,6 +78,7 @@ fn item(r: &Value) -> Item {
         in_game: true,
         obtained_from: None,
         references: None,
+        description: None,
     }
 }
 
@@ -113,6 +114,7 @@ fn sundry(r: &Value) -> Item {
         in_game: true,
         obtained_from: None,
         references: None,
+        description: None,
     }
 }
 

@@ -58,6 +58,7 @@ fn world(data: &Value) -> World {
                 in_game: true,
                 obtained_from: None,
                 references: None,
+                description: None,
             }
         })
         .collect();

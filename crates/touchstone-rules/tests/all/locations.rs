@@ -99,6 +99,7 @@ fn item(r: &Value) -> Item {
         in_game: false,
         obtained_from: Some(r[5].as_str().unwrap().to_string()),
         references: None,
+        description: None,
     }
 }
 

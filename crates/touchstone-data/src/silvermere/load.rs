@@ -214,6 +214,7 @@ fn items(conn: &Connection) -> Result<Vec<Item>> {
             in_game: true,
             obtained_from: None,
             references: None,
+            description: None,
         })
     })
 }

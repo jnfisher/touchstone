@@ -94,6 +94,7 @@ pub(crate) fn world(tables: &Value) -> World {
             in_game: true,
             obtained_from: None,
             references: None,
+            description: None,
         })
         .collect();
     let spells = rows(tables, "spells")

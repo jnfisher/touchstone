@@ -153,6 +153,7 @@ fn blank_item(number: i32, name: String) -> Item {
         in_game: true,
         obtained_from: None,
         references: None,
+        description: None,
     }
 }
 
@@ -895,6 +896,7 @@ mod misc {
                     in_game: true,
                     obtained_from: Some(r.s("Obtained From")),
                     references: None,
+                    description: None,
                 }
             })
             .collect();

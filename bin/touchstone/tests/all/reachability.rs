@@ -212,6 +212,7 @@ fn world(data: &Value) -> World {
             in_game: true,
             obtained_from: Some(s(&r[1])),
             references: None,
+            description: None,
         })
         .collect();
     World::new(WorldParts {

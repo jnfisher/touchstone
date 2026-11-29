@@ -187,6 +187,7 @@ fn weapon(min: i32, max: i32) -> Item {
         in_game: true,
         obtained_from: None,
         references: None,
+        description: None,
     }
 }
 

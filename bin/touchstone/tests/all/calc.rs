@@ -42,6 +42,7 @@ pub(crate) fn item(number: i32, name: &str, price: i32, currency: i32) -> Item {
         in_game: true,
         obtained_from: None,
         references: None,
+        description: None,
     }
 }
 

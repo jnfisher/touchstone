@@ -171,6 +171,7 @@ fn item(r: &Row<'_>) -> Res<Item> {
         in_game: flag(r, "In Game")?,
         obtained_from: opt_text(r, "Obtained From")?,
         references: opt_text(r, "References")?,
+        description: None,
     })
 }
 
