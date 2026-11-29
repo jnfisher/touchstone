@@ -110,6 +110,11 @@
 	const shops = $derived(plan ? shopList(plan) : []);
 	const others = $derived(plan ? otherWays(plan) : []);
 	const changedStats = $derived(plan ? plan.stats.filter((s) => s.before !== s.after) : []);
+	// The summary names the levels the plan on show was made with (the server echoes the number), not what the form
+	// holds while the next answer is on its way. "Any" is not echoed, so that one comes from the form.
+	const aheadLabel = $derived(
+		plan ? levelsAheadLabel({ levelsAhead: form.levelsAhead === 'any' ? 'any' : plan.level_ahead }, plan.level) : ''
+	);
 	// On a sheet there is no "use another" line to say that the sheet's character could not be read, and without
 	// this the page would say "Planning..." for good. A plan made from an earlier read stays up.
 	const problem = $derived(calc.error ?? loadError ?? (who && !plan ? current.overrideError : undefined));
@@ -236,7 +241,14 @@
 							/>
 							<Button variant="outline" size="sm" data-testid="gear-levels-ahead-5" onclick={() => (form.levelsAhead = 5)}>+5</Button>
 							<Button variant="outline" size="sm" data-testid="gear-levels-ahead-10" onclick={() => (form.levelsAhead = 10)}>+10</Button>
-							<Button variant="outline" size="sm" data-testid="gear-levels-ahead-any" onclick={() => (form.levelsAhead = 'any')}>Any</Button>
+							<!-- Any shows nowhere but the box's placeholder, so the button says it is on, and a second click takes it off. -->
+							<Button
+								variant={form.levelsAhead === 'any' ? 'default' : 'outline'}
+								size="sm"
+								aria-pressed={form.levelsAhead === 'any'}
+								data-testid="gear-levels-ahead-any"
+								onclick={() => (form.levelsAhead = form.levelsAhead === 'any' ? 0 : 'any')}>Any</Button
+							>
 						</div>
 						<span class="text-muted-foreground text-xs">Keeps items that need up to that many levels more. The stats still use the character's level as it is now.</span>
 					</div>
@@ -283,7 +295,7 @@
 					<span class="text-muted-foreground">{plan.metric}</span>
 					<span class="font-semibold font-mono tabular-nums">{num(plan.before)} to {num(plan.after)}</span>
 					{#if changePct(plan.before, plan.after)}<span class="text-positive font-mono tabular-nums">{changePct(plan.before, plan.after)}</span>{/if}
-					{#if levelsAheadLabel(form, plan.level)}<span class="text-muted-foreground" data-testid="gear-levels-label">{levelsAheadLabel(form, plan.level)},</span>{/if}
+					{#if aheadLabel}<span class="text-muted-foreground" data-testid="gear-levels-label">{aheadLabel},</span>{/if}
 					<span class="text-muted-foreground">
 						with {changes.length} {changes.length === 1 ? 'change' : 'changes'}; {plan.evaluations.toLocaleString('en-US')} sets tried from {plan.candidates} items in {Math.round(plan.elapsed_ms)} ms
 					</span>

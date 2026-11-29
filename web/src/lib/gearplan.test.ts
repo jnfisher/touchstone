@@ -129,6 +129,9 @@ describe('request', () => {
 			'for level 35 (5 ahead)',
 			'for any level'
 		]);
+	});
+
+	it('reads the levels-ahead box as whole levels from 0 to 999', () => {
 		expect(['', ' 7 ', 'x', '-3', '5000', '2.9'].map(typedLevelsAhead)).toEqual([0, 7, 0, 0, 999, 2]);
 	});
 

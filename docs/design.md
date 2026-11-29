@@ -473,12 +473,12 @@ slots; on a realm character, "Try this set in the Sandbox" copies the character 
 replaces MME's Find Best, Next Best, Hold and Exclude, whose endpoint is gone (the rules module and its fixture
 test remain).
 
-The planner can plan for the character's level plus X ("Levels ahead", beside the Usable by popover's control of the
-same name): `level_ahead` (0 to 1000) on the request lifts the minimum-level rule for items that need at most that many
-levels more, and each such item is marked with the level it needs (`needs_level`, `level`). `ignore_level` now means
-any level, the form's "Any" quick pick. Only the level test moves: the sheet the sets are scored on stays the
-character's at its current level, and with `level_ahead` 0 every answer is unchanged, for the Weapon Simulator too,
-which shares the rule (`usable::offered`) and accepts the field without a control for it.
+The planner can plan for the character's level plus X ("Levels ahead", worded as the Usable by popover's control of
+the same name is): `level_ahead` (0 to 1000) on the request lifts the minimum-level rule for items that need at most
+that many levels more, and each such item is marked with the level it needs (`needs_level`, `level`). `ignore_level`
+now means any level, the form's "Any" quick pick. Only the level test moves: the sheet the sets are scored on stays
+the character's at its current level, and with `level_ahead` 0 every answer is unchanged, for the Weapon Simulator
+too, which shares the rule (`usable::offered`) and accepts the field without a control for it.
 
 ## Item popover
 
