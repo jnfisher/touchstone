@@ -94,6 +94,23 @@ export const DEFAULT_PARTY: PartyBoxes = {
 	damage_out_magic: '99999'
 };
 
+/** The party boxes that start at MME's "no limit", which the page shows as blank. */
+export const BLANK_DEFAULT_BOXES: ReadonlySet<keyof PartyBoxes> = new Set<keyof PartyBoxes>(['damage_out_physical', 'damage_out_magic']);
+
+/** What a party box stores for a typed text: a blank "no limit" box holds the default. */
+export function partyBoxValue(key: keyof PartyBoxes, text: string): string {
+	return BLANK_DEFAULT_BOXES.has(key) && text.trim() === '' ? DEFAULT_PARTY[key] : text;
+}
+
+/**
+ * What a party box shows. The text typed into it stays while it is what the box stores: someone typing the
+ * default into a "no limit" box would otherwise see it vanish under the cursor.
+ */
+export function partyBoxText(key: keyof PartyBoxes, stored: string, typed: string | undefined): string {
+	if (typed !== undefined && partyBoxValue(key, typed) === stored) return typed;
+	return BLANK_DEFAULT_BOXES.has(key) && stored === DEFAULT_PARTY[key] ? '' : stored;
+}
+
 export const DEFAULT_EXTRAS: ExtraFilters = {
 	enabled: false,
 	armour_class: NO_LIMIT,

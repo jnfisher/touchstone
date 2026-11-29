@@ -203,3 +203,17 @@ describe("client", () => {
     await expect(c.get()).rejects.toBeInstanceOf(SettingsError);
   });
 });
+
+const settingsPage = import.meta.glob("/src/lib/components/settings/SettingsPage.svelte", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+
+describe("the Settings page", () => {
+  // the web tests have no DOM to mount the page in, so the page's own source is read
+  it("opens the last character when it is the first page shown, so by-character settings are that character's", () => {
+    const src = Object.values(settingsPage)[0] ?? "";
+    expect(src).toMatch(/onMount\([\s\S]*openLastCharacter\(character\)/);
+  });
+});

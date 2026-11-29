@@ -8,7 +8,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Switch } from '$lib/components/ui/switch';
 	import { api } from '$lib/api';
-	import { getCharacterStore } from '$lib/character.svelte';
+	import { getCharacterStore, openLastCharacter } from '$lib/character.svelte';
 	import { getSettingsStore } from '$lib/settings.svelte';
 	import { getThemeStore } from '$lib/theme.svelte';
 	import { getViewStore } from '$lib/view.svelte';
@@ -64,6 +64,9 @@
 	onMount(() => {
 		let alive = true;
 		void settings.reload();
+		// opened straight from its address, as by a reload, the page still has the last character to show and save
+		// the by-character values for, as every list page does
+		void openLastCharacter(character);
 		api
 			.info()
 			.then((i) => alive && (quicksilver = i.profile?.name === 'quicksilver'))

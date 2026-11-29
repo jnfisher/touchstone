@@ -11,6 +11,7 @@ import {
 	itemNote,
 	killList,
 	levelsAheadLabel,
+	planLevelsAhead,
 	num,
 	orderedSlots,
 	otherText,
@@ -129,6 +130,17 @@ describe('request', () => {
 			'for level 35 (5 ahead)',
 			'for any level'
 		]);
+	});
+
+	it('words the levels of the plan on show, not of the form', () => {
+		// a plan made with "any" echoes level_ahead 0: the request it answers says it was "any"
+		expect(planLevelsAhead({ level_ahead: 0 }, { ignore_level: true })).toBe('any');
+		// the form has moved on to "any" while the plan for 5 is still on show
+		expect(planLevelsAhead({ level_ahead: 5 }, { ignore_level: false })).toBe(5);
+		// a server that echoes ignore_level is believed over the request
+		expect(planLevelsAhead({ level_ahead: 0, ignore_level: false }, { ignore_level: true })).toBe(0);
+		expect(planLevelsAhead({ level_ahead: 0, ignore_level: true }, undefined)).toBe('any');
+		expect(planLevelsAhead({ level_ahead: 3 }, undefined)).toBe(3);
 	});
 
 	it('reads the levels-ahead box as whole levels from 0 to 999', () => {

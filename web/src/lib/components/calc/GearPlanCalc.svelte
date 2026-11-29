@@ -25,6 +25,7 @@
 		goalSwings,
 		itemNote,
 		levelsAheadLabel,
+		planLevelsAhead,
 		killList,
 		num,
 		orderedSlots,
@@ -81,8 +82,9 @@
 		embedded = false,
 		who,
 		onwear,
-		wearLabel = 'Wear this set'
-	}: { embedded?: boolean; who?: ActiveChoice; onwear?: (equipped: number[]) => void; wearLabel?: string } = $props();
+		wearLabel = 'Wear this set',
+		wearOneLabel = 'Wear'
+	}: { embedded?: boolean; who?: ActiveChoice; onwear?: (equipped: number[]) => void; wearLabel?: string; wearOneLabel?: string } = $props();
 	// who is read once: the sheet keys this component by character
 	// svelte-ignore state_referenced_locally
 	const current = useCurrentCharacter(who?.kind === 'sandbox' ? { store: getSandboxStore() } : undefined);
@@ -113,11 +115,9 @@
 	const shops = $derived(plan ? shopList(plan) : []);
 	const others = $derived(plan ? otherWays(plan) : []);
 	const changedStats = $derived(plan ? plan.stats.filter((s) => s.before !== s.after) : []);
-	// The summary names the levels the plan on show was made with (the server echoes the number), not what the form
-	// holds while the next answer is on its way. "Any" is not echoed, so that one comes from the form.
-	const aheadLabel = $derived(
-		plan ? levelsAheadLabel({ levelsAhead: form.levelsAhead === 'any' ? 'any' : plan.level_ahead }, plan.level) : ''
-	);
+	// The summary names the levels the plan on show was made with, not what the form holds while the next answer is
+	// on its way.
+	const aheadLabel = $derived(plan ? levelsAheadLabel({ levelsAhead: planLevelsAhead(plan, calc.request) }, plan.level) : '');
 	// On a sheet there is no "use another" line to say that the sheet's character could not be read, and without
 	// this the page would say it is planning for good. A plan made from an earlier read stays up.
 	const problem = $derived(calc.error ?? loadError ?? (who && !plan ? current.overrideError : undefined));
@@ -419,7 +419,7 @@
 														data-testid="gear-wear-{s.slot}"
 														onclick={(e) => (e.stopPropagation(), wear(s.slot))}
 													>
-														Wear
+														{wearOneLabel}
 													</Button>
 												{/if}
 												{#if s.suggested}

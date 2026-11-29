@@ -4,6 +4,7 @@
 	import { api } from '$lib/api';
 	import { capNote, capOf, parseStat, statCapsClient, type StatCaps } from '$lib/statcaps';
 	import { Input } from '$lib/components/ui/input';
+	import { HintTerm } from '$lib/components/ui/hint';
 
 	let { store }: { store: CharacterStore } = $props();
 	const doc = $derived(store.doc);
@@ -47,15 +48,21 @@
 	});
 </script>
 
-<div>
-	<div class="scroll-x">
-	<div class="grid {caps?.soft_caps ? 'grid-cols-[6rem_5rem_1fr_3rem_9rem]' : 'grid-cols-[6rem_5rem_1fr_3rem]'} items-center gap-x-2 gap-y-1.5 text-sm">
+<!-- A container: the panel is narrow beside the sheet on a desktop and wide on a phone, so its own width decides
+     whether the Quicksilver range has a column or a line under each stat. Either way nothing scrolls sideways. -->
+<div class="@container">
+	<div
+		class="grid {caps?.soft_caps
+			? 'grid-cols-[auto_auto_minmax(0,1fr)_auto] @md:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto]'
+			: 'grid-cols-[auto_auto_minmax(0,1fr)_auto]'} items-center gap-x-3 gap-y-1.5 text-sm"
+		data-testid="char-stats"
+	>
 		<span></span><span class="text-muted-foreground text-xs">Base</span>
-		<span class="text-muted-foreground text-xs">With bless and gear</span>
-		<span class="text-muted-foreground text-xs">CP</span>
-		{#if caps?.soft_caps}<span class="text-muted-foreground text-xs">Quicksilver range</span>{/if}
+		<span class="text-muted-foreground text-xs"><HintTerm text="With bless and gear">Total</HintTerm></span>
+		<span class="text-muted-foreground text-right text-xs"><HintTerm text="Character points this stat costs">CP</HintTerm></span>
+		{#if caps?.soft_caps}<span class="text-muted-foreground hidden text-xs @md:block">Quicksilver range</span>{/if}
 		{#each STAT_NAMES as name, i (name)}
-			<span class="text-muted-foreground">{ev?.stat_labels[i] ?? `${name}:`}</span>
+			<span class="text-muted-foreground whitespace-nowrap">{ev?.stat_labels[i] ?? `${name}:`}</span>
 			<Input
 				type="text"
 				numeric
@@ -64,18 +71,22 @@
 				value={doc.stats[i]}
 				oninput={(e) => setStat(i, e.currentTarget)}
 				data-testid="char-stat-{i}"
-				class="w-16"
+				class="w-14"
 			/>
-			<span class="tabular-nums" data-testid="char-stat-value-{i}">
+			<span class="tabular-nums whitespace-nowrap" data-testid="char-stat-value-{i}">
 				{ev ? ev.stat_values[i] : ''}
 				{#if ev && ev.stat_bonus[i] !== 0}
 					<span class="text-muted-foreground text-xs">({ev.stat_bonus[i] > 0 ? '+' : ''}{ev.stat_bonus[i]})</span>
 				{/if}
 			</span>
-			<span class="text-muted-foreground text-xs tabular-nums">{cps ? cps.stat_costs[i] : ''}</span>
-			{#if caps?.soft_caps}<span class="text-muted-foreground text-xs" data-testid="char-stat-cap-{i}">{capNote(capOf(caps, i))}</span>{/if}
+			<span class="text-muted-foreground text-right text-xs tabular-nums">{cps ? cps.stat_costs[i] : ''}</span>
+			{#if caps?.soft_caps}
+				<!-- narrow: a line of its own under the stat, under the boxes; wide: the fifth column -->
+				<span class="text-muted-foreground col-span-3 col-start-2 -mt-1 text-xs @md:col-span-1 @md:col-start-auto @md:mt-0" data-testid="char-stat-cap-{i}"
+					>{capNote(capOf(caps, i))}</span
+				>
+			{/if}
 		{/each}
-	</div>
 	</div>
 	{#if cps}
 		<dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-sm" data-testid="char-cps">

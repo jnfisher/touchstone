@@ -9,7 +9,7 @@
 	import { getRealmStore } from '$lib/realm.svelte';
 	import { fullName, realmClient } from '$lib/realm';
 	import { PARTY_MAX, partyFromRealm } from '$lib/partyrealm';
-	import { DEFAULT_PARTY, type PartyBoxes } from '$lib/monsters';
+	import { BLANK_DEFAULT_BOXES, partyBoxText, partyBoxValue, type PartyBoxes } from '$lib/monsters';
 
 	let { ondamage }: { ondamage?: (damage: number) => void } = $props();
 
@@ -57,15 +57,15 @@
 		{ key: 'damage_out_physical', label: 'Physical damage per round' },
 		{ key: 'damage_out_magic', label: 'Magic damage per round' }
 	];
-	// The damage boxes start at MME's "no limit", which the page shows as blank.
-	const BLANK_DEFAULT = new Set<keyof PartyBoxes>(['damage_out_physical', 'damage_out_magic']);
+	// What was typed into each box, so the box keeps showing it (see partyBoxText); a fill writes the store only.
+	let drafts = $state<Partial<Record<keyof PartyBoxes, string>>>({});
 
 	function shown(key: keyof PartyBoxes): string {
-		return BLANK_DEFAULT.has(key) && party[key] === DEFAULT_PARTY[key] ? '' : party[key];
+		return partyBoxText(key, party[key], drafts[key]);
 	}
 	function typed(key: keyof PartyBoxes, text: string) {
-		const value = BLANK_DEFAULT.has(key) && text.trim() === '' ? DEFAULT_PARTY[key] : text;
-		store.setParty({ [key]: value });
+		drafts[key] = text;
+		store.setParty({ [key]: partyBoxValue(key, text) });
 	}
 </script>
 
@@ -112,7 +112,7 @@
 						inputmode="decimal"
 						class="w-24"
 						maxlength={6}
-						placeholder={BLANK_DEFAULT.has(b.key) ? 'no limit' : undefined}
+						placeholder={BLANK_DEFAULT_BOXES.has(b.key) ? 'no limit' : undefined}
 						value={shown(b.key)}
 						oninput={(e) => typed(b.key, e.currentTarget.value)}
 						data-testid="mf-party-{b.key}"

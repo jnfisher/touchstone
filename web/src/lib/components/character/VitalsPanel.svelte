@@ -10,12 +10,15 @@
 	const doc = $derived(store.doc);
 	const tile = 'bg-muted/50 rounded-md border px-3 py-2';
 	const tileLabel = 'text-muted-foreground text-[11px] font-medium';
+	const wide = 'col-span-2 @md:col-span-1';
 </script>
 
-<div>
+<!-- A container: hit points and mana carry the longest lines, so in a narrow panel each takes the full width and
+     no figure is split across lines; the short tiles stay two to a row. -->
+<div class="@container">
 	{#if ev}
 		<div class="grid grid-cols-2 gap-2 text-sm" data-testid="char-vitals">
-			<div class={tile}>
+			<div class="{tile} {wide}" data-testid="char-hp-tile">
 				<div class={tileLabel}>Hit points</div>
 				<div data-testid="char-hp">{ev.hp.caption ?? ''}</div>
 				{#if ev.hp.min !== null && ev.hp.max !== null}
@@ -24,7 +27,7 @@
 				<div class="text-muted-foreground text-xs whitespace-pre-line">{(ev.hp.rest_caption ?? '').replace(/\r\n/g, '\n')}</div>
 				{#if ev.hp.error_text}<div class="text-destructive text-xs">{ev.hp.error_text}</div>{/if}
 			</div>
-			<div class={tile}>
+			<div class="{tile} {wide}" data-testid="char-mana-tile">
 				<div class={tileLabel}>Mana</div>
 				<div data-testid="char-mana">{ev.mana.max_caption ?? 'None'}</div>
 				<div class="text-muted-foreground text-xs whitespace-pre-line">{(ev.mana.regen_caption ?? '').replace(/\r\n/g, '\n')}</div>

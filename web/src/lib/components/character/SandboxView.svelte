@@ -50,6 +50,10 @@
 	async function resetCharacter() {
 		await options.resetAllCharacterFields();
 	}
+	const COMBAT_HINT = 'Choose the attack, backstab and healing';
+	const COMBAT_BLOCKED = 'Pick a class and race first: the attacks depend on them';
+	const combatReady = $derived(store.doc.class !== null && store.doc.race !== null);
+	const combatLabel = $derived(`Combat${store.evaluated?.attack_name ? `: ${store.evaluated.attack_name}` : ''}`);
 	let combat = $state(false);
 	let combatGoto = $state<{ backstab?: number; spell?: number }>();
 	// a menu's "Set Combat Backstab Weapon" / "Set as Combat Attack/Heal Spell" opens the setup on that choice
@@ -81,18 +85,22 @@
 			data-testid="char-delete">Delete</Button
 		>
 		<Button variant="outline" onclick={() => options.pasteCharacter()} data-testid="char-paste">Import from game text</Button>
-		<Hint text="Choose the attack, backstab and healing">
-			{#snippet children(props)}
-				<Button
-					{...props}
-					variant="outline"
-					disabled={store.doc.class === null || store.doc.race === null}
-					onclick={() => (combat = true)}
-					data-testid="char-combat"
-					>Combat{store.evaluated?.attack_name ? `: ${store.evaluated.attack_name}` : ''}</Button
-				>
-			{/snippet}
-		</Hint>
+		{#if combatReady}
+			<Hint text={COMBAT_HINT}>
+				{#snippet children(props)}
+					<Button {...props} variant="outline" onclick={() => (combat = true)} data-testid="char-combat">{combatLabel}</Button>
+				{/snippet}
+			</Hint>
+		{:else}
+			<!-- as for the resets: the disabled button takes no pointer or focus, so the wrapper carries the reason -->
+			<Hint text={COMBAT_BLOCKED}>
+				{#snippet children(props)}
+					<span {...props} class="inline-flex rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50" data-testid="char-combat-why">
+						<Button variant="outline" disabled data-testid="char-combat">{combatLabel}</Button>
+					</span>
+				{/snippet}
+			</Hint>
+		{/if}
 		{#if realmActive}
 			<!-- a disabled Button takes no pointer events or focus, so the reason sits on a wrapper that takes both -->
 			<Hint text={RESET_BLOCKED}>
@@ -103,7 +111,8 @@
 		{:else}
 			<span class="inline-flex gap-2">{@render resets()}</span>
 		{/if}
-		<span class="text-muted-foreground ml-auto text-xs" data-testid="char-status">{statusText}</span>
+		<!-- a live region, so "Saving..." and what follows it are heard as well as seen -->
+		<span role="status" aria-live="polite" class="text-muted-foreground ml-auto text-xs" data-testid="char-status">{statusText}</span>
 	</div>
 
 	{#if loadError}<ErrorState inline class="mb-2" error={loadError} />{/if}

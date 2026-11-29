@@ -24,8 +24,16 @@
 		input,
 		isActive,
 		onActive,
-		onCopy
-	}: { detail: RealmDetail; input: CharacterDoc | undefined; isActive: boolean; onActive: () => void; onCopy: () => void } = $props();
+		onCopy,
+		onTry
+	}: {
+		detail: RealmDetail;
+		input: CharacterDoc | undefined;
+		isActive: boolean;
+		onActive: () => void;
+		onCopy: () => void;
+		onTry: (doc: CharacterDoc) => Promise<string | undefined>;
+	} = $props();
 
 	let plannerOpen = $state(false);
 	const id = $derived(detail.identity);
@@ -70,7 +78,7 @@
 	</SheetSection>
 
 	<SheetSection title="Gear Planner" testid="sheet-planner" collapsible bind:open={plannerOpen}>
-		<SheetPlanner who={{ kind: 'realm', id: detail.id }} {input} />
+		<SheetPlanner who={{ kind: 'realm', id: detail.id }} {input} ontry={onTry} />
 	</SheetSection>
 
 	<SheetSection title="About" testid="sheet-about">

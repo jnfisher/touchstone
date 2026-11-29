@@ -24,7 +24,7 @@
 	import { filterReset, roomsView, shopView } from '$lib/explorer-state.svelte';
 	import { characterCharm, effectiveCharm } from '$lib/shopdetail';
 	import { getDamageStore } from '$lib/monsterdamage.svelte';
-	import { damageWho, promptAction, promptId, type DamagePrompt } from '$lib/monsterdamage';
+	import { damageWho, promptAction, promptId, triedAfter, type DamagePrompt } from '$lib/monsterdamage';
 	import { DEFAULT_CONTROLS } from '$lib/monsters';
 	import { monsterFilterControls } from '$lib/monsterfilters';
 	import {
@@ -221,13 +221,17 @@
 	// only the next prompt reads it. A run that could not start, failed or was cancelled is MME's "No", so the
 	// same question is acted on once.
 	let tried: string | undefined;
+	let seenHandClears = untrack(() => damage.handClears);
 	async function calculateFirst(q: DamagePrompt) {
 		// a run is under way: it bumps damage.version when it ends and the list asks again
 		if (damage.busy) return;
 		if (promptAction(q, tried) === 'calculate') {
-			tried = promptId(q);
+			const id = promptId(q);
+			tried = id;
 			const who = damageWho(q.mode, store.doc.name, monsterBoxes.partyNames);
-			if (await damage.calculate(store.doc, q.mode, monsterBoxes.controls.party, who)) return;
+			const stored = await damage.calculate(store.doc, q.mode, monsterBoxes.controls.party, who);
+			tried = triedAfter(stored, id);
+			if (stored) return;
 		}
 		await damage.dismiss(q);
 	}
@@ -270,12 +274,16 @@
 		const isMonsters = tab === 'monsters';
 		// a calculation or clear changes what the list shows
 		if (isMonsters) void damage.version;
+		// the first list after a Clear by hand shows the cleared damage; the next change of the inputs asks again
+		const handClears = isMonsters ? damage.handClears : seenHandClears;
+		const ask = handClears === seenHandClears;
+		seenHandClears = handClears;
 		const body = evaluateBody(
 			$state.snapshot(store.doc),
 			$state.snapshot(bar.filter),
 			{
 				...(isMonsters
-					? { monsters: { ...$state.snapshot(monsterBoxes.controls), ask_damage: true } }
+					? { monsters: { ...$state.snapshot(monsterBoxes.controls), ask_damage: ask } }
 					: {}),
 				...(spec ? spec.options(values) : {}),
 				// "Set Weapon/Spell Combat Calc. to Mob" from the monsters' menu

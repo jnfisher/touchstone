@@ -63,3 +63,27 @@ describe('the sheets', () => {
 		expect(src).toContain('learned_spells.filter(');
 	});
 });
+
+// The web tests have no DOM to mount a sheet in, so these read the sheets' own source.
+const src = (name: string) => Object.entries(files).find(([k]) => k.endsWith(`/${name}`))?.[1] ?? '';
+
+describe('the sheets, loose ends', () => {
+	it('the spell list retries a failed request and shows no table under the error', () => {
+		const s = src('SheetSpells.svelte');
+		expect(s).toMatch(/<ErrorState[^>]*onretry=\{retry\}/);
+		expect(s).toMatch(/\{#if error\}[\s\S]*\{:else if !table\}\s*<LoadingState/);
+	});
+	it('a realm sheet tries a planned set through the page, which queues it with the picks', () => {
+		expect(src('SheetPlanner.svelte')).not.toContain('copyToSandbox');
+		expect(src('CharacterTab.svelte')).toMatch(/onTry=\{\(doc\) => copy\(sheet\.id, doc\)\}/);
+		expect(src('CharacterTab.svelte')).toMatch(/async function copy\(id: number, doc\?: CharacterDoc\)[\s\S]*?await inTurn\(/);
+	});
+	it("a realm sheet's per-row button says it goes to the Sandbox, as the whole set's does", () => {
+		expect(src('SheetPlanner.svelte')).toContain('wearOneLabel="Try in the Sandbox"');
+	});
+	it('the Combat button says why while it is disabled, and the save status is announced', () => {
+		const s = src('SandboxView.svelte');
+		expect(s).toMatch(/<Hint text=\{COMBAT_BLOCKED\}>[\s\S]*?<span \{\.\.\.props\}[\s\S]*?disabled data-testid="char-combat"/);
+		expect(s).toMatch(/role="status" aria-live="polite"[^>]*data-testid="char-status"/);
+	});
+});

@@ -3,6 +3,8 @@ import {
 	DEFAULT_CONTROLS,
 	freshControls,
 	MONSTER_FILTER_KEY,
+	partyBoxText,
+	partyBoxValue,
 	readControls,
 	sanitize,
 	writeControls
@@ -94,5 +96,23 @@ describe('monster filter store', () => {
 		expect(store.controls.hp).toBe(DEFAULT_CONTROLS.hp);
 		expect(store.controls.extras).toEqual(DEFAULT_CONTROLS.extras);
 		expect(store.controls.party.size).toBe('3');
+	});
+});
+
+describe('party boxes', () => {
+	it('a blank damage box holds "no limit", and shows blank for it', () => {
+		expect(partyBoxValue('damage_out_physical', ' ')).toBe('99999');
+		expect(partyBoxValue('hp', '')).toBe('');
+		expect(partyBoxText('damage_out_physical', '99999', undefined)).toBe('');
+		expect(partyBoxText('hp', '400', undefined)).toBe('400');
+	});
+	it('keeps showing what was typed, the default included', () => {
+		expect(partyBoxText('damage_out_magic', '99999', '99999')).toBe('99999');
+		expect(partyBoxText('damage_out_magic', '9999', '9999')).toBe('9999');
+		expect(partyBoxText('damage_out_magic', '99999', '')).toBe('');
+	});
+	it('shows the stored value once something else wrote the box', () => {
+		expect(partyBoxText('damage_out_physical', '120', '99999')).toBe('120');
+		expect(partyBoxText('damage_out_physical', '99999', '120')).toBe('');
 	});
 });

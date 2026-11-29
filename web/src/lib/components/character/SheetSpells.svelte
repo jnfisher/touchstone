@@ -31,6 +31,8 @@
 
 	let shown = $state(false);
 	let everyLevel = $state(false);
+	// a retry asks again for the same character: the effect reads this so the same snapshot is sent once more
+	let attempt = $state(0);
 	let table = $state.raw<EvalTable>();
 	let sortAscending = $state(true);
 	let error = $state<string>();
@@ -55,6 +57,7 @@
 		if (!shown || !doc || doc.class === null) return;
 		const snap = $state.snapshot(doc);
 		const every = everyLevel;
+		void attempt;
 		let stale = false;
 		const timer = setTimeout(() => {
 			void run(snap, every, () => stale);
@@ -109,6 +112,12 @@
 	async function runMenu(id: ActionId) {
 		return ctx ? actions.run(id, ctx) : undefined;
 	}
+	function retry() {
+		// back to the loading state: the table from before the failure is not this request's answer
+		error = undefined;
+		table = undefined;
+		attempt++;
+	}
 	function open(r: EvalRow) {
 		void goto(recordPath('spells', r.number));
 	}
@@ -137,7 +146,7 @@
 	{#if shown && hasClass}
 		{#if error}
 			<!-- a failed request leaves the previous answer in `table`; showing it under the error would pass it off as current -->
-			<ErrorState what="the spells" {error} />
+			<ErrorState what="the spells" {error} onretry={retry} testid="sheet-spells-error" />
 		{:else if !table}
 			<LoadingState label="spells" rows={4} testid="sheet-spells-loading" />
 		{:else if table.rows.length}

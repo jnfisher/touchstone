@@ -10,6 +10,7 @@ import {
 	progressText,
 	promptAction,
 	promptId,
+	triedAfter,
 	type DamagePrompt,
 	type DamageStatus
 } from './monsterdamage';
@@ -27,6 +28,12 @@ describe('monster damage requests', () => {
 		// new defenses are a new question
 		expect(promptAction({ ...q, key: 'b' }, tried)).toBe('calculate');
 		expect(promptAction({ ...q, dialog: 'recalc_party' }, tried)).toBe('calculate');
+	});
+
+	it('a run that stored the damage forgets the question, so the same question after a Clear calculates again', () => {
+		const q: DamagePrompt = { dialog: 'calc_char', title: 't', message: 'm', mode: 'char', key: 'a' };
+		expect(promptAction(q, triedAfter(true, promptId(q)))).toBe('calculate');
+		expect(promptAction(q, triedAfter(false, promptId(q)))).toBe('dismiss');
 	});
 
 	it('needs a class and a race, as the sims need the defenses', () => {

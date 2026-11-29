@@ -193,6 +193,8 @@
 				>
 					{running ? 'Running...' : 'Run simulation'}
 				</Button>
+				<!-- the button's label is seen, not heard: a screen reader is told here that the run started -->
+				<span role="status" aria-live="polite" class="sr-only" data-testid="sim-running">{running ? 'Running the simulation' : ''}</span>
 			</div>
 			{#if loadError}<ErrorState inline error={loadError} />{/if}
 		</div>

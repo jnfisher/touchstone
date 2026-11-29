@@ -78,6 +78,18 @@ export function levelsAheadLabel(form: Pick<GearPlanForm, 'levelsAhead'>, level:
 	return form.levelsAhead > 0 ? `for level ${level + form.levelsAhead} (${form.levelsAhead} ahead)` : '';
 }
 
+/**
+ * The levels ahead a plan was made with. The answer echoes `level_ahead`; "any" is `ignore_level`, which the answer
+ * carries when the server echoes it and the request it answers says otherwise. The form is not asked: it may already
+ * hold the next choice while this plan is still on show.
+ */
+export function planLevelsAhead(
+	plan: Pick<GearPlanResult, 'level_ahead' | 'ignore_level'>,
+	sent: { ignore_level?: boolean } | undefined
+): number | 'any' {
+	return (plan.ignore_level ?? sent?.ignore_level) ? 'any' : plan.level_ahead;
+}
+
 /** What the levels-ahead box holds for a typed text: whole levels, 0 to 999, blank for none. */
 export function typedLevelsAhead(text: string): number {
 	const n = Math.trunc(Number(text.trim() || '0'));
@@ -171,6 +183,8 @@ export interface GearPlanResult {
 	passes: number;
 	level: number;
 	level_ahead: number;
+	/** Echoed by servers that have it; otherwise the request that made the plan says. */
+	ignore_level?: boolean;
 	skipped: { number: number; name: string }[];
 	unmet: string[];
 	elapsed_ms: number;

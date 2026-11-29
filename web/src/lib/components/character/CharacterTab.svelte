@@ -7,6 +7,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, type ClassRec, type Race } from '$lib/api';
+	import type { CharacterDoc } from '$lib/character';
 	import {
 		copyToSandbox,
 		getActiveCharacter,
@@ -152,19 +153,23 @@
 		if (s.kind === 'realm' && !noRealm && realm.selected !== s.id) void realm.select(s.id);
 	});
 
-	async function copy(id: number) {
+	// "Copy to sandbox", and the planner's "Try ... in the Sandbox" with the set it planned (`doc`): either replaces
+	// the Sandbox's character, so it waits its turn with the picks. Resolves to the error, if any.
+	async function copy(id: number, doc?: CharacterDoc): Promise<string | undefined> {
 		copyError = undefined;
 		const mine = ++picks;
-		let copied = false;
+		let failed: string | undefined;
 		await inTurn(async () => {
 			try {
-				await copyToSandbox(sandbox, await realmClient.input(id));
-				copied = true;
+				await copyToSandbox(sandbox, doc ?? (await realmClient.input(id)));
 			} catch (e) {
-				copyError = { id, text: e instanceof Error ? e.message : String(e) };
+				failed = e instanceof Error ? e.message : String(e);
 			}
 		});
-		if (copied && mine === picks) await go({ kind: 'sandbox' });
+		// the planner shows its own failure beside its buttons
+		if (failed !== undefined && !doc) copyError = { id, text: failed };
+		if (failed === undefined && mine === picks) await go({ kind: 'sandbox' });
+		return failed;
 	}
 </script>
 
@@ -247,6 +252,7 @@
 							isActive={active.realmId === sheet.id}
 							onActive={() => active.select({ kind: 'realm', id: sheet.id })}
 							onCopy={() => void copy(sheet.id)}
+							onTry={(doc) => copy(sheet.id, doc)}
 						/>
 					{:else}
 						<LoadingState label="the character" shape="panel" testid="pick-hint" />

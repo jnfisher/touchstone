@@ -54,7 +54,7 @@ describe('shortcuts', () => {
 		expect(listFilterIn(page({ '[data-list-filter]': box }))).toBe(box);
 		// a page with no list (Rooms, a calculator)
 		expect(listFilterIn(page({}))).toBeUndefined();
-		// the Spell Book, a question or the Settings dialog over the list: focus stays in the dialog
+		// a question or another dialog over the list: focus stays in the dialog
 		expect(listFilterIn(page({ '[data-list-filter]': box, '[aria-modal="true"]': {} }))).toBeUndefined();
 	});
 	it('sees an open modal dialog, which Ctrl K does not open the palette over', () => {

@@ -18,7 +18,8 @@
 	} = $props();
 </script>
 
-<!-- The name stays in view while the rest scrolls. With art beside it the header is some 100 px tall (176 on a
+<!-- The name wraps rather than being cut: a long record name is read in full in a narrow panel. The name stays in
+     view while the rest scrolls. With art beside it the header is some 100 px tall (176 on a
      page), too much to pin, so it scrolls away with the art. -->
 <header data-testid="detail-header" class="bg-card flex items-start gap-3 border-b px-3 py-2 {media ? '' : 'sticky top-0 z-10'}">
 	{@render media?.()}
@@ -27,7 +28,7 @@
 			<svelte:element
 				this={mode === 'page' ? 'h1' : 'h3'}
 				data-testid="detail-name"
-				class="font-display min-w-0 truncate font-semibold {mode === 'page' ? 'text-2xl' : 'text-sm'}"
+				class="font-display min-w-0 font-semibold break-words {mode === 'page' ? 'text-2xl' : 'text-sm'}"
 			>
 				{header.name}
 			</svelte:element>

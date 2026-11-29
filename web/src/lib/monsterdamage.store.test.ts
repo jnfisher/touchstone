@@ -147,6 +147,17 @@ describe('monster damage store', () => {
 		await store.characterChanged(4);
 		expect(raw.clear).toHaveBeenCalledTimes(1);
 	});
+
+	it('counts the Clears asked for, not those of a character load', async () => {
+		const { client } = fake();
+		const store = createDamageStore(client);
+		await store.characterChanged(3);
+		await store.characterChanged(4);
+		expect(store.handClears).toBe(0);
+		await store.clear();
+		expect(store.handClears).toBe(1);
+		expect(store.version).toBe(2);
+	});
 });
 
 describe('who the damage was calculated for', () => {

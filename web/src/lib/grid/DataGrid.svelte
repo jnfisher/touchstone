@@ -66,7 +66,7 @@
 		onCount?: (n: number) => void;
 		/** Total width of the columns plus scrollbar, once sized; the list pane's natural width. */
 		onWidth?: (w: number) => void;
-		/** Ctrl/Shift-click select several rows (the Item Manager); selection is then `selectedIds`. */
+		/** Ctrl/Shift-click select several rows; selection is then `selectedIds`. */
 		multiSelect?: boolean;
 		/** Row ids shown as selected in multi-select mode; changes are applied without echoing back. */
 		selectedIds?: string[];
@@ -74,7 +74,7 @@
 		onSelectionIds?: (ids: string[]) => void;
 		/** A right-click on a row (the context menu's row); the row is selected first, as MME's lists do. */
 		onRowContext?: (row: T, ids: string[]) => void;
-		/** A double-click on a row (the Spell Book opens the spell in its tab). */
+		/** A double-click on a row (the character sheet's spell list opens the spell's page). */
 		onRowDoubleClick?: (row: T) => void;
 		/** A click or tap on a row, unlike a selection change not fired by the arrow keys (the Chests tab's link rows); on a phone also Enter or Space on the focused row. */
 		onRowClick?: (row: T) => void;

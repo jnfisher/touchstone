@@ -1,4 +1,4 @@
-// The Options menu's monster damage actions (`/api/monster-damage/*`): MME's Calculate Monster Damage vs Character and
+// The monster damage actions (`/api/monster-damage/*`): MME's Calculate Monster Damage vs Character and
 // vs Party, and Clear Calculated Monster Damage. The server runs the simulations and keeps the arrays; this module
 // shapes the requests and the progress text.
 import type { CharacterDoc } from './character';
@@ -47,6 +47,15 @@ export function promptId(q: DamagePrompt): string {
  */
 export function promptAction(q: DamagePrompt, tried: string | undefined): 'calculate' | 'dismiss' {
 	return tried === promptId(q) ? 'dismiss' : 'calculate';
+}
+
+/**
+ * The question the list remembers after its calculation for question `id`: none once the damage was stored, so the
+ * same question met again (after a Clear) calculates again; the question itself when the run stored nothing, so
+ * the next meeting takes MME's "No".
+ */
+export function triedAfter(stored: boolean, id: string): string | undefined {
+	return stored ? undefined : id;
 }
 
 export const emptyStatus = (): DamageStatus => ({
