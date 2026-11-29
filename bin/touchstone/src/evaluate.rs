@@ -9,6 +9,10 @@
 //! A response is `{columns, rows}`. `columns[0]` is the `#` column (the `ListItem` text), so a
 //! row's `cells` line up one to one with `columns`; a row MME left half built (a VB6 error stopped
 //! its procedure) is padded with empty cells.
+//!
+//! Beside that, the Weapons and Armour lists answer what `crate::list_filters` adds (facet counts,
+//! the comparison with the worn item), and a row that is only listed because of the "levels ahead"
+//! option says the level it unlocks at. None of it changes a cell.
 
 use std::sync::Arc;
 
@@ -19,19 +23,20 @@ use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use axum::response::IntoResponse;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use touchstone_model::World;
+use touchstone_model::{Item, World};
 use touchstone_rules::Profile;
 use touchstone_rules::attack::EquippedGlobals;
 use touchstone_rules::character::{
     AttackTypeMud, Character as MmeCharacter, CharacterProfile, PartyFilter,
     populate_character_profile, set_current_attack_type_config,
 };
+use touchstone_rules::equip::WEAPON_SLOT;
 use touchstone_rules::exp_per_hour::ExpPerHourSettings;
 use touchstone_rules::filters::{
     AbilityFilter, AllReachable, Answer, ArmourFilter, DamagePrompts, FilterEnv, MonsterAdd,
     MonsterDialog, MonsterExtras, MonsterFilter, MonsterFilterInputs, ProfileRequest, SpellFilter,
-    SpellFilterEnv, WeaponEntry, WeaponFilter, filter_armour, filter_monsters, filter_spells,
-    filter_sundry, filter_weapons,
+    SpellFilterEnv, WeaponAdd, WeaponEntry, WeaponFilter, filter_armour, filter_monsters,
+    filter_spells, filter_sundry, filter_weapons,
 };
 use touchstone_rules::gear::Character as GlobalChar;
 use touchstone_rules::lairs::{
@@ -55,6 +60,10 @@ use touchstone_vb6::{Currency, Rnd};
 use crate::calc::{ApiResult, Body, bad, not_found};
 use crate::character::CharacterDto;
 use crate::detail::nmr_ver;
+use crate::list_filters::{
+    ARMOUR_COMPARED, ArmourControls, Facets, ItemRows, RowExtra, RowVsWorn, VsWornTable,
+    WEAPON_COMPARED, WeaponControls, only_ahead, unlock_level,
+};
 use crate::monster_damage::{Mode, Snapshot, char_defense_description, party_key};
 use crate::settings::CharacterBlock;
 use crate::state::AppState;
@@ -154,6 +163,14 @@ pub struct Options {
     /// `AddMonster2LV` straight from the record, so a compare row is the explorer's row for the same record.
     /// Weapons, armour, spells and monsters read it; a record that does not exist adds no row.
     pub numbers: Option<Vec<i32>>,
+    /// The Weapons tab's filter boxes (card U-020a).
+    pub weapons: WeaponControls,
+    /// The Armour tab's filter boxes.
+    pub armour: ArmourControls,
+    /// Weapons, armour: compare each row with what the character in use wears in its slot.
+    pub vs_worn: bool,
+    /// Keep only the rows `vs_worn` marks as an upgrade; it needs `vs_worn` and a character in use.
+    pub upgrades_only: bool,
 }
 
 /// The Spells tab's filter boxes (`cmbSpellMagery` and the rest). `Default` is what `ResetFilterOptions` leaves in them,
@@ -409,6 +426,10 @@ pub struct GlobalFilterBody {
     pub alignment: i32,
     /// `txtGlobalMinLVL`.
     pub min_item_level: i32,
+    /// "Levels ahead": with `use_character`, also list what the character can use this many
+    /// levels on. Only the level the filters test moves; the rows are still worked out for the
+    /// character as it is.
+    pub level_ahead: i32,
 }
 
 impl Default for GlobalFilterBody {
@@ -420,6 +441,7 @@ impl Default for GlobalFilterBody {
             level: MAX_LEVEL,
             alignment: 0,
             min_item_level: 0,
+            level_ahead: 0,
         }
     }
 }
@@ -435,6 +457,9 @@ impl GlobalFilterBody {
         }
         if !(0..=MAX_LEVEL).contains(&self.min_item_level) {
             return Err(bad(format!("min_item_level must be 0 to {MAX_LEVEL}")));
+        }
+        if !(0..=MAX_LEVEL).contains(&self.level_ahead) {
+            return Err(bad(format!("level_ahead must be 0 to {MAX_LEVEL}")));
         }
         if !(0..=3).contains(&self.alignment) {
             return Err(bad(
@@ -482,6 +507,7 @@ impl Options {
             return Err(bad(format!("numbers has more than {MAX_NUMBERS} entries")));
         }
         self.spells.validate()?;
+        self.weapons.validate()?;
         Ok(())
     }
 }
@@ -517,6 +543,12 @@ pub struct RowJson {
     /// The record number (0 for the surprise punch, which has no record).
     pub number: i32,
     pub cells: Vec<CellJson>,
+    /// The row is listed only because of `level_ahead`: the level the character can use it from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unlock_level: Option<i32>,
+    /// With `vs_worn`: the row against the item worn in its slot.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vs_worn: Option<RowVsWorn>,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -530,6 +562,13 @@ pub struct Table {
     /// stopped there, so the list is empty. The page asks, acts on the answer and asks for the list again.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub prompt: Option<DamagePromptJson>,
+    /// Weapons (`type`), Armour (`slot`): how many rows each value of that filter would list with
+    /// the request's other filters as they are.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub facets: Option<Facets>,
+    /// With `vs_worn` and a character in use: the compared columns and the worn items' values.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vs_worn: Option<VsWornTable>,
 }
 
 /// One of `FilterMonsters`' yes/no/cancel questions.
@@ -583,7 +622,7 @@ impl DamagePromptJson {
     }
 }
 
-fn sort_number(n: f64) -> SortKey {
+pub(crate) fn sort_number(n: f64) -> SortKey {
     let n = if n.is_finite() { n } else { 0.0 };
     let num = if n.fract() == 0.0 && n.abs() < 1e15 {
         serde_json::Number::from(n as i64)
@@ -594,7 +633,7 @@ fn sort_number(n: f64) -> SortKey {
 }
 
 /// `StripNumFmt` then `Val`, which is how MME's numeric list sort reads a cell.
-fn numeric_value(s: &str) -> f64 {
+pub(crate) fn numeric_value(s: &str) -> f64 {
     let t: String = s.chars().filter(|c| *c != ',' && *c != '$').collect();
     vb::val(t.trim())
 }
@@ -722,6 +761,7 @@ fn columns(tab: Tab) -> Vec<Col> {
 }
 
 /// The finished list: the rows, and whatever the build changed about the headers.
+#[derive(Default)]
 struct Built {
     rows: Vec<Row>,
     /// `(column index, header)` pairs that replace the defaults.
@@ -733,6 +773,10 @@ struct Built {
     /// Some monster was filtered out: MME's "*Monsters*" caption.
     filtered: bool,
     prompt: Option<DamagePromptJson>,
+    /// What each row carries beside its cells: empty, or as long as `rows`.
+    extras: Vec<RowExtra>,
+    facets: Option<Facets>,
+    vs_worn: Option<VsWornTable>,
 }
 
 /// The Monsters list's `ColumnHeaders.Add` texts by data version. Most cells carry the number MME sorts by in their tag.
@@ -798,10 +842,12 @@ fn to_table(tab: Tab, built: Built) -> Table {
             numeric: c.numeric,
         })
         .collect();
+    let mut extras = built.extras.into_iter();
     let rows = built
         .rows
         .iter()
         .map(|r| {
+            let extra = extras.next().unwrap_or_default();
             let number = vb::val(&r.text) as i32;
             let mut cells = Vec::with_capacity(cols.len());
             cells.push(CellJson {
@@ -828,7 +874,12 @@ fn to_table(tab: Tab, built: Built) -> Table {
                     color: cell.and_then(|c| c.fore_color),
                 });
             }
-            RowJson { number, cells }
+            RowJson {
+                number,
+                cells,
+                unlock_level: extra.unlock_level,
+                vs_worn: extra.vs_worn,
+            }
         })
         .collect();
     Table {
@@ -836,6 +887,8 @@ fn to_table(tab: Tab, built: Built) -> Table {
         rows,
         filtered: built.filtered,
         prompt: built.prompt,
+        facets: built.facets,
+        vs_worn: built.vs_worn,
     }
 }
 
@@ -858,6 +911,8 @@ pub(crate) struct Ctx<'a> {
     /// `chkGlobalFilter.Value = 1`: the lists keep to what `who` can use. True too for a filter
     /// that has its own values and no character (`state` is then `None`).
     pub(crate) filter_on: bool,
+    /// The global filter's "levels ahead" when the character is used, else 0.
+    pub(crate) level_ahead: i32,
     /// `nEquippedItem`.
     pub(crate) equipped_items: [i32; 20],
     /// The attack choice of the character that came with the request, used or not: MME keeps its
@@ -887,6 +942,12 @@ type ApiError = (StatusCode, String);
 
 /// `FilterEnv` over the list tabs: `bOnlyInGame` is on, as the data the tabs show is the in-game data.
 fn filter_env<'a>(ctx: &'a Ctx<'a>) -> FilterEnv<'a> {
+    filter_env_at(ctx, ctx.who.level)
+}
+
+/// [`filter_env`] as if the global filter's level were `level`: what "levels ahead" asks the
+/// filters, everything else about the character staying as it is.
+fn filter_env_at<'a>(ctx: &'a Ctx<'a>, level: i32) -> FilterEnv<'a> {
     let martial = ctx.state.as_ref().map_or([0.0; 3], |st| {
         std::array::from_fn(|k| st.stats.stat_tag[37 + k].map_or(0.0, |t| vb::val(&vb::cstr(t))))
     });
@@ -895,10 +956,25 @@ fn filter_env<'a>(ctx: &'a Ctx<'a>) -> FilterEnv<'a> {
         world: ctx.world,
         only_in_game: true,
         global_filter: ctx.filter_on,
-        who: ctx.who,
+        who: GlobalChar { level, ..ctx.who },
         equipped: ctx.equipped_items,
         martial_skill: martial,
     }
+}
+
+/// The level the second filter pass of "levels ahead" tests, when the request asks for one.
+fn ahead_level(ctx: &Ctx) -> Option<i32> {
+    (ctx.level_ahead > 0).then(|| (ctx.who.level + ctx.level_ahead).min(MAX_LEVEL))
+}
+
+/// Whether the rows are compared with what the character wears.
+fn compares(ctx: &Ctx, opts: &Options) -> bool {
+    opts.vs_worn && ctx.state.is_some()
+}
+
+/// The ids of a tab's list columns, in order.
+fn column_ids(tab: Tab) -> Vec<&'static str> {
+    columns(tab).iter().map(|c| c.id).collect()
 }
 
 fn ability_filter(opts: &Options) -> AbilityFilter {
@@ -947,7 +1023,7 @@ fn weapons(ctx: &Ctx, opts: &Options) -> Built {
             .collect();
         return plain(rows);
     }
-    let filter = WeaponFilter {
+    let mut filter = WeaponFilter {
         calc_combat: opts.calc_combat,
         slow_85: opts.slow_85,
         combo: Some(attack),
@@ -955,43 +1031,122 @@ fn weapons(ctx: &Ctx, opts: &Options) -> Built {
         ability: ability_filter(opts),
         ..WeaponFilter::default()
     };
+    opts.weapons.apply(&mut filter);
+    let (list, ability_numeric) = weapon_list(ctx, opts, &env, &wopts, &filter, attack);
+    // a type's count is the length of the list that type alone gives, so the types stay open
+    let counts = if opts.weapons.types.is_empty() {
+        list.type_counts()
+    } else {
+        let open = WeaponFilter {
+            handed: [true; 4],
+            ..filter.clone()
+        };
+        weapon_list(ctx, opts, &env, &wopts, &open, attack)
+            .0
+            .type_counts()
+    };
+    let (rows, extras, vs_worn) = list.into_parts();
+    Built {
+        rows,
+        ability_numeric,
+        extras,
+        facets: Some(Facets::from([("type", counts)])),
+        vs_worn,
+        ..Built::default()
+    }
+}
+
+/// The Weapons list one filter gives: `FilterWeapons`, a second time at the later level for
+/// "levels ahead", `AddWeapon2LV` for every row, then the comparison with the worn weapon. Also
+/// answers whether the Ability column sorts as numbers.
+fn weapon_list<'w>(
+    ctx: &Ctx<'w>,
+    opts: &Options,
+    env: &RowEnv,
+    wopts: &WeaponOptions,
+    filter: &WeaponFilter,
+    attack: i32,
+) -> (ItemRows<'w>, bool) {
+    let world: &'w World = ctx.world;
     let profile_for = |req: ProfileRequest| {
         let mud = AttackTypeMud::from_code(req.mud).unwrap_or(AttackTypeMud::Normal);
         ctx.profile(mud, req.weapon)
     };
     // the tabs have no dialogs: a character without backstab skill is calculated anyway
-    let list = filter_weapons(
-        &filter_env(ctx),
-        &env,
-        &filter,
-        false,
-        &profile_for,
-        &mut |_| Answer::Yes,
-    );
-    let mut rows = Vec::new();
-    for entry in list.entries {
-        match entry {
-            WeaponEntry::Built(r) => rows.push(r),
-            WeaponEntry::Add(a) => {
-                let ch = CharacterState::attack_profile_of(&profile_for(a.profile));
-                let args = WeaponArgs {
-                    ability: a.ability,
-                    attack_type: a.attack_type,
-                    force_calc: a.force_calc,
-                };
-                let item = a.item.and_then(|n| ctx.world.get_item(n));
-                rows.extend(add_weapon_row(&env, item, &ch, &wopts, &args));
+    let run = |fenv: &FilterEnv| {
+        filter_weapons(fenv, env, filter, false, &profile_for, &mut |_| Answer::Yes)
+    };
+    let record = |e: &WeaponEntry| match e {
+        WeaponEntry::Add(a) => a.item,
+        WeaponEntry::Built(_) => None,
+    };
+    let row_of = |a: &WeaponAdd, item: Option<&Item>| {
+        let ch = CharacterState::attack_profile_of(&profile_for(a.profile));
+        let args = WeaponArgs {
+            ability: a.ability,
+            attack_type: a.attack_type,
+            force_calc: a.force_calc,
+        };
+        add_weapon_row(env, item, &ch, wopts, &args)
+    };
+
+    let base = run(&filter_env(ctx));
+    let ahead = ahead_level(ctx).map_or_else(Vec::new, |level| {
+        only_ahead(
+            &base.entries,
+            run(&filter_env_at(ctx, level)).entries,
+            record,
+        )
+    });
+    // every item row of a list is added with the same arguments: the worn weapon's row takes them
+    let like = base
+        .entries
+        .iter()
+        .find_map(|e| match e {
+            WeaponEntry::Add(a) if a.item.is_some() => Some(*a),
+            _ => None,
+        })
+        .unwrap_or(WeaponAdd {
+            item: None,
+            ability: 0,
+            attack_type: attack,
+            force_calc: false,
+            profile: ProfileRequest {
+                use_character: true,
+                mud: attack,
+                weapon: 0,
+            },
+        });
+
+    let mut list = ItemRows::default();
+    for (entries, later) in [(base.entries, false), (ahead, true)] {
+        for entry in entries {
+            match entry {
+                WeaponEntry::Built(r) => list.push(r, None, None),
+                WeaponEntry::Add(a) => {
+                    let item = a.item.and_then(|n| world.get_item(n));
+                    if let Some(row) = row_of(&a, item) {
+                        let unlocks = item.filter(|_| later).map(unlock_level);
+                        list.push(row, item, unlocks);
+                    }
+                }
             }
         }
     }
-    Built {
-        rows,
-        headers: Vec::new(),
-        ability_numeric: list.numeric_ability_sort,
-        nmr: 0.0,
-        filtered: false,
-        prompt: None,
+    if compares(ctx, opts) {
+        list.compare(
+            &WEAPON_COMPARED,
+            &column_ids(Tab::Weapons),
+            world,
+            &ctx.equipped_items,
+            |slot| slot == WEAPON_SLOT,
+            |item| row_of(&like, Some(item)),
+        );
+        if opts.upgrades_only {
+            list.keep_upgrades();
+        }
     }
+    (list, base.numeric_ability_sort)
 }
 
 fn armour(ctx: &Ctx, opts: &Options) -> Built {
@@ -1004,24 +1159,71 @@ fn armour(ctx: &Ctx, opts: &Options) -> Built {
                 .collect(),
         );
     }
-    let filter = ArmourFilter {
+    let mut filter = ArmourFilter {
         ability: ability_filter(opts),
         ..ArmourFilter::default()
     };
-    let list = filter_armour(&filter_env(ctx), &filter, ctx.filter_on);
-    let rows = list
-        .entries
-        .iter()
-        .filter_map(|a| add_armour_row(ctx.world.get_item(a.item)?, a.ability))
-        .collect();
+    opts.armour.apply(&mut filter);
+    let list = armour_list(ctx, opts, &filter);
+    // a slot's count is the length of the list that slot gives, so the slot stays open
+    let counts = if opts.armour.slot.is_none() {
+        list.slot_counts()
+    } else {
+        let open = ArmourFilter {
+            worn: 0,
+            ..filter.clone()
+        };
+        armour_list(ctx, opts, &open).slot_counts()
+    };
+    let (rows, extras, vs_worn) = list.into_parts();
     Built {
         rows,
-        headers: Vec::new(),
-        ability_numeric: false,
-        nmr: 0.0,
-        filtered: false,
-        prompt: None,
+        extras,
+        facets: Some(Facets::from([("slot", counts)])),
+        vs_worn,
+        ..Built::default()
     }
+}
+
+/// The Armour list one filter gives: `FilterArmour`, a second time at the later level for "levels
+/// ahead", `AddArmour2LV` for every row, then the comparison with what is worn.
+fn armour_list<'w>(ctx: &Ctx<'w>, opts: &Options, filter: &ArmourFilter) -> ItemRows<'w> {
+    let world: &'w World = ctx.world;
+    let base = filter_armour(&filter_env(ctx), filter, ctx.filter_on).entries;
+    let ahead = ahead_level(ctx).map_or_else(Vec::new, |level| {
+        only_ahead(
+            &base,
+            filter_armour(&filter_env_at(ctx, level), filter, ctx.filter_on).entries,
+            |a| Some(a.item),
+        )
+    });
+    let mut list = ItemRows::default();
+    for (entries, later) in [(&base, false), (&ahead, true)] {
+        for a in entries {
+            let Some(item) = world.get_item(a.item) else {
+                continue;
+            };
+            if let Some(row) = add_armour_row(item, a.ability) {
+                list.push(row, Some(item), later.then(|| unlock_level(item)));
+            }
+        }
+    }
+    if compares(ctx, opts) {
+        // every row of the list shows the same ability, and so does a worn item's row
+        let ability = base.first().map_or(0, |a| a.ability);
+        list.compare(
+            &ARMOUR_COMPARED,
+            &column_ids(Tab::Armour),
+            world,
+            &ctx.equipped_items,
+            |slot| slot != WEAPON_SLOT,
+            |item| add_armour_row(item, ability),
+        );
+        if opts.upgrades_only {
+            list.keep_upgrades();
+        }
+    }
+    list
 }
 
 fn spells(ctx: &Ctx, opts: &Options) -> Built {
@@ -1079,24 +1281,39 @@ fn spells(ctx: &Ctx, opts: &Options) -> Built {
         },
         |l| l.to_string(),
     );
-    let list = filter_spells(
-        &SpellFilterEnv {
-            usable: &usable,
-            use_character: ctx.filter_on,
-            global_class: ctx.who.class,
-            global_level: vb::val(&header_level),
-        },
-        &opts.spells.filter(),
-        &t_char,
-        false,
-    );
-    let rows = list
-        .entries
-        .iter()
-        .filter_map(|n| ctx.world.get_spell(*n))
-        .filter_map(|s| add_spell_row(&env, s, &profile, &sopts, false))
-        .map(|r| r.row)
-        .collect();
+    let spell_env = SpellFilterEnv {
+        usable: &usable,
+        use_character: ctx.filter_on,
+        global_class: ctx.who.class,
+        global_level: vb::val(&header_level),
+    };
+    let filter = opts.spells.filter();
+    let list = filter_spells(&spell_env, &filter, &t_char, false);
+    // levels ahead: the same filter asked about the later level, for the spells it adds
+    let ahead = ahead_level(ctx).map_or_else(Vec::new, |level| {
+        let later = CharacterProfile {
+            level,
+            ..t_char.clone()
+        };
+        only_ahead(
+            &list.entries,
+            filter_spells(&spell_env, &filter, &later, false).entries,
+            |n| Some(*n),
+        )
+    });
+    let mut rows = Vec::new();
+    let mut extras = Vec::new();
+    for (entries, later) in [(&list.entries, false), (&ahead, true)] {
+        for s in entries.iter().filter_map(|n| ctx.world.get_spell(*n)) {
+            if let Some(r) = add_spell_row(&env, s, &profile, &sopts, false) {
+                rows.push(r.row);
+                extras.push(RowExtra {
+                    unlock_level: later.then_some(s.req_level),
+                    vs_worn: None,
+                });
+            }
+        }
+    }
     // FilterSpells: the column reads "Cast" when the character's chance is shown
     let headers = if list.cast_header {
         vec![(6, "Cast")]
@@ -1106,10 +1323,9 @@ fn spells(ctx: &Ctx, opts: &Options) -> Built {
     Built {
         rows,
         headers,
-        ability_numeric: false,
-        nmr: 0.0,
         filtered: list.filtered && !list.cancelled,
-        prompt: None,
+        extras,
+        ..Built::default()
     }
 }
 
@@ -1329,11 +1545,8 @@ fn monsters(
                     .collect();
                 return Built {
                     rows,
-                    headers: Vec::new(),
-                    ability_numeric: false,
                     nmr: ctx.nmr,
-                    filtered: false,
-                    prompt: None,
+                    ..Built::default()
                 };
             }
             let computed = if filter.extras.reachable_only {
@@ -1405,10 +1618,10 @@ fn monsters(
             Built {
                 rows,
                 headers,
-                ability_numeric: false,
                 nmr: ctx.nmr,
                 filtered: list.filtered && !list.cancelled,
                 prompt,
+                ..Built::default()
             }
         },
     )
@@ -1427,11 +1640,7 @@ fn sundry(ctx: &Ctx, opts: &Options) -> Built {
 fn plain(rows: Vec<Row>) -> Built {
     Built {
         rows,
-        headers: Vec::new(),
-        ability_numeric: false,
-        nmr: 0.0,
-        filtered: false,
-        prompt: None,
+        ..Built::default()
     }
 }
 
@@ -1472,6 +1681,7 @@ pub(crate) fn prepare<'a>(
     let mut equipped_items = [0; 20];
     let mut attack = None;
     let mut filter_on = false;
+    let mut level_ahead = 0;
     if let Some(g) = req.global_filter.as_ref().filter(|g| !g.use_character) {
         // the bar's own values: the character, if one came along, stays out of it
         filter_on = true;
@@ -1527,6 +1737,8 @@ pub(crate) fn prepare<'a>(
                 min_item_level,
             };
             equipped_items = ch.equipped;
+            // only the bar's own "use character" carries it; a bar with its own level has no later level
+            level_ahead = req.global_filter.as_ref().map_or(0, |g| g.level_ahead);
         }
     }
     let accuracy_tag = state
@@ -1543,6 +1755,7 @@ pub(crate) fn prepare<'a>(
         accuracy_tag,
         who,
         filter_on,
+        level_ahead,
         equipped_items,
         attack,
         reach: None,

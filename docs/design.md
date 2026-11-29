@@ -115,6 +115,40 @@ the UI fetches whole tables once and filters and sorts in the browser:
   line up with `columns` (the `#` column first), each `{text, sort, color?}`. A character is used
   when sent with `global_filter: true`; without one, MME's no-character view. Cached per request
   until the data reloads. Monsters (exp/hr, damage) are a later card.
+  The Weapons and Armour lists also take the controls of MME's own filters and answer four things
+  beside the rows; these are touchstone's own, they only add to a response, and no cell changes
+  (`bin/touchstone/src/list_filters.rs`):
+  - `options.weapons` `{types, include_limited, max_speed, max_str, min_damage, magic_level,
+    non_magic, backstab_only}` and `options.armour` `{slot, types, no_limit, non_magic}` are
+    written into the ported `WeaponFilter` and `ArmourFilter`, so `FilterWeapons` and
+    `FilterArmour` still decide what is listed. `types` are `1h_blunt`, `2h_blunt`, `1h_sharp`,
+    `2h_sharp` and `natural`, `silk`, `ninja`, `leather`, `chainmail`, `scalemail`, `platemail`;
+    an empty list means all. `slot` is one of the 18 places of MME's "worn" box (`nowhere`,
+    `head`, `hands`, `finger`, `feet`, `arms`, `back`, `neck`, `legs`, `waist`, `torso`,
+    `off_hand`, `wrist`, `ears`, `worn`, `eyes`, `face`, `everywhere`). A number left out keeps
+    MME's default for its box.
+  - `facets`: `{"type": {"1h_blunt": n, ...}}` on Weapons and `{"slot": {"head": n, ...}}` on
+    Armour, every key present. A count is the number of item rows the list would hold with that
+    value chosen and the request's other filters as they are: when the request chooses one itself,
+    the same steps run once more with that one control open.
+  - `global_filter.level_ahead` (0 to 999, used only with `use_character`; Weapons, Armour and
+    Spells): the ported filter runs a second time with the character's level raised by that much
+    (capped at 999), and the records only that pass lists are added after the list for the
+    character's own level. Each of those rows has `rows[].unlock_level`, the level it asks for (an
+    item's ability 135, a spell's required level). Only the level the filter tests moves: every
+    cell is still worked out for the character as it is.
+  - `options.vs_worn` (Weapons and Armour, with a character in use): `rows[].vs_worn`
+    `{slot, worn, deltas, upgrade}` compares a row with the item in its equipment slot (0 to 19;
+    `worn` is 0 for an empty slot, which compares as zeros), and the table's `vs_worn`
+    `{columns: [{id, header, of, better}], worn: [{slot, slot_name, number, name, values}]}` names
+    the compared columns and the worn items. The values are read back from the cells of the list's
+    own rows (`of` is the list column), so a difference cannot disagree with the numbers beside
+    it: AC, DR, Enc, Acc and Crits for armour, Dmg/Rnd, Acc, Crits, Speed and Enc for weapons. A
+    worn item is compared with its own slot; another ring with the first empty finger, else the
+    first; a wrist item with the first wrist. `upgrade` is more damage per round for a weapon, and
+    for armour better in at least one of AC, DR, Acc and Crits and worse in none.
+  - `options.upgrades_only` (with `vs_worn` and a character in use) drops the rows whose
+    `vs_worn` is absent or not an upgrade, after the ported filter ran; the facet counts follow.
 - `POST /api/paste/character` with `{character, text, answers}`: the game's `stat`, `inventory`,
   `spells` and `powers` output in, the character and MME's question boxes out ("Import from game
   text"). A question that has no answer yet comes back as `needs_answer`; the page asks it and

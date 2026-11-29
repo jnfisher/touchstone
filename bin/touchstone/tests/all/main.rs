@@ -11,6 +11,7 @@ mod equip;
 mod evaluate;
 mod find_best;
 mod gear_plan;
+mod list_filters;
 mod map;
 mod monster_damage;
 mod monster_sim;

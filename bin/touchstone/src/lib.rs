@@ -13,6 +13,7 @@ mod detail;
 pub mod equip;
 pub mod evaluate;
 pub mod gear_plan;
+pub mod list_filters;
 pub mod map;
 pub mod monster_damage;
 pub mod monster_sim;

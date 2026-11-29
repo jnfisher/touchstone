@@ -282,7 +282,7 @@ fn world_with(data: &Value, items_from: Option<Vec<Item>>) -> World {
     .unwrap()
 }
 
-fn fixture() -> Value {
+pub(crate) fn fixture() -> Value {
     let path =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rules/rows.json");
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
@@ -300,7 +300,7 @@ fn router(fx: &Value) -> axum::Router {
     ))
 }
 
-async fn post(app: &axum::Router, uri: &str, body: &Value) -> (StatusCode, Value) {
+pub(crate) async fn post(app: &axum::Router, uri: &str, body: &Value) -> (StatusCode, Value) {
     let req = Request::builder()
         .method("POST")
         .uri(uri)
@@ -315,7 +315,7 @@ async fn post(app: &axum::Router, uri: &str, body: &Value) -> (StatusCode, Value
     (status, v)
 }
 
-fn case<'a>(fx: &'a Value, id: &str) -> &'a Value {
+pub(crate) fn case<'a>(fx: &'a Value, id: &str) -> &'a Value {
     fx["cases"]
         .as_array()
         .unwrap()
@@ -325,7 +325,7 @@ fn case<'a>(fx: &'a Value, id: &str) -> &'a Value {
 }
 
 /// The loaded character of a case, as the wire character (global filter on, as the explorer sends).
-fn character(fx: &Value, c: &Value) -> Value {
+pub(crate) fn character(fx: &Value, c: &Value) -> Value {
     let setup = &fx["header"]["setup"]["forms"]["frmMain"];
     let forms = &c["inputs"]["forms"]["frmMain"];
     let g = &c["inputs"]["globals"];
@@ -775,13 +775,13 @@ fn filter_items(fx: &Value) -> Vec<Item> {
     out
 }
 
-fn filters_fixture() -> Value {
+pub(crate) fn filters_fixture() -> Value {
     let path =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rules/filters.json");
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
-fn filters_router() -> axum::Router {
+pub(crate) fn filters_router() -> axum::Router {
     let rows = fixture();
     let ours = filters_fixture();
     let info = SourceInfo {
@@ -798,7 +798,7 @@ fn filters_router() -> axum::Router {
 
 /// The record numbers of a response, in number order: MME adds rows in the order of its table
 /// (the Access file's physical order), the world keeps them by number, and the grid sorts anyway.
-fn numbers(got: &Value) -> Vec<String> {
+pub(crate) fn numbers(got: &Value) -> Vec<String> {
     let mut n: Vec<i64> = got["rows"]
         .as_array()
         .unwrap()
@@ -810,7 +810,7 @@ fn numbers(got: &Value) -> Vec<String> {
 }
 
 /// The record numbers a fixture case lists, in number order (weapon rows are "number:kind").
-fn listed(case: &Value, key: &str) -> Vec<String> {
+pub(crate) fn listed(case: &Value, key: &str) -> Vec<String> {
     let mut n: Vec<i64> = case["outputs"][key]
         .as_array()
         .unwrap()
@@ -926,6 +926,8 @@ async fn bad_bar_values_are_refused() {
         json!({"alignment": -1}),
         json!({"level": 1000}),
         json!({"min_item_level": -1}),
+        json!({"level_ahead": -1}),
+        json!({"level_ahead": 1000}),
         json!({"class": -1}),
         json!({"race": 40000}),
         json!({"nonsense": 1}),
