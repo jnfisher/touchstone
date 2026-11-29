@@ -237,7 +237,11 @@ Chests list on that chest. A link to a record goes to its address, so the record
 a new tab, bookmarked and shared; every such link is built by `web/src/lib/recordurl.ts`, and
 `web/src/lib/follow.ts` finds which of Weapons, Armour and Items holds an item. The server answers
 any path outside `/api/` that is not a file of the build with the app, whose router then shows the
-page.
+page. A list's quick search, sort and selected row are the query parameters `q`, `sort`
+(`-dmg,name`: damage descending, then name) and `sel`, read and written through
+`web/src/lib/urlstate.ts` and `urlstate.svelte.ts`; other filters add their own parameters the same
+way. A change of search, sort or selection replaces the history entry and following a link adds
+one, and the browser's history is the only history: the app has no Back and Forward of its own.
 
 ## Deployment
 

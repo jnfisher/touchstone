@@ -269,9 +269,9 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
 - The two checked items are stored in `settings.json` (`jump_to_compare`, `shops_first`, off when absent as in
   `LoadSettings`). "Jump to Equip/Lists on Add" opens the Compare tab on the list that was added to.
 - The menu shortcuts (Ctrl+P, Ctrl+D, Ctrl+J, Ctrl+F2, Ctrl+F5) are not bound: the browser owns most of them.
-- Back/forward history keeps the tab and the record selected on it. MME keeps only a back stack of 50 tabs (mouse
-  back button); the port adds a forward direction, Alt+Left/Alt+Right and toolbar buttons. A move replaces the browser
-  history entry, so the browser's back button keeps its own list.
+- MME's back button (a stack of 50 tabs, on the mouse's back button) is the browser's Back and Forward here. They
+  restore the list with its search, its sort and its selected row, which are all in the address (U-011b). The app has
+  no history, buttons or Alt+Left/Alt+Right handling of its own.
 - The data version (`LoadInfo`'s version label, creation date, NMR version), the row counts and the reload of a live
   database are in the top bar's status control. MME's "this database lacks features" warnings for old NMR versions
   are not shown.

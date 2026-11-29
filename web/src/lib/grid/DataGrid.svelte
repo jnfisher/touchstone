@@ -10,6 +10,7 @@
 	} from 'ag-grid-community';
 	import { onMount, untrack } from 'svelte';
 	import { filterReset } from '$lib/explorer-state.svelte';
+	import { sortsOf, type SortSpec } from '$lib/urlstate';
 	import { getViewStore } from '$lib/view.svelte';
 	import { findNext, fitWidth, isRightAligned, loadWidths, saveWidths, toTsv, type Measure, type Widths } from './helpers';
 	import { PADS, gridThemeParams } from './theme';
@@ -41,7 +42,8 @@
 		onSelectionIds,
 		onRowContext,
 		onRowDoubleClick,
-		onRowClick
+		onRowClick,
+		onSort
 	}: {
 		rows: T[];
 		columnDefs: (ColDef<T> | ColGroupDef<T>)[];
@@ -70,6 +72,8 @@
 		onRowDoubleClick?: (row: T) => void;
 		/** A mouse click on a row, unlike a selection change not fired by the arrow keys (the Chests tab's link rows). */
 		onRowClick?: (row: T) => void;
+		/** The user sorted by a header (not a sort the column definitions applied), as the sorted columns in order. */
+		onSort?: (sorts: SortSpec[]) => void;
 	} = $props();
 
 	let host: HTMLDivElement;
@@ -281,6 +285,9 @@
 				onRowContext?.(e.data, e.api.getSelectedNodes().map((n) => n.id ?? ''));
 			},
 			onModelUpdated: (e) => onCount?.(e.api.getDisplayedRowCount()),
+			onSortChanged: (e) => {
+				if (e.source === 'uiColumnSorted') onSort?.(sortsOf(e.api.getColumnState()));
+			},
 			onFirstDataRendered: () => {
 				sizeColumns();
 				select(selectedId);

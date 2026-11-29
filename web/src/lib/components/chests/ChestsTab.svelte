@@ -4,15 +4,16 @@
 	// (docs/differences.md, "Chests tab").
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import type { RefTarget } from '$lib/detail';
 	import { pathForTarget } from '$lib/follow';
-	import { parseRecordId } from '$lib/recordurl';
 	import { dropperColumns, dropperRows, contentColumns, summaryColumns, type ChestContent, type ChestSummary, type DropperRow } from '$lib/chests';
 	import { getChestsStore } from '$lib/chests.svelte';
-	import { roomsView, selection } from '$lib/explorer-state.svelte';
+	import { roomsView } from '$lib/explorer-state.svelte';
 	import { isRoomList } from '$lib/rooms';
 	import DataGrid from '$lib/grid/DataGrid.svelte';
+	import { PARAM, readInt, readText } from '$lib/urlstate';
+	import { query } from '$lib/urlstate.svelte';
 	import SplitPane from '../SplitPane.svelte';
 
 	const store = getChestsStore();
@@ -20,18 +21,55 @@
 	const contentDefs = contentColumns();
 	const dropperDefs = dropperColumns();
 
-	let search = $state('');
+	// The quick search and the selected chest are in the address, as on every list (see ExplorerView): the box
+	// and the store lead, the address follows, and it is copied back only while this page is not writing it.
+	const urlSearch = $derived(readText(page.url.searchParams, PARAM.search));
+	let search = $state(untrack(() => urlSearch));
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
+	function stopSearchTimer() {
+		clearTimeout(searchTimer);
+		searchTimer = undefined;
+	}
+	function typed(text: string) {
+		search = text;
+		// one write when the typing pauses, not one for every letter
+		stopSearchTimer();
+		searchTimer = setTimeout(() => {
+			searchTimer = undefined;
+			query.set({ [PARAM.search]: search });
+		}, 200);
+	}
+	// not written on the way out: the text would land in the address of the page that comes next
+	onDestroy(stopSearchTimer);
+	$effect(() => {
+		const q = urlSearch;
+		untrack(() => {
+			if (searchTimer === undefined && !query.writing && search !== q) search = q;
+		});
+	});
 	let shown = $state(0);
 	let gridWidth = $state<number>();
 	let collapsed = $state(false);
 
+	const listed = (item: number) => store.list?.chests.some((c) => c.item === item) ?? false;
+	// On a second visit the list is on screen while it loads again, and a chest clicked meanwhile is not in
+	// the address yet: that click stands, not the address.
+	let chosen = false;
 	onMount(() => {
 		void store.load().then(() => {
-			// the chest the address asks for (`/chests/<n>` leads here as `?sel=<n>`), else one picked earlier, else the first in the list
-			const want = parseRecordId(page.url.searchParams.get('sel') ?? undefined) ?? selection.get('chests');
-			const first = store.list?.chests[0]?.item;
-			const pick = typeof want === 'number' && store.list?.chests.some((c) => c.item === want) ? want : first;
+			if (chosen) return;
+			// the chest the address asks for (`/chests/<n>` leads here as `?sel=<n>`), else the first in the list
+			const want = readInt(page.url.searchParams, PARAM.selected);
+			const pick = want !== undefined && listed(want) ? want : store.list?.chests[0]?.item;
 			if (pick !== undefined) void store.select(pick);
+		});
+	});
+	// Back, Forward or a link to this list named another chest
+	const urlSel = $derived(readInt(page.url.searchParams, PARAM.selected));
+	$effect(() => {
+		const n = urlSel;
+		untrack(() => {
+			if (n !== undefined && !query.writing && n !== store.selected && listed(n)) void store.select(n);
 		});
 	});
 
@@ -61,7 +99,8 @@
 			data-list-filter
 			placeholder="Search..."
 			aria-label="Search Chests"
-			bind:value={search}
+			value={search}
+			oninput={(e) => typed(e.currentTarget.value)}
 			class="bg-background border-input placeholder:text-muted-foreground focus-visible:ring-ring h-8 w-56 rounded-md border px-3 text-sm outline-none focus-visible:ring-2"
 		/>
 		<label class="flex items-center gap-1 text-sm" title="Sell prices and the average sale use this charm (50 by default)">
@@ -103,7 +142,8 @@
 						quickFilter={search}
 						storageKey="chests"
 						onSelect={(r: ChestSummary) => {
-							selection.set('chests', r.item);
+							chosen = true;
+							query.set({ [PARAM.selected]: r.item });
 							void store.select(r.item);
 						}}
 						onCount={(n) => (shown = n)}

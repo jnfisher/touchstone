@@ -20,7 +20,6 @@
 	import TopBar from '$lib/components/shell/TopBar.svelte';
 	import { getOptionsStore } from '$lib/options.svelte';
 	import { getSettingsStore } from '$lib/settings.svelte';
-	import { getNavStore } from '$lib/navhistory.svelte';
 	import SpellBookDialog from '$lib/components/SpellBookDialog.svelte';
 	import SettingsDialog from '$lib/components/settings/SettingsDialog.svelte';
 
@@ -49,23 +48,12 @@
 	// some pages read the saved settings without loading them (the Rooms list, the add-to-compare jump)
 	onMount(() => void getSettingsStore().load());
 	const options = getOptionsStore();
-	const nav = getNavStore();
-	// the app's own back/forward list (MME's nav history): every page the router shows is a visit
-	$effect(() => {
-		const path = page.url.pathname;
-		untrack(() => nav.shown(path));
-	});
 	const title = $derived(pageTitle(view.options, character.doc.name));
 
 	// the pop-out map (frmMap) is a window of its own: no rail or top bar
 	const bare = $derived(page.url.pathname === '/map');
 
 	function onKey(e: KeyboardEvent) {
-		// Alt+Left / Alt+Right: the browser's own history shortcut is kept when ours has nowhere to go
-		if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-			if ((e.key === 'ArrowLeft' ? nav.back() : nav.forward())) e.preventDefault();
-			return;
-		}
 		if (shortcutFor(e, isEditable(e.target as HTMLElement | null)) !== 'filter') return;
 		// a page with no list keeps the key: there it is just a character
 		const box = listFilterIn(document);

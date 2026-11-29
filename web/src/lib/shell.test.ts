@@ -66,6 +66,14 @@ describe('app shell', () => {
 		expect(having(new RegExp('section' + 'ForKey|key' + 'ForSection|key' + 'Lines'))).toEqual([]);
 	});
 
+	it('the app has no history of its own', () => {
+		// the browser's Back and Forward restore a list from its address; halves again, so a grep finds nothing
+		const gone: string[] = ['nav' + 'history', 'nav' + '-back', 'nav' + '-forward', 'selection' + '.set('];
+		for (const needle of gone) {
+			expect(having(needle), `${needle} is still in`).toEqual([]);
+		}
+	});
+
 	it('the lists carry the hook the / key looks for', () => {
 		// without the attribute the key does nothing and no other test notices
 		for (const file of ['ExplorerView.svelte', 'chests/ChestsTab.svelte']) {

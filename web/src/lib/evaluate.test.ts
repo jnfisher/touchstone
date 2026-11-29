@@ -94,6 +94,24 @@ describe('column mapping', () => {
 		expect(toColDefs(columns).some((d) => 'hide' in d)).toBe(false);
 		expect(defs.some((d) => 'hide' in d)).toBe(false);
 	});
+	it("names every column's sort so applying the definitions twice gives the same sort", () => {
+		const by = (id: string, list: ReturnType<typeof toColDefs>) => {
+			const d = list.find((x) => x.colId === id);
+			return [d?.sort, d?.sortIndex];
+		};
+		const two = toColDefs(columns, [
+			{ col: 'dmg', dir: 'desc' },
+			{ col: 'name', dir: 'asc' }
+		]);
+		expect(by('dmg', two)).toEqual(['desc', 0]);
+		expect(by('name', two)).toEqual(['asc', 1]);
+		// null, not undefined: the grid keeps the sort of a column whose definition says nothing
+		expect(by('num', two)).toEqual([null, null]);
+		// one spec is a list of one, and no spec leaves no column sorted
+		expect(by('name', defs)).toEqual(['asc', 0]);
+		expect(by('dmg', defs)).toEqual([null, null]);
+		expect(toColDefs(columns).map((d) => [d.sort, d.sortIndex])).toEqual([[null, null], [null, null], [null, null]]);
+	});
 });
 
 describe('client', () => {

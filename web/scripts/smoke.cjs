@@ -4,7 +4,8 @@
 const { chromium } = require('playwright');
 
 const base = process.argv[2] ?? 'http://127.0.0.1:8370';
-const tabs = ['weapons', 'armour', 'spells', 'monsters', 'shops', 'items', 'races', 'classes', 'rooms'];
+// Rooms is not here: its list is empty until a search is made.
+const tabs = ['weapons', 'armour', 'spells', 'monsters', 'shops', 'items', 'races', 'classes'];
 
 async function main() {
 	const browser = await chromium.launch();
@@ -18,7 +19,8 @@ async function main() {
 	let failed = false;
 	for (const [i, tab] of tabs.entries()) {
 		if (i > 0) await page.getByTestId(`rail-${tab}`).click();
-		await page.waitForURL(`**/${tab}`);
+		// the pathname alone: the address gains `?sel=` once a row is clicked
+		await page.waitForURL((u) => u.pathname === `/${tab}`);
 		await page.waitForSelector('.ag-row', { timeout: 20000 });
 		const rendered = await page.locator('.ag-row').count();
 		const count = (await page.getByTestId('count').innerText()).trim();
@@ -36,11 +38,14 @@ async function main() {
 		if (!ok) failed = true;
 		console.log(`${ok ? 'ok  ' : 'FAIL'} ${tab.padEnd(8)} ${count.padEnd(16)} rendered=${rendered} "${first}" -> "${second}" [${headers.join(' | ')}]`);
 	}
-	// Selection is kept per tab.
-	await page.getByTestId('rail-weapons').click();
-	await page.waitForURL('**/weapons');
-	await page.waitForSelector('.ag-row-selected');
-	console.log('ok   weapons selection restored');
+	// The selected row is in the address, so a reload comes back to it.
+	await page.goto(`${base}/weapons`);
+	await page.waitForSelector('.ag-row', { timeout: 20000 });
+	await page.locator('.ag-row').first().locator('.ag-cell').nth(1).click();
+	await page.waitForURL((u) => u.searchParams.has('sel'));
+	await page.reload();
+	await page.waitForSelector('.ag-row-selected', { timeout: 20000 });
+	console.log('ok   selection restored from the address');
 
 	if (errors.length) {
 		failed = true;

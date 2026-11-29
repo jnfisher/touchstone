@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { onMount, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import { api, type Item, type Shop, type Spell, type TableName, type TableTypes } from '$lib/api';
 	import ClassRaceBuilder from '$lib/components/ClassRaceBuilder.svelte';
 	import DetailPane from '$lib/components/DetailPane.svelte';
@@ -26,7 +26,7 @@
 	import { evaluateBody, evaluateClient, toColDefs as evalColDefs, type EvalRow, type EvalTable } from '$lib/evaluate';
 	import { getGlobalFilterStore } from '$lib/globalfilter.svelte';
 	import { getMonsterFilterStore } from '$lib/monsters.svelte';
-	import { filterReset, roomsView, selection, shopView, spellBar, spellFilters } from '$lib/explorer-state.svelte';
+	import { filterReset, roomsView, shopView, spellBar, spellFilters } from '$lib/explorer-state.svelte';
 	import { dialogs } from '$lib/dialogs.svelte';
 	import { chestRows, spellBarOptions, spellFilterOptions, spellOptionsEnabled } from '$lib/spelltools';
 	import { getDamageStore } from '$lib/monsterdamage.svelte';
@@ -43,10 +43,11 @@
 	import { spellBook } from '$lib/spellbook.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { pathForTarget } from '$lib/follow';
-	import { parseRecordId } from '$lib/recordurl';
 	import { isRoomList } from '$lib/rooms';
 	import { toColDefs } from '$lib/grid/columns';
 	import DataGrid from '$lib/grid/DataGrid.svelte';
+	import { PARAM, formatSorts, parseSorts, readInt, readText, type SortSpec } from '$lib/urlstate';
+	import { query } from '$lib/urlstate.svelte';
 
 	type Row = TableTypes[TableName];
 	let {
@@ -67,9 +68,46 @@
 	let nmr = $state(0);
 	let lookups = $state.raw<Lookups>();
 	let error = $state<string>();
-	let search = $state('');
+	// What the list shows is in its address: the quick search, the sort and the selected row. This page's own
+	// state leads (the box, the grid and the panel answer the key or click at once) and the address follows a
+	// moment later; the address is copied back only when it changes for another reason (Back, Forward, a link
+	// to this list), which is when the page is not in the middle of writing it. A Compare list has no address
+	// of its own and keeps all three to itself.
+	const urlSearch = $derived(list ? '' : readText(page.url.searchParams, PARAM.search));
+	let search = $state(untrack(() => urlSearch));
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
+	function stopSearchTimer() {
+		clearTimeout(searchTimer);
+		searchTimer = undefined;
+	}
+	function typed(text: string) {
+		search = text;
+		if (list) return;
+		// one write when the typing pauses, not one for every letter
+		stopSearchTimer();
+		searchTimer = setTimeout(() => {
+			searchTimer = undefined;
+			query.set({ [PARAM.search]: search });
+		}, 200);
+	}
+	// not written on the way out: the text would land in the address of the page that comes next
+	onDestroy(stopSearchTimer);
 	$effect(() => {
-		if (filterReset.epoch > 0) search = '';
+		const q = urlSearch;
+		untrack(() => {
+			if (!list && searchTimer === undefined && !query.writing && search !== q) search = q;
+		});
+	});
+	// "Clear all filters". Only a reset made while this list is open counts: the epoch stays above 0 for good,
+	// and acting on it at start would wipe the search and sort of an address the user has just come back to.
+	const seenReset = untrack(() => filterReset.epoch);
+	$effect(() => {
+		if (filterReset.epoch === seenReset) return;
+		untrack(() => {
+			search = '';
+			stopSearchTimer();
+			if (!list) query.set({ [PARAM.search]: null, [PARAM.sort]: null });
+		});
 	});
 	let shown = $state(0);
 	let gridWidth = $state<number>();
@@ -80,9 +118,6 @@
 	const store = getCharacterStore();
 	const settings = getSettingsStore();
 	onMount(async () => {
-		// "Show in <section>" on a record's page arrives as `?sel=<number>`: that row is selected once, here
-		const want = list ? undefined : parseRecordId(page.url.searchParams.get('sel') ?? undefined);
-		if (want !== undefined) selection.set(selKey, want);
 		void settings.load();
 		void openLastCharacter(store);
 		try {
@@ -102,11 +137,21 @@
 	const rows = $derived(table && !computedTab ? listRows(explorer, table, { nmr }) : []);
 	const columnDefs = $derived(toColDefs(explorer.columns, explorer.defaultSort));
 	const slug = $derived(explorer.slug);
-	const selKey = $derived(list ? `compare:${slug}` : slug);
-	const selectedRaw = $derived(selection.get(selKey));
+	const urlSel = $derived(list ? undefined : readInt(page.url.searchParams, PARAM.selected));
+	let picked = $state<number | undefined>(untrack(() => urlSel));
+	$effect(() => {
+		const n = urlSel;
+		untrack(() => {
+			if (!query.writing) picked = n;
+		});
+	});
+	function select(n: number) {
+		picked = n;
+		if (!list) query.set({ [PARAM.selected]: n });
+	}
 	// A compare list always has a row selected, as MME clicks the first one after a change.
 	const selectedId = $derived(
-		list && !list.numbers.includes(Number(selectedRaw)) ? list.numbers[0] : selectedRaw
+		list && !list.numbers.includes(Number(picked)) ? list.numbers[0] : picked
 	);
 	const compareKind = $derived(
 		(COMPARE_KINDS as readonly string[]).includes(slug) ? (slug as CompareKind) : undefined
@@ -148,7 +193,23 @@
 			return { ...r, key: k === 0 ? String(r.number) : `${r.number}#${k}` };
 		});
 	});
-	const evalDefs = $derived(payload ? evalColDefs(payload.columns, explorer.defaultSort) : []);
+	// The sort as a string first: the address changes with every selected row, and a new list of sorts each
+	// time would rebuild the grid's columns each time.
+	const sortText = $derived(list ? '' : readText(page.url.searchParams, PARAM.sort));
+	// A Compare list's sort, for as long as the list is on screen. The definitions name every column's sort,
+	// so without it each refresh would put the list back in its default order.
+	let listSorts = $state.raw<SortSpec[]>([]);
+	const sorts = $derived(list ? listSorts : parseSorts(sortText));
+	const evalDefs = $derived.by(() => {
+		if (!payload) return [];
+		// a column the list does not have (an old link, a column an option took away) sorts nothing
+		const known = sorts.filter((s) => payload.columns.some((c) => c.id === s.col));
+		return evalColDefs(payload.columns, known.length ? known : explorer.defaultSort);
+	});
+	function sorted(s: SortSpec[]) {
+		if (list) listSorts = s;
+		else query.set({ [PARAM.sort]: formatSorts(s, explorer.defaultSort) });
+	}
 	$effect(() => {
 		const tab = computedTab;
 		void monsterBoxes.reachRev;
@@ -405,7 +466,8 @@
 			data-list-filter
 			placeholder="Search..."
 			aria-label="Search {title}"
-			bind:value={search}
+			value={search}
+			oninput={(e) => typed(e.currentTarget.value)}
 			class="bg-background border-input placeholder:text-muted-foreground focus-visible:ring-ring h-8 w-56 rounded-md border px-3 text-sm outline-none focus-visible:ring-2"
 		/>
 		<button
@@ -540,7 +602,8 @@
 							selectedId={selectedId === undefined ? undefined : String(selectedId)}
 							quickFilter={search}
 							storageKey={list ? `compare-${slug}` : slug}
-							onSelect={(r: EvalRow) => selection.set(selKey, r.number)}
+							onSelect={(r: EvalRow) => select(r.number)}
+							onSort={sorted}
 							onRowContext={(r: EvalRow) => rowMenu(r)}
 							onCount={(n) => (shown = n)}
 							onWidth={(w) => (gridWidth = w)}
@@ -553,7 +616,7 @@
 						selectedId={selectedId === undefined ? undefined : String(selectedId)}
 						quickFilter={search}
 						storageKey={slug}
-						onSelect={(r) => selection.set(selKey, explorer.rowId(r))}
+						onSelect={(r) => select(Number(explorer.rowId(r)))}
 						onCount={(n) => (shown = n)}
 						onWidth={(w) => (gridWidth = w)}
 					/>

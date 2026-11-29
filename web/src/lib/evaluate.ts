@@ -7,6 +7,7 @@ import { characterReady, wireFilter, type GlobalFilter, type WireFilter } from '
 import type { MonsterControls } from './monsters';
 import type { DamagePrompt } from './monsterdamage';
 import type { SpellFilterBoxes } from './spelltools';
+import type { SortSpec } from './urlstate';
 
 export type EvalTab = 'weapons' | 'armour' | 'spells' | 'monsters' | 'items' | 'races' | 'classes' | 'shops';
 
@@ -129,12 +130,17 @@ export function cellClasses(numeric: boolean, color: number | undefined, id: str
 
 const upper = (v: unknown) => String(v ?? '').toUpperCase();
 
-/** Grid columns for a payload: sort and filter by `sort`, show `text`. */
+/**
+ * Grid columns for a payload: sort and filter by `sort`, show `text`. Every column's sort is named, the
+ * unsorted ones as none, so applying the definitions again leaves exactly the sort they name: the grid
+ * keeps a sort that a definition is silent about.
+ */
 export function toColDefs(
 	columns: EvalColumn[],
-	sort?: { col: string; dir: 'asc' | 'desc' },
+	sort?: SortSpec | readonly SortSpec[],
 	opts: { hideNumbers?: boolean } = {}
 ): ColDef<EvalRow>[] {
+	const sorts: readonly SortSpec[] = sort === undefined ? [] : 'col' in sort ? [sort] : sort;
 	return columns.map((c, i) => {
 		const def: ColDef<EvalRow> = {
 			colId: c.id,
@@ -152,7 +158,9 @@ export function toColDefs(
 			// MME sorts text with UCase
 			def.comparator = (a, b) => (upper(a) < upper(b) ? -1 : upper(a) > upper(b) ? 1 : 0);
 		}
-		if (sort?.col === c.id) def.sort = sort.dir;
+		const at = sorts.findIndex((s) => s.col === c.id);
+		def.sort = at < 0 ? null : sorts[at].dir;
+		def.sortIndex = at < 0 ? null : at;
 		return def;
 	});
 }
