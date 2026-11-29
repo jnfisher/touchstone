@@ -1,4 +1,4 @@
-// The Char tab's state: the character being edited, its last evaluation, and the saved list.
+// The Characters section's state: the character being edited, its last evaluation, and the saved list.
 // Edits re-evaluate after a short pause and autosave under the character's name after a longer
 // one. Timers are plain `setTimeout`s (no effects) so the store works, and tests, outside a
 // component.
@@ -101,16 +101,27 @@ export function createCharacterStore(
     saveChain = saveChain.then(async () => {
       const snapshot = $state.snapshot(doc);
       if (nameProblem(snapshot.name)) return;
+      // Which character this save is of. A load, new or paste that lands while the PUT is in flight opens
+      // another one: its file must not be taken for this one's old name and removed, nor the open
+      // character be given this one's name.
+      const was = storedName;
+      const epoch = replaced;
       saveStatus = "saving";
       try {
         await client.put(snapshot.name, snapshot);
-        // A rename leaves the old file behind unless it is removed.
-        if (storedName && storedName !== snapshot.name) {
-          await client.remove(storedName).catch(() => undefined);
+        if (replaced !== epoch) {
+          saved = await client.list();
+          return;
         }
-        storedName = snapshot.name;
-        saveStatus = "saved";
-        saveError = undefined;
+        // A rename leaves the old file behind unless it is removed.
+        if (was && was !== snapshot.name) {
+          await client.remove(was).catch(() => undefined);
+        }
+        if (replaced === epoch) {
+          storedName = snapshot.name;
+          saveStatus = "saved";
+          saveError = undefined;
+        }
         saved = await client.list();
       } catch (e) {
         saveStatus = "error";

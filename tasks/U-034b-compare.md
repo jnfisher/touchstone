@@ -209,15 +209,16 @@ The gold accent (`text-primary`) marks the best value and nothing else on this p
    - `menuactions.test.ts`: in the first test the `weaponCompare` call goes; it asserts that
      `saveList` on `weapons` and `monsterList` on `monsters` call `toggle`. Rename it 'pins a
      record from its list'. The fake `cmp` no longer needs `removeAt`.
-10. **Docs.** `docs/design.md`, "Web UI": replace "a compare pane" (or what U-034a left there)
-    with two sentences: `/compare?kind=` shows the pins of a kind side by side from
+10. **Docs.** `docs/design.md`, "Web UI": add to the end of the `**Compare.**` paragraph
+    (U-034a's sentence on pins stays; touch no other paragraph of the section) two sentences: `/compare?kind=` shows the pins of a kind side by side from
     `POST /api/evaluate/{kind}` with `options.numbers`; `sidebyside.ts` transposes the rows,
     shows differences against the first column and marks the best value where the direction
     is known.
     `docs/differences.md`, under the heading where U-034a wrote about pins: one bullet. MME's
     Compare tab is four lists, each with its own detail pane and a "Remove from Save List"
     menu entry; touchstone shows the pinned records of a kind side by side with differences
-    against the first, and every cell is the list's cell for that record.
+    against the first, and every cell is the list's cell for that record. (U-042, which may be
+    in flight beside this card, edits other sections of that file.)
 
 Test ids. Kept: `compare-nav-<kind>`, `compare-clear-all`, `compare-clear`, `compare-empty`,
 `loading`. Removed: `compare-remove` (now `compare-unpin` on each column) and, on this page,
@@ -249,7 +250,8 @@ before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes.
 - `(cd web && npx vitest run src/lib/sidebyside.test.ts src/lib/compare.test.ts src/lib/compare.store.test.ts src/lib/contextmenu.test.ts src/lib/menuactions.test.ts src/lib/controls.test.ts)` passes.
 - `test ! -e web/src/lib/components/CompareTab.svelte && test -f web/src/lib/components/compare/ComparePage.svelte && test -f web/src/lib/components/compare/SideBySide.svelte` succeeds.
-- `grep -rn "CompareTab\|weaponCompare\|armourCompare\|spellCompare\|monsterCompare\|REMOVE_ONLY\|compare-remove" web/src` prints nothing;
+- `grep -rn "CompareTab\|weaponCompare\|armourCompare\|spellCompare\|monsterCompare\|REMOVE_ONLY\|compare-remove" web/src --exclude=controls-legacy.ts` prints nothing
+  (that list keeps the names of deleted files on purpose and is not edited);
   `grep -n "CompareLoc" web/src/lib/menuactions.svelte.ts web/src/lib/contextmenu.ts` prints
   nothing; `grep -rnw "setActive\|removeAt" web/src` prints nothing.
 - `grep -nE "list\.(numbers|on)|onRemove|onClear|compare:|compare-clear|!list\b|\blist \?|#if list\b" web/src/lib/components/ExplorerView.svelte` prints nothing.
@@ -258,3 +260,4 @@ before this one.
 - `grep -rnE "(text|bg|border)-(red|green|blue|purple|orange|pink|yellow|amber)-|#[0-9a-fA-F]{6}|rgb\(" web/src/lib/components/compare web/src/lib/sidebyside.ts` prints nothing.
 - `grep -c "text-primary" web/src/lib/components/compare/SideBySide.svelte` prints `1`.
 - `git diff --stat "$BASE" -- crates bin fixtures` is empty; `tools/guard.sh` passes.
+- `grep -c "sidebyside" docs/design.md` prints at least `1`.

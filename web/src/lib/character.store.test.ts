@@ -89,6 +89,53 @@ describe("character store", () => {
     expect([...files.keys()]).toEqual(["Rob"]);
   });
 
+  it("a character opened while a save is in flight keeps its file and its name", async () => {
+    const { client, files, raw } = fakeClient();
+    files.set("Ann", { ...newDoc(), name: "Ann", level: 7 });
+    const s = createCharacterStore(client);
+    s.edit((d) => (d.name = "Bob"));
+    await s.flush();
+    // Ann's read is held at the server, and then a save of Bob (the sheet's teardown save) as well
+    let releaseGet = () => {};
+    raw.get.mockImplementationOnce(
+      (n: string) =>
+        new Promise((done) => {
+          releaseGet = () => done(structuredClone(files.get(n)!));
+        }),
+    );
+    // lets the promise chains inside the store run up to their next server call
+    const settle = async () => {
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+    };
+    const loading = s.load("Ann");
+    await settle();
+    expect(raw.get).toHaveBeenCalledTimes(1);
+    const puts = raw.put.mock.calls.length;
+    let releasePut = () => {};
+    raw.put.mockImplementationOnce(
+      (n: string, d: CharacterDoc) =>
+        new Promise((done) => {
+          releasePut = () => {
+            files.set(n, structuredClone({ ...d, name: n }));
+            done(d);
+          };
+        }),
+    );
+    const saving = s.flush();
+    await settle();
+    expect(raw.put).toHaveBeenCalledTimes(puts + 1);
+    // Ann opens while Bob's save is still out
+    releaseGet();
+    await loading;
+    releasePut();
+    await saving;
+    // without the guard Ann's file was removed as "Bob's old name" and the open character was named Bob
+    expect(raw.remove).not.toHaveBeenCalled();
+    expect([...files.keys()].sort()).toEqual(["Ann", "Bob"]);
+    expect(s.storedName).toBe("Ann");
+    expect(s.doc.name).toBe("Ann");
+  });
+
   it("reports a failed save", async () => {
     const { client, raw } = fakeClient();
     raw.put.mockRejectedValueOnce(new Error("disk full"));

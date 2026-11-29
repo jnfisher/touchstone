@@ -86,6 +86,8 @@ export interface Pane {
 	/** Monsters: the pane's list, line by line. */
 	lines?: PaneLine[];
 	compare: Compare[];
+	/** Items: the look text of a live source. */
+	description?: string;
 	charm?: number;
 	charm_label?: string;
 	errors: number[];
@@ -305,6 +307,8 @@ export interface SpellFacts {
 		max: number;
 		casts: number;
 		duration: number;
+		/** The cast level's duration before MME's cast calculation raises it to 1: 0 is an instant spell. */
+		base_duration?: number;
 		mana_cost: number;
 		chance: number;
 		oom_rounds: number;
@@ -456,17 +460,6 @@ export function linkFor(
 			return it ? { slug: itemSlug(it), id: t.number } : undefined;
 		}
 	}
-}
-
-/** The columns of the reference table: the ListItem text first, then each sub-item. */
-export function refColumns(rows: RefRow[]): number {
-	return 1 + rows.reduce((n, r) => Math.max(n, r.cells.length), 0);
-}
-
-export function refCells(r: RefRow, columns: number): string[] {
-	const out = [r.text, ...r.cells.map((c) => c.text)];
-	while (out.length < columns) out.push('');
-	return out;
 }
 
 export class PaneError extends Error {

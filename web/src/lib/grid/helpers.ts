@@ -15,6 +15,19 @@ const SAMPLE = 3000;
  * header leaves room for the sort arrow only: the filter button lies over the cell and takes no
  * width. `measureHeader` is for a header set in another face than the cells.
  */
+/**
+ * A width inside a column's own limits. The grid refuses a whole batch of widths when one of them is
+ * under a column's minimum or over its maximum, which would leave every column at the default width.
+ */
+export function clampWidth(
+  width: number,
+  min: number | null | undefined,
+  max: number | null | undefined,
+): number {
+  const low = Math.max(width, min ?? 0);
+  return max == null ? low : Math.min(low, Math.max(max, min ?? 0));
+}
+
 export function fitWidth(
   header: string,
   values: readonly string[],
@@ -99,4 +112,30 @@ export function findNext(
     if (names[i].toLowerCase().startsWith(q)) return i;
   }
   return -1;
+}
+
+/**
+ * Whether a key on a focused row stands in for a tap on it. On a phone the detail opens in a sheet only when a
+ * row is tapped, so Enter and Space do the same there; at wider widths the detail follows the focused row and
+ * Enter keeps the grid's own meaning.
+ */
+export function keyOpensRow(key: string, phone: boolean): boolean {
+  return phone && (key === "Enter" || key === " ");
+}
+
+const USER_SOURCES: ReadonlySet<string> = new Set([
+  "rowClicked",
+  "spaceKey",
+  "checkboxSelected",
+  "uiSelectAll",
+  "uiSelectAllFiltered",
+  "uiSelectAllCurrentPage",
+]);
+
+/**
+ * Whether a selection change came from the user (a click, a key, a checkbox) rather than from the grid itself:
+ * new rows that drop the selected one, or the page's own `api` selection.
+ */
+export function isUserSelection(source: string): boolean {
+  return USER_SOURCES.has(source);
 }

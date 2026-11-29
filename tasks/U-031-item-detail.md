@@ -184,8 +184,11 @@ only (`controls.test.ts` and the detail `lint.test.ts` fail on a raw `<button>` 
      files are not edited.
 7. **Docs.** `docs/design.md`: in "Item popover" replace the sentence that says the abilities,
    damage line and comparison come from the pane's text with one saying they come from the
-   pane's typed `item` (`hoverSummary`); in "Detail views" add one sentence on the item view's
-   sections.
+   pane's typed `item` (`hoverSummary`); in "Web UI" replace the one-line `**Item, spell,
+   shop, class and race views.**` paragraph U-010b left ("Not written yet (U-031).") with
+   one sentence on the item view's sections (U-033a and U-033b, which wait for this card, add
+   theirs after it; U-032 writes the `**Monster view.**` paragraph beside this card, so
+   touch no other paragraph of the section).
 
 Test ids. Kept: `item-hover`, `detail` and everything the framework owns (`pane-compare` on each
 compare table, `requirements`, `detail-tiles`, `detail-sources`). Removed: `chests` and
@@ -224,3 +227,4 @@ Decisions
   the merged cards, so do not compare with it); `tools/guard.sh` passes.
 - `grep -nE "from +['\"][^'\"]*(registry|\.svelte|components/detail)['\"]" web/src/lib/itemdetail.ts`
   prints nothing (the popover's module imports no store, no component and not the kinds).
+- `grep -c "Not written yet (U-031)" docs/design.md` prints `0` and `grep -c "hoverSummary" docs/design.md` prints at least `1`.

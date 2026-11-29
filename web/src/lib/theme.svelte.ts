@@ -38,3 +38,15 @@ export function createThemeStore(
 }
 
 export type ThemeStore = ReturnType<typeof createThemeStore>;
+
+let shared: ThemeStore | undefined;
+
+/** One theme for the whole page: the rail, the bottom bar and Settings all read and write it. */
+export function getThemeStore(): ThemeStore {
+	return (shared ??= createThemeStore(
+		typeof localStorage === 'undefined' ? undefined : localStorage,
+		(t) => {
+			if (typeof document !== 'undefined') document.documentElement.classList.toggle('dark', t === 'dark');
+		}
+	));
+}

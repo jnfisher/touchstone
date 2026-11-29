@@ -214,33 +214,88 @@ async fn buttons_follow_the_selection() {
     )
     .await;
     assert_eq!(v, json!({"class": 3, "race": null}));
-    // fixtures/rules/class_race_builder.json spellbook-09: Bard, magery 4, level 2
-    let (_, v) = call(
-        &app,
-        "POST",
-        "/api/class-race-builder/spellbook",
-        Some(&json!({"class": 9})),
-    )
-    .await;
-    assert_eq!(
-        v,
-        json!({"action": "open", "class": 9, "level": 999, "magery": 4, "magery_level": 2})
-    );
-    // spellbook-01: Warrior has no magery
-    let (_, v) = call(
-        &app,
-        "POST",
-        "/api/class-race-builder/spellbook",
-        Some(&json!({"class": 1})),
-    )
-    .await;
-    assert_eq!(v["action"], "no_magic");
-    let (_, v) = call(
-        &app,
-        "POST",
-        "/api/class-race-builder/spellbook",
-        Some(&json!({"class": 0})),
-    )
-    .await;
-    assert_eq!(v["action"], "nothing");
+}
+
+#[tokio::test]
+async fn builder_numbers_ride_beside_the_text() {
+    let doc = fixture();
+    let (app, _dir) = app_for(&doc);
+    let ids = [
+        "class-01",
+        "class-12",
+        "class-09",
+        "race-05-class-12",
+        "race-13-class-09",
+        "class-only",
+        "race-only",
+        "bad-class",
+        "none",
+    ];
+    let step_keys = [
+        "agility",
+        "damage",
+        "exp",
+        "health",
+        "hp_max",
+        "hp_min",
+        "level",
+        "swings",
+        "weapon_damage",
+        "weapon_speed",
+    ];
+    for id in ids {
+        let case = doc["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["id"] == id)
+            .unwrap_or_else(|| panic!("no fixture case {id}"));
+        let tags = &case["inputs"]["forms"]["frmMain"]["txtClassRaceDetail"]["$array"];
+        let sel = |k: &str| {
+            tags[k]["Tag"]
+                .as_str()
+                .unwrap_or("")
+                .parse::<i32>()
+                .unwrap_or(0)
+        };
+        let uri = format!(
+            "/api/class-race-builder?class={}&race={}",
+            sel("0"),
+            sel("1")
+        );
+        let (status, v) = call(&app, "GET", &uri, None).await;
+        assert_eq!(status, StatusCode::OK, "{id}: {v}");
+        let steps = v["steps"].as_array().unwrap();
+        assert_eq!(steps.len(), 4, "{id}");
+        for (k, s) in steps.iter().enumerate() {
+            assert_eq!(s["level"], v["levels"][k + 1], "{id}");
+            let mut keys: Vec<&str> = s.as_object().unwrap().keys().map(String::as_str).collect();
+            keys.sort_unstable();
+            assert_eq!(keys, step_keys, "{id}");
+        }
+        if id == "race-13-class-09" {
+            // fixtures/rules/class_race_builder.json, the same text builder_text_agrees_through_the_endpoint pins
+            let text = v["text"].as_str().unwrap();
+            assert!(
+                text.contains(&format!("EXP Chart: {}%", v["exp_chart"])),
+                "{text}"
+            );
+            for s in steps {
+                let want = format!(
+                    "HP @ LVL {}/{} HEA: {}-{}",
+                    s["level"], s["health"], s["hp_min"], s["hp_max"]
+                );
+                assert!(text.contains(&want), "{want} in {text}");
+            }
+        }
+        if id == "none" {
+            assert_eq!(v["exp_chart"], Value::Null);
+            assert_eq!(v["hp_roll"], Value::Null);
+            for s in steps {
+                for k in step_keys.iter().filter(|k| **k != "level") {
+                    assert_eq!(s[k], Value::Null, "{k}");
+                }
+            }
+        }
+    }
 }

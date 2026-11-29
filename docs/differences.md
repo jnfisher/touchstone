@@ -53,6 +53,10 @@ nothing in the server or the web app reads or writes a file with it (the server 
 - `FilterSpells` and `FilterMonsters` are not part of `filter_all` (card P3-30), nor is the `RefreshAll` that
   `FilterAll` ends with.
 
+- "Levels ahead" (touchstone's own) asks MME's filters about more than one level: the last level, and for Weapons
+  and Armour the unlock level of each item whose maximum level (ability 136) ends before the last level, so an item
+  usable only between the character's level and the last one is listed. MME's filters are asked about one level.
+
 ## List filters, spells and monsters (P3-30)
 
 - MME lists spells in the table's physical order, which is not by number for some rows; the port lists by number and the
@@ -81,8 +85,9 @@ Removed in U-003d; `touchstone_rules::item_manager` and its fixture stay.
 - `SaveCharacter` keeps the saved quantity in an Integer, so a CARRIED/STASH row with a quantity past 32767 is
   run-time error 6 there. `POST /api/paste/character` leaves the saved `carried`/`stash` lists as they were
   for such a list; the rest of the paste still applies.
-- Reset All Character Fields asks "Clear saved weapon, armour, spell, and monsters lists?" without MME's second
-  sentence, "The item manager is cleared regardless."; the blank character it starts carries and stashes nothing.
+- Reset All Character Fields does not ask MME's "Clear saved weapon, armour, spell, and monsters lists? The item
+  manager is cleared regardless." (see "Options menu and shell"); the blank character it starts carries and stashes
+  nothing.
 
 ## Monster Attack Simulator window (P4-28b)
 
@@ -105,6 +110,10 @@ Removed in U-003d; `touchstone_rules::item_manager` and its fixture stay.
 
 ## Detail panes (P4-DP)
 
+- A spell's Duration tile reads `cast.base_duration`, the duration at the cast level before `CalculateSpellCast`
+  raises one below 1 to 1, so a spell stored with duration 1 shows "1 round" where the raised value alone cannot
+  tell it from an instant spell. `cast.duration` and the pane's text keep MME's raised value.
+
 - Reference lists are sorted by the server (`/api/detail`): each `SortListView` request sorts the rows held at that
   moment by first-column text, ignoring case; an item's final refresh sorts by the first column's tag, highest first
   (shop rows ahead with Shops First). Rows with equal keys keep their order; MME's ListView leaves that order undefined.
@@ -123,9 +132,18 @@ Removed in U-003d; `touchstone_rules::item_manager` and its fixture stay.
   run `CalculateAverageLairs` first as MME does while starting, so a damage limit that falls between simulated values
   can list a monster the oracle did not.
 - "Reachable only" is accepted but changes nothing until the reachability module is ported.
+- The filter boxes and the "Monster Filters" window are fields of the list's filter bar, kept in the list's address. A
+  blank field sends the value MME's `RemoveFilters` leaves in its box, and the extra filters apply whenever one of them is
+  set (there is no "use these extra filters" switch). "Fill party" makes the party's damage the list's damage filter.
 
 ## Monster damage actions (P4-30)
 
+- The page no longer asks MME's "calculate the monster damage first?" question. Where MME would ask, the page calculates
+  and shows the progress; a Cancel, or a calculation that cannot run or fails, counts as MME's "No" and the list shows the
+  damage as it stands. The server's `prompt` and `/api/monster-damage/dismiss` are unchanged. After "Clear calculated
+  damage" the list is shown once with the damage cleared, without the question (MME asks again the next time it
+  filters, and here the answer is a calculation, which would undo the Clear at once); the next change to what the list
+  is made from calculates again.
 - The server keeps the arrays, the stored defense description and the party flag in one store tagged with the load number
   of the data, so a reload starts from "nothing calculated" (MME clears them when it reloads its database). The page asks
   the server to clear them when a character is loaded, pasted, started new or deleted, as MME's `LoadCharacter`
@@ -157,6 +175,9 @@ Removed in U-003d; `touchstone_rules::item_manager` and its fixture stay.
 
 ## Find Best (P4-18)
 
+Since U-040c the web UI and the endpoint are gone; the rules module and its fixture test remain, and the Gear
+Planner on the character sheet is what the sheet offers instead. The notes below describe the module.
+
 - MME's equipment combos are `Sorted`, and a tie in Find Best (same score, same encumbrance ratio) goes to the
   first entry in that order. The server orders each slot's list by the lower-cased text "Name (number)", which
   approximates the Windows sort (it differs on punctuation and accents); the oracle's combos keep table order,
@@ -175,7 +196,12 @@ Removed in U-003d; `touchstone_rules::item_manager` and its fixture stay.
 - The chest button fills the Items reference list in MME, sorted by chance with `SortListViewByTag`; touchstone opens a
   dialog sorted by chance (stable), so the order of equal chances may differ from the Windows ListView.
 - "Copy Chest to Clipboard" copies only the chances, one per line, as MME does (the item names are sub-items it does not read).
-- The Spell Book takes the character's magery from the global filter's class, not from items that grant magery.
+- The Spell Book list takes the character's magery from the character's class (before U-040d the global filter's
+  class), not from items that grant magery.
+- The Spell Book is no longer a window (U-040d): the character sheet's Spells section asks the same list for the
+  sheet's own class, level and alignment, with the global filter taken as on and mirroring that character. MME's free
+  choice of class, magery and level in that window, "Use filter bar" and the builder's Spellbook button have no
+  counterpart.
 
 ## Chests tab (CH-001)
 
@@ -234,6 +260,9 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
   rooms; the port asks afresh, which gives the same text.
 - MapGetRoomLoc compares each existing row's Tag with the teleport's `map/room` text; a numeric Tag (NPC, shop, placed item,
   room spell) makes that a type mismatch that ends the procedure, so such rooms lose their command rows. Reproduced.
+- Since U-042 the page shows a structured panel instead of the tooltip text ("Copy details" yields it), "All exits in
+  summary" is not offered, and the illumination the text is built with is the active character's Illuminate value
+  instead of a box.
 
 ## Spells filters, hide record numbers, builder width (P4-33)
 
@@ -242,7 +271,9 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
   tab; the Rooms tab's own checkbox is gone. The monster-heal text of the character's combat setup still shows record
   numbers (it passes false; follow-up).
 - The Spells list's "remove filters" call (the Spell Book's) and the Kai auto-learn switch are not endpoint options.
-- The class/race builder's text is shrunk (8 to 12 px) to fit the detail pane instead of scrolling; the text is unchanged.
+- The class/race builder's text box is not shown (U-033b): the class and race views show its numbers as a table (exp, hit
+  points and swings at the four levels) and the exp chart and HP roll as facts. `GET /api/class-race-builder` still returns
+  MME's text, unchanged.
 
 ## Options menu and shell (P4-31)
 
@@ -250,30 +281,43 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
   applies: Calculate Reachability, the two monster damage calculations and Clear Calculated Monster Dmg in the
   Monsters list's "Calculate" menu; Clear Learned Spells and Reset All Character Fields as the Sandbox's "Clear
   learned spells" and "Reset character" buttons, beside "Import from game text" (Paste Character); Remove All Filters
-  as "Clear all filters" on the global filter bar; Settings behind the header's button; the two checked items as
-  ticks in the Settings dialog, saved with its Save instead of on click; the Spell Book as a button on the Spells
-  list. The bullets below describe the actions, which are unchanged. The two Sandbox buttons are disabled while a
-  realm character is the active one: the actions edit the active character, which is then not the Sandbox's.
-- Not ported: Import Character from NMR, Export Character to NMR and Reload MME. The header's refresh button reads a
-  live game database again.
+  as "Clear all" on each list's filter bar (U-020b); Settings as the page `/settings` behind the rail's link (U-043);
+  "Show shops first" as a switch on that page, saved when it is flipped; the Spell Book as the Spells section of the
+  character sheet (U-040d). The bullets below describe the actions, which are unchanged. The two Sandbox buttons are
+  disabled while a realm character is the active one: the actions edit the active character, which is then not the
+  Sandbox's.
+- Not ported: Import Character from NMR, Export Character to NMR and Reload MME. The status control's Reload game
+  data button reads a live game database again.
 - Reset All Character Fields does not ask "Unload character file first (no save)?". The browser autosaves the open
   character, so a reset that stayed linked to the file would overwrite it; the port always starts a blank, unsaved
-  character and leaves the stored file alone (MME's Yes answer). The other two questions are kept. MME asks the
-  compare-lists question after it has already cleared the learned spells, so a Cancel there leaves half a reset; the
-  port asks both questions first and changes nothing on Cancel.
-- Reset All Character Fields also puts the global filter bar back to its defaults, as MME's `CharReset` does with the
-  class, race, level and alignment boxes.
-- Remove All Filters resets the global filter bar and the Monsters boxes, then every explorer's search box and grid
-  column filters. MME's `FilterAll(False)` resets its own per-tab controls (armour types, weapon speed, the ability
-  filters, ...), which the web lists do not have; it leaves the global filter alone.
-- The two checked items are stored in `settings.json` (`jump_to_compare`, `shops_first`, off when absent as in
-  `LoadSettings`). "Jump to Equip/Lists on Add" opens the Compare tab on the list that was added to.
+  character and leaves the stored file alone (MME's Yes answer). "Are you sure?" is kept. MME's last question, "Clear
+  saved weapon, armour, spell, and monsters lists?", is not asked either (U-034a): the lists are pins kept by the
+  browser, not part of the character, and a reset leaves them alone.
+- Reset All Character Fields also puts the global filter (the "Usable by" pill's values) back to its defaults, as
+  MME's `CharReset` does with the class, race, level and alignment boxes.
+- Remove All Filters is "Clear all" on a list's filter bar, shown while that list has a filter or a search. It
+  clears that list alone: its chips and "+ Filter" values, its search box and its grid column filters, and it puts
+  the sort back to the list's own. MME's `FilterAll(False)` resets the controls of every tab at once. Like MME's it
+  leaves the global filter alone ("Usable by" has its own Reset). On the Monsters list it also leaves the choice of
+  "By monster" or "By lair" and the party boxes as they are.
+- A list's title is never starred. MME's caption reads `*Monsters*` or `*Spells*` while a filter hides records; the
+  filter bar's pills and its "N of M" count say what filters instead.
+- The checked item `shops_first` is stored in `settings.json` (off when absent, as in `LoadSettings`). MME's "Jump to
+  Equip/Lists on Add" has no counterpart; an old `settings.json` that holds the key is read and the value ignored.
+- MME keeps the four compare lists in the character file; touchstone keeps pins per browser, at most twelve a kind, and
+  no longer reads a character's `Compare` entries (the server still stores them with the character).
+- MME's Compare tab is four lists, each with its own detail pane and a "Remove from Save List" menu entry; touchstone
+  shows the pinned records of a kind side by side with differences against the first, and every cell is the list's
+  cell for that record.
 - The menu shortcuts (Ctrl+P, Ctrl+D, Ctrl+J, Ctrl+F2, Ctrl+F5) are not bound: the browser owns most of them.
-- Back/forward history keeps the tab and the record selected on it. MME keeps only a back stack of 50 tabs (mouse
-  back button); the port adds a forward direction, Alt+Left/Alt+Right and toolbar buttons. A move replaces the browser
-  history entry, so the browser's back button keeps its own list.
-- The data version (`LoadInfo`'s version label, creation date, NMR version) is shown in an info popover, with the row
-  counts. MME's "this database lacks features" warnings for old NMR versions are not shown.
+- MME's back button (a stack of 50 tabs, on the mouse's back button) is the browser's Back and Forward here. They
+  restore the list with its search, its sort and its selected row, which are all in the address (U-011b). The app has
+  no history, buttons or Alt+Left/Alt+Right handling of its own.
+- The data version (`LoadInfo`'s version label, creation date, NMR version), the row counts and the reload of a live
+  database are in the top bar's status control. MME's "this database lacks features" warnings for old NMR versions
+  are not shown.
+- MME's F1 to F12 tab keys are not bound (U-010b): F5 and F11 belong to the browser. The sections are links in the
+  left rail, or in the bottom bar's sheets on a narrow screen, and `/` focuses the list's search box.
 
 ## Quicksilver: rest and meditate regeneration (Q-008)
 
@@ -487,7 +531,7 @@ Under `Profile::Quicksilver` with rest and meditate mana on (R10: a balance whos
 - MME's Models A to C assume a character rests (HP) or meditates (mana), never both. Quicksilver restores both at
   once, so those models return `RulesError::Unsupported`. `calc_exp_per_hour` does not fail on them: it runs Model D
   alone, whichever models the settings tick, and sets `s_notice` (plain text, never an error) when A to C were asked
-  for. The monster pane prints the notice below the movement text; the settings dialog shows Models A to C as
+  for. The monster pane prints the notice below the movement text; the Settings page shows Models A to C as
   unavailable under Quicksilver.
 - Model D has one recovery phase instead of two. Mana returns at the rest multiple of the standing rate (the
   meditate multiple for a character with a meditation rate, who meditates), HP at MME's rest rate plus the passive
@@ -543,18 +587,21 @@ where the port stops short of the window or reads the data on purpose.
 
 ## Web map view (M-002)
 
-The map draws the server's `MapGrid` as SVG (`web/src/lib/components/map/`) on the Rooms tab and in `/map`, the pop-out
-for frmMap. Every control of frmMain's map frame and frmMap is wired except the ones below.
+The map draws the server's `MapGrid` as SVG (`web/src/lib/components/map/`) on the Rooms page and at `/map`, the large
+map as a page of the app rather than a window (U-042). Every control of frmMain's map frame and frmMap is wired except the ones below.
 
 - **Left click.** MME's left click only lists the room's references (`MapGetRoomLoc`). Here a click selects the room in
   the Rooms explorer and re-centres the map on it, as the card asks; right click keeps MME's meaning (redraw from the
   room, follow an up or down exit, ask when a cell has both, shift re-centres on any cell).
 - **Window-only chrome.** "Not Always on Top", "Allow Main To Overlap", "Show Map Controls" and the window position
   keys are desktop-window settings with no meaning in a browser window. "Find Room" / "Find Next" of frmMap is the Rooms
-  tab's name finder; the pop-out has no copy of it. "Route to Room" is the Rooms tab's button.
+  tab's name finder; the large map page has no copy of it. "Route to Room" is the Rooms tab's button.
 - **MegaMUD choices.** "MegaMud Rooms" (also mark) and the "Find MegaMud Room/Group" button need a MegaMUD file the
   server does not read (see M-001).
-- **Pop-out and the Rooms tab** do not talk to each other: a click in the pop-out selects the room in that window only.
+- **No second window.** Since U-042 there is no pop-out: "Large map" opens `/map` inside the app, and the map keeps one
+  caption per option (frmMap's full wording).
+- **Not offered:** MME's Redraw, Show Blocks, Allow Dupes and Allow Overwrite. The server's `/api/map` still takes
+  `dupes` and `overwrite`; the page never sends them, and an old link or stored choice that names them is ignored.
 - **Presets** live in settings.json (`map_presets`, edited entries only), not the registry; "Reset" clears them, which
   `LoadPresets(True)` also ends up as (every saved map is zeroed so the defaults come back). The edit dialog is
   reached through an "Edit" toggle instead of a per-button edit control.
@@ -562,8 +609,6 @@ for frmMap. Every control of frmMain's map frame and frmMap is wired except the 
   localStorage, not in settings.ini. The tab's size list adds the main window's fixed grid to frmMap's six.
 - **Walking keys** are the number pad digits as in frmMap, plus the arrow keys and Page Up / Page Down for U and D, and
   work while the map has focus.
-- **Caption wording.** The tab uses frmMain's short box captions ("Not Hidden"), the pop-out frmMap's ("Don't Follow
-  Hidden").
 
 ## Quicksilver: end-to-end cells (Q-016)
 
@@ -714,7 +759,7 @@ is picked, and nothing is written to the realm or to the saved sandbox character
 
 ## Weapon simulator (W-001)
 
-Calculators > Weapon Simulator is a touchstone addition; MME has no such window. What it rolls is MME's:
+Tools > Weapon Simulator is a touchstone addition; MME has no such window. What it rolls is MME's:
 
 - **The blow.** For each weapon and attack the simulator calls `CalculateAttack` as the Weapons tab's maximum-effort
   list does (the character's profile for that attack, the weapon swapped in for the one in hand, the target's AC, DR,
@@ -746,7 +791,7 @@ Calculators > Weapon Simulator is a touchstone addition; MME has no such window.
 
 ## Gear planner (G-001)
 
-Calculators > Gear Planner is a touchstone addition. MME's Find Best picks, per slot, the item with the most of one
+Tools > Gear Planner is a touchstone addition. MME's Find Best picks, per slot, the item with the most of one
 ability (or AC + DR); the planner picks a whole set for a goal and differs from it in these ways:
 
 - **A set is scored on the character's sheet.** Each candidate set is put on the character and `RefreshAll` runs

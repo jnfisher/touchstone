@@ -3,7 +3,7 @@ id: U-033a
 title: Spell and shop detail
 model: sonnet
 phase: 7
-depends: [U-030b]
+depends: [U-030b, U-031]
 touches:
   - web/src/lib/spelldetail.ts
   - web/src/lib/spelldetail.test.ts
@@ -34,14 +34,14 @@ U-033 (U-033b is classes and races); closes F5 and F8 for spells and shops.
 - `docs/ui-overhaul.md`: "What does not change", "Detail views", "Lists and filters" (blank
   means no limit).
 - `tasks/U-004a-detail-api.md`, "Response shape": `SpellFacts`, `ShopFacts`, `NamedRef`,
-  `ItemRef`, `CodeLabel`, `AbilityFact`, `Tone`, `Source`. `tasks/U-004b-detail-api.md`: Do steps 3 and 4
+  `CodeLabel`, `AbilityFact`, `Tone`, `Source`. `tasks/U-004b-detail-api.md`: Do steps 3 and 4
   and, in step 7, `SAMPLE_SPELL_PANE`, `SAMPLE_SHOP_PANE`, `SAMPLE_TRAINER_PANE`.
 - `tasks/U-030a-detail-framework.md` (Do steps 1 to 5) and `tasks/U-030b-detail-framework.md`
   (steps 3 and 4: `RecordView`, and how `ExplorerView` passes the `before` snippet and
   children); then `web/src/lib/components/detail/`: `view.ts`, `links.ts` (`recordHref`),
-  `DetailSection.svelte`, `FactTable.svelte`, `ChipList.svelte`, `RecordLink.svelte`. If U-031
-  is merged, `web/src/lib/itemdetail.ts`, `detail/item/ItemDetail.svelte` and `kinds/items.*`
-  are the model.
+  `DetailSection.svelte`, `FactTable.svelte`, `ChipList.svelte`, `RecordLink.svelte`. U-031
+  is merged (this card depends on it): `web/src/lib/itemdetail.ts`,
+  `detail/item/ItemDetail.svelte` and `kinds/items.*` are the model.
 - `web/src/lib/components/SpellEffect.svelte` and `ShopControls.svelte` whole (what is
   replaced), and their mounts: `grep -n "SpellEffect\|ShopControls\|shopView\|shopNote\|shopLine" web/src/lib/components/ExplorerView.svelte`.
 - `web/src/lib/api.ts`: `SpellEffect`, `SpellRange`, `spellEffectPath`, `ShopPrices`,
@@ -52,7 +52,7 @@ U-033 (U-033b is classes and races); closes F5 and F8 for spells and shops.
   `evaluated`).
 - `web/src/lib/menuactions.svelte.ts`: `createMenuActions` and in `run` the cases `learn`,
   `setCombatSpell`, `setBless`, `whatCasts`, `findCounters`.
-- `web/src/lib/detail.ts`: `Pane`, `SpellFacts`, `ShopFacts`, `ItemRef`.
+- `web/src/lib/detail.ts`: `Pane`, `SpellFacts`, `ShopFacts`, `itemSlug`.
 - `web/src/lib/components/ui/input/` (`Input`, `numeric`), `ui/button/`, `ui/badge/`.
 - `bin/touchstone/tests/all/calc.rs`, `mod prices` (what `/api/shops/{n}/prices` answers; read
   only, nothing in `bin/` or `crates/` changes).
@@ -146,12 +146,10 @@ registers by its two files in `kinds/`.
      `String(stock.length)` (only when `training` is empty); `training` "Levels trained",
      `String(training.length)` (only when it is not empty); `class` "Class", `class.name` (only
      when `class` is not null).
-   - `interface StockRow { item: number; name: string; section: ItemRef['section'] |
-     undefined; max: string; regen: string; buy: string; buyFull: string; sell: string;
-     sellFull: string }` and `stockRows(p: ShopPrices, stock: ShopFacts['stock']): StockRow[]`
-     from `p.items` (`buy` is `buy_short`; `buyFull` is `buy` when it differs from
-     `buy_short`, else `''`; the same for sell; `max` `String(max)`; `section` is that of the
-     `stock` entry whose `item.number` is the row's `item`, `undefined` when there is none).
+   - `interface StockRow { item: number; name: string; max: string; regen: string; buy: string;
+     buyFull: string; sell: string; sellFull: string }` and `stockRows(p: ShopPrices):
+     StockRow[]` from `p.items` (`buy` is `buy_short`; `buyFull` is `buy` when it differs
+     from `buy_short`, else `''`; the same for sell; `max` `String(max)`).
    - `trainingRows(p: ShopPrices): { level: string; cost: string }[]` from `p.levels`.
 6. **`shopView`** in `explorer-state.svelte.ts` becomes `$state<{ charm: number | undefined
    }>({ charm: undefined })`, commented: the Charm typed into the shop view; `undefined`
@@ -173,8 +171,8 @@ registers by its two files in `kinds/`.
      which sets `shopView.charm = undefined`; then `buy_note` in `data-testid="charm-note"` and
      `sell_note` in `data-testid="charm-sell-note"`, muted, each only when not empty. Under it
      the table `data-testid="price-table"`: columns "Item", "In stock", "Restocks", "Buy",
-     "Sell"; the item is a `RecordLink` to `{ table: 'items', number, section }` (plain text
-     for a row without a `section`); `buy` and `sell` are `num` cells, each with the full
+     "Sell"; the item is a `RecordLink` to `{ table: 'items', number, section }`; `buy` and
+     `sell` are `num` cells, each with the full
      coin wording (`buyFull`, `sellFull`) on a second line in `text-muted-foreground text-xs`
      when it is not empty. This is the cut list's "prices show converted values inline": the
      Coin Converter is gone (U-003a) and a price shows its short form and its coins together.
@@ -182,8 +180,10 @@ registers by its two files in `kinds/`.
    - For a trainer (`prices.training`), a `DetailSection` "Training" with the table
      `data-testid="shop-training"`: "Level", "Cost" (`num`). No Charm row: MME's trainers take
      no Charm.
-   - `section` for an item link comes from `pane.shop.stock` (each entry's `item` is an
-     `ItemRef`, U-004a and U-004b), through `stockRows`; no table is loaded for it.
+   - `section` for an item link: load `api.table('items')` once (the client caches it) into a
+     map from number to `itemSlug(item)`; until it has loaded, and for a number it lacks, the
+     name is plain text. (`pane.shop.stock[].item` is a `NamedRef` without a section, as
+     U-004b built it.)
 8. **Register.** `kinds/shops.svelte`: `<ShopDetail {pane} {ctx} />`. `kinds/shops.ts`:
    `tiles: (pane) => (pane.shop ? shopTiles(pane.shop) : [])`; `sourcesHeading: 'Where it
    is'`; no actions of its own.
@@ -219,17 +219,16 @@ registers by its two files in `kinds/`.
       Charm when none is typed` (`characterCharm` of `stat_values[5]` 73.6 is 74; `undefined`
       gives 0; `effectiveCharm(undefined, 74)` is 74 and `effectiveCharm(0, 74)` is 0); `builds
       the tiles of a shop and of a trainer` (ids); `rows carry both prices` (`buy` the short
-      text, `buyFull` the full one, and `''` when the two are the same text); `rows take their
-      section from the pane's stock` (a row whose item is in `stock` with `section: 'armour'`
-      gets it; a row whose item is not there gets `undefined`); `training rows`.
+      text, `buyFull` the full one, and `''` when the two are the same text); `training rows`.
     - In the same two files, one case each, `registers the kind`: `kindLogic('spells')`
       (imported from `./components/detail/registry`, where U-030a put it) has `tiles` and
       `actions`; `kindLogic('shops')`
       has `tiles` and the heading "Where it is". They live here, not in the framework's
       `view.test.ts`, so the kind cards of this wave do not edit one file.
-12. **Docs.** `docs/design.md`, "Detail views": one sentence each for the spell view and the
-    shop view, the second saying the stock prices come from `GET /api/shops/{n}/prices` so buy
-    and sell show together.
+12. **Docs.** `docs/design.md`, "Web UI", at the end of the `**Item, spell, shop, class and
+    race views.**` paragraph (U-031 wrote its first sentence; touch no other paragraph): one
+    sentence each for the spell view and the shop view, the second saying the stock prices
+    come from `GET /api/shops/{n}/prices` so buy and sell show together.
 
 Test ids. Kept: `shop-controls`, `charm`, `charm-note`, `spell-effect`, `spell-level`,
 `spell-numbers`, `spell-damage`, `spell-duration`, `spell-eq`. `price-table` is new in
@@ -245,6 +244,10 @@ the framework `action-learn`, `action-combat`, `action-bless`, `action-casts`, `
 `tile-levels`, `tile-markup`, `tile-stock`, `tile-training`, `tile-class`.
 
 Decisions
+- This card waits for U-031 although they share no logic: both take a block and its imports
+  out of `ExplorerView.svelte` (U-031 the chest button and the `Item` type, this card the shop
+  and spell children and the `Shop` and `Spell` types, which sit on one import line), and both
+  write the same paragraph of `docs/design.md`. U-032 (monsters) still runs beside all three.
 - Buy and sell are two columns at one Charm. `pane.shop.stock` carries one side per request, so
   the prices come from `GET /api/shops/{n}/prices`, which has answered with both since P4;
   `pane.shop` supplies the tiles and `pane.sources` where the shop is. This also works on the
@@ -255,8 +258,9 @@ Decisions
   name it among the parameters later cards may add: it is an input of the detail view, not a
   list filter, it defaults to the character's own Charm, and a link to a shop should show the
   reader's prices.
-- A stock row is a link to the item, by the `section` its `ItemRef` in `pane.shop.stock`
-  carries; the old right-click on a stock line (copy the line) is not carried over.
+- A stock row is a link to the item (its list from the cached items table, since the shop's
+  typed stock has no `section`); the old right-click on a stock line (copy the line) is not
+  carried over.
 - A price cell shows the short text and, under it, the full coin wording: the converted value
   is visible, not a tooltip.
 - The spell's tiles show the cast the pane calculated (the character's level when a character
@@ -272,9 +276,11 @@ before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes.
 - `(cd web && npx vitest run src/lib/spelldetail.test.ts src/lib/shopdetail.test.ts src/lib/components/detail src/lib/controls.test.ts)` passes.
 - `test ! -e web/src/lib/components/SpellEffect.svelte && test ! -e web/src/lib/components/ShopControls.svelte` succeeds.
-- `grep -rn "components/SpellEffect\|ShopControls\|shopView\.buying\|shopView\.selling\|shopNote" web/src` prints nothing.
+- `grep -rn "components/SpellEffect\|ShopControls\|shopView\.buying\|shopView\.selling\|shopNote" web/src --exclude=controls-legacy.ts` prints nothing
+  (that list keeps the names of deleted files on purpose and is not edited).
 - `for f in kinds/spells.ts kinds/spells.svelte kinds/shops.ts kinds/shops.svelte spell/SpellDetail.svelte spell/SpellLevel.svelte shop/ShopDetail.svelte; do test -f web/src/lib/components/detail/$f || echo "missing $f"; done` prints nothing.
 - `grep -rnE "pane\.rows|pane\.text" web/src/lib/spelldetail.ts web/src/lib/shopdetail.ts web/src/lib/components/detail/spell web/src/lib/components/detail/shop` prints nothing.
 - `grep -rnE "<(input|select|textarea|button)([ >/]|$)|border-input" web/src/lib/components/detail/spell web/src/lib/components/detail/shop web/src/lib/components/detail/kinds` prints nothing.
 - `grep -rn 'data-testid="price-table"\|data-testid="charm"\|data-testid="spell-level"' web/src/lib/components/detail | wc -l` prints `3`.
 - `git diff --stat "$BASE" -- crates bin fixtures` is empty; `tools/guard.sh` passes.
+- `grep -c "/api/shops/{n}/prices" docs/design.md` prints at least `1`.

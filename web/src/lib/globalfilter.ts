@@ -1,6 +1,7 @@
-// The global filter bar (MME's frmGlobalFilter): class, race, level, alignment, "use character" and
-// the minimum item level, applied to every explorer list. The values live in this browser's local
-// storage like the other view options; every access is wrapped because storage can be blocked.
+// The global filter (MME's frmGlobalFilter): class, race, level, alignment, "use character" and the
+// minimum item level, sent by every explorer list and pane and changed from the "Usable by" pill of
+// the Weapons and Armour lists. The values live in this browser's local storage like the other view
+// options; every access is wrapped because storage can be blocked.
 import type { CharacterDoc } from './character';
 
 export const GLOBAL_FILTER_KEY = 'touchstone.globalfilter';
@@ -34,7 +35,7 @@ export const DEFAULT_FILTER: GlobalFilter = {
 };
 
 /** What goes to the server: the `global_filter` object of `POST /api/evaluate/{tab}`. */
-export type WireFilter = GlobalFilter;
+export type WireFilter = GlobalFilter & { level_ahead?: number };
 
 function whole(v: unknown, max: number, fallback: number): number {
 	if (typeof v !== 'number' || !Number.isFinite(v)) return fallback;
@@ -89,4 +90,37 @@ export function wireFilter(f: GlobalFilter, doc: CharacterDoc | undefined): Wire
 export function isFiltering(f: GlobalFilter, doc: CharacterDoc | undefined): boolean {
 	if (f.use_character && characterReady(doc)) return true;
 	return f.class !== 0 || f.level < MAX_BOX || f.alignment !== 0;
+}
+
+/** The level box: blank is "any level", which the filter stores as `MAX_BOX`. */
+export function levelBoxText(level: number): string {
+	return level === MAX_BOX ? '' : String(level);
+}
+
+export function levelFromBox(text: string): number {
+	const t = text.trim();
+	if (t === '') return MAX_BOX;
+	const n = Math.trunc(Number(t));
+	return Number.isFinite(n) ? Math.min(MAX_BOX, Math.max(0, n)) : MAX_BOX;
+}
+
+const ALIGNMENT_WORDS = ['', 'good', 'neutral', 'evil'];
+
+/** The Usable by pill: whose items the list shows. */
+export function usableByLabel(
+	f: GlobalFilter,
+	doc: CharacterDoc | undefined,
+	ahead: number,
+	className: string | undefined
+): string {
+	if (f.use_character && characterReady(doc)) {
+		const more = ahead > 0 ? ` +${ahead} ${ahead === 1 ? 'level' : 'levels'}` : '';
+		return `Usable by ${doc.name || 'unnamed'}${more}`;
+	}
+	if (!isFiltering(f, doc)) return 'Usable by anyone';
+	const parts: string[] = [];
+	if (f.class !== 0) parts.push(className ?? `class ${f.class}`);
+	if (f.level < MAX_BOX) parts.push(`level ${f.level}`);
+	if (f.alignment !== 0) parts.push(ALIGNMENT_WORDS[f.alignment] ?? '');
+	return `Usable by ${parts.join(', ')}`;
 }

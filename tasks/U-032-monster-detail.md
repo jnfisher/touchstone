@@ -26,7 +26,7 @@ semantic tones. The VB colour table leaves the web. Closes the monster part of F
 
 ## Read
 - `docs/ui-overhaul.md`: "What does not change", "Direction" (semantic colours), "Detail views".
-- `tasks/U-004a-detail-api.md`, "Response shape": `Tone`, `NamedRef`, `ItemRef`, `AbilityFact`,
+- `tasks/U-004a-detail-api.md`, "Response shape": `Tone`, `NamedRef`, `AbilityFact`,
   `RefTarget`, `Source`, `SpellRef`, `MonsterAttackFact`, `MonsterFacts`, and the `section` and
   `tone` of `PaneLine` and `LineCell`. `tasks/U-004b-detail-api.md`: Do steps 1 and 2 (which
   lines get which `section`; a monster's `sources` are its spawn rows) and step 7
@@ -35,9 +35,9 @@ semantic tones. The VB colour table leaves the web. Closes the monster part of F
   and 4; then `web/src/lib/components/detail/`: `view.ts` (`Tile`, `DetailAction`,
   `DetailContext`, `KindLogic`, `toneClass`, `chanceText`, `groupLines`), `links.ts`,
   `DetailView.svelte`, `DetailSection.svelte`, `FactTable.svelte`, `ChipList.svelte`,
-  `RecordLink.svelte`, `LinesTable.svelte`, `RecordView.svelte`, `host.ts`, `lint.test.ts`. If
-  U-031 is merged, `web/src/lib/itemdetail.ts`, `detail/item/ItemDetail.svelte`,
-  `kinds/items.ts` and `kinds/items.svelte` are the model for a kind.
+  `RecordLink.svelte`, `LinesTable.svelte`, `RecordView.svelte`, `host.ts`, `lint.test.ts`.
+  U-031 (the item view) runs beside this card: do not wait for it, read it or import from
+  it; U-030a's `GenericBody.svelte` and step 5 of its card are the model for a kind.
 - `web/src/lib/detail.ts`: `Pane`, `PaneLine`, `MonsterFacts`.
   `web/src/lib/detail.samples.ts`: `SAMPLE_MONSTER_PANE`.
 - `web/src/lib/monsters.ts`: only `COLOR_CLASS` and `lineColorClass` at the end.
@@ -63,8 +63,8 @@ A kind registers by its two files in `kinds/`; no shared file is edited to regis
    sections `attributes`, `drops` and `attacks`; `pane.sources` replaces `spawns`; the sections
    `damage`, `scripting`, `lair` and `reach` are shown from the lines.
 2. **`web/src/lib/monsterdetail.ts`** (pure, no Svelte import):
-   - `fmt(n: number): string`: `n.toLocaleString('en-US', { maximumFractionDigits: 2 })` (import
-     the one in `itemdetail.ts` instead if U-031 is merged).
+   - `fmt(n: number): string`: `n.toLocaleString('en-US', { maximumFractionDigits: 2 })`, its
+     own (U-031 runs beside this card and writes one in `itemdetail.ts`; do not import it).
    - `dodgeOf(m: MonsterFacts): number`: the `value` of the last entry of `m.abilities` whose
      `ability` is 34, else 0 (the Monsters list's Dodge cell is built the same way).
    - `monsterTiles(m): Tile[]`, in this order:
@@ -97,9 +97,11 @@ A kind registers by its two files in `kinds/`; no shared file is edited to regis
      `game_limit > 0` (`String(m.game_limit)`, `numeric`); `energy` "Energy / round", only when
      `m.attacks.length > 0` (`String(m.energy)`, `numeric`); `cash` "Cash, up to", only when
      `cash` is not null (`m.cash.text`).
-   - `itemTarget(ref: ItemRef): RefTarget`: `{ table: 'items', number: ref.number, section:
-     ref.section }` (U-004a's `ItemRef` carries the list the item is shown in, so the link is
-     built from the typed facts alone).
+   - `itemTargets(lines: PaneLine[]): Map<number, RefTarget>`: every line target whose table is
+     `items`, by number (U-004a gives those targets their `section`); `itemTarget(map, n)` is
+     the entry or `{ table: 'items', number: n }`. (`MonsterFacts.weapon` and `drops[].item`
+     are `NamedRef`s without a section, as U-004b built them; the same items are on the pane's
+     lines, whose targets carry it.)
    - `spellTarget(n: number): RefTarget`: `{ table: 'spells', number: n, section: 'spells' }`;
      `monsterTarget(n)` the same for monsters.
    - `vsMobOf(name: string, m): VsMob`: `{ name, ac: String(m.ac), dr: String(m.dr), dodge:
@@ -115,14 +117,14 @@ A kind registers by its two files in `kinds/`; no shared file is edited to regis
 3. **`web/src/lib/components/detail/monster/MonsterDetail.svelte`** (exported from
    `monster/index.ts`): props `{ pane: Pane; ctx: DetailContext }`. Root
    `data-testid="monster-detail"`. Nothing but the calculated lines (g) is rendered while
-   `pane.monster` is undefined. In this order:
+   `pane.monster` is undefined. `map` below is `itemTargets(pane.lines ?? [])`. In this order:
    a. `DetailSection` "Attacks" (`testid="monster-attacks-section"`), only with an attack, a
       between-rounds spell or a damage row: `<AttackTable>` (below), then the table
       `data-testid="monster-damage-in"` of `damageRows`: columns "Damage / round", "Average",
       "Max" (`num`, with `toneClass(row.tone)`), and the note in muted text.
    b. `DetailSection` "Details": a `FactTable` of `monsterFacts` in a wrapper
       `data-testid="monster-facts"`; under it, in `data-testid="monster-links"`, one row each
-      for `weapon` ("Weapon", a `RecordLink` to `itemTarget(weapon)`),
+      for `weapon` ("Weapon", a `RecordLink` to `itemTarget(map, weapon.number)`),
       `create_spell` ("Casts when it appears") and `death_spell` ("Casts when it dies"): a
       `RecordLink` to `spellTarget(...)` and the `effect` after it in muted text.
    c. `DetailSection` "Abilities" (only with abilities or guards): a `ChipList` of the
@@ -130,7 +132,7 @@ A kind registers by its two files in `kinds/`; no shared file is edited to regis
       guards, the line "Guarded by" and a `ChipList` whose items link with `monsterTarget`, in
       `data-testid="monster-guards"`.
    d. `DetailSection` "Drops" with `count`, only with drops: table
-      `data-testid="monster-drops"`, columns "Item" (`RecordLink` to `itemTarget(drop.item)`) and "Chance"
+      `data-testid="monster-drops"`, columns "Item" (`RecordLink` to `itemTarget(map, drop.item.number)`) and "Chance"
       (`chanceText`, `num`).
    e. `<p role="status" data-testid="monster-note">` for the message of a "Counters" button
       (step 4), empty when there is none.
@@ -163,8 +165,9 @@ A kind registers by its two files in `kinds/`; no shared file is edited to regis
    - `vs-weapons`: `vsMob.setWeapons(vsMobOf(pane.header.name, pane.monster))` then
      `goto('/weapons')`.
    - `vs-spells`: `vsMob.setSpells(...)` then `goto('/spells')`.
-   If `vsMob` is no longer in `handoff.svelte.ts`, do what the cases `setWeaponCalc` and
-   `setSpellCalc` of `menuactions.svelte.ts` do at that time, with the numbers of `vsMobOf`.
+   These are what the cases `setWeaponCalc` and `setSpellCalc` of `menuactions.svelte.ts` do,
+   with the numbers of `vsMobOf` (`vsMob` is in `handoff.svelte.ts`; no card before this one
+   removes it).
    Copy details, Add to compare and Open page are the host's (`action-copy`, `action-compare`,
    `action-open`); the kind adds none of them.
    In `MonsterDetail`, `oncounters` awaits `createMenuActions().run('findCounters', { list:
@@ -198,9 +201,10 @@ A kind registers by its two files in `kinds/`; no shared file is edited to regis
      `cash` each with and without its condition; the three wordings of `hostile`);
      `reads dodge from ability 34` (none gives 0; two entries give the last), and `vsMobOf`
      gives strings;
-     `links items by the section the server gives` (`itemTarget({ number: 7, name: 'Test
-     Blade', section: 'weapons' })` is `{ table: 'items', number: 7, section: 'weapons' }`, and
-     an `items` ref keeps `items`);
+     `links items through the line targets` (hand-written lines: one with a target `{ table:
+     'items', number: 7, section: 'weapons' }`, one with a spell target, one with `target:
+     null`; `itemTarget(map, 7)` has `section` `weapons`, `itemTarget(map, 8)` is `{ table:
+     'items', number: 8 }`, and the map has one entry);
      `keeps the calculated lines and their positions` (eight hand-written lines, one per
      section in the order `attributes, drops, attacks, damage, scripting, lair, reach, spawns`:
      `calcLines` returns the four of `CALC_SECTIONS` and `index` is `[3, 4, 5, 6]`);
@@ -213,9 +217,11 @@ A kind registers by its two files in `kinds/`; no shared file is edited to regis
      `view.test.ts`, so the kind cards of this wave do not edit one file.
    - `web/src/lib/monsters.test.ts`: remove the `lineColorClass` import and `describe('pane
      colours')` (U-004b's `tone_of` unit test and U-030a's `toneClass` test hold that table now).
-8. **Docs.** `docs/design.md`, in the "Detail views" paragraph: one sentence that a monster
-   shows typed tables for attacks, damage, facts and drops, and `LinesTable` only for the
-   sections `damage`, `scripting`, `lair` and `reach`.
+8. **Docs.** `docs/design.md`, "Web UI": replace the one-line `**Monster view.**` paragraph
+   U-010b left ("Not written yet (U-032).") with one sentence that a monster shows typed
+   tables for attacks, damage, facts and drops, and `LinesTable` only for the sections
+   `damage`, `scripting`, `lair` and `reach`. Touch no other paragraph of the section: U-031,
+   U-033a and U-033b, in flight beside this card, write the paragraph above it.
 
 Test ids. Kept (the framework's, unchanged): `detail`, `detail-tiles`, `tile-<id>`,
 `detail-sources`, `sources-<group>`, `pane-lines`, `lines-<section>`, `pane-link`,
@@ -234,8 +240,9 @@ Decisions
   framework's `LinesTable`; everything else is typed.
 - The damage a monster deals per round is a tile and a small table from `monster.damage`; the
   `attacks` lines that say the same are not shown.
-- Item links take their `section` from the `ItemRef`s of `pane.monster` (U-004a, U-004b), so
-  the body loads no table and reads no line.
+- Item links take their `section` from the line targets the response already carries, so the
+  body loads no table. (A `section` on the item refs of `MonsterFacts` would be simpler, but
+  U-004b is built without it; an item with no line target is plain text through `RecordLink`.)
 - "Weapons against it" and "Spells against it" use the monster's own AC, DR, dodge and MR. The
   lair-average variant stays on the list's right-click menu, which has the row.
 - "Find counters" is a button beside each spell of the attack tables, because the typed tables
@@ -263,4 +270,5 @@ before this one.
 - `test -f web/src/lib/components/detail/kinds/monsters.ts && test -f web/src/lib/components/detail/kinds/monsters.svelte && test -f web/src/lib/components/detail/monster/MonsterDetail.svelte && test -f web/src/lib/components/detail/monster/AttackTable.svelte` succeeds.
 - `grep -c "LinesTable" web/src/lib/components/detail/monster/MonsterDetail.svelte` prints at least `1`.
 - `git diff --stat "$BASE" -- crates bin fixtures` is empty.
+- `grep -c "Not written yet (U-032)" docs/design.md` prints `0`.
 - `tools/guard.sh` passes.

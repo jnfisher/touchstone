@@ -1,6 +1,8 @@
 <script lang="ts">
 	// MME's Paste Character window (frmPasteChar): paste the game's stat / inventory / spells output,
 	// see what it would change and every box MME would show, then Apply.
+	import { tick } from 'svelte';
+	import { ErrorState, LoadingState } from '$lib/components/state';
 	import { api, type ClassRec, type Item, type Race } from '$lib/api';
 	import type { CharacterStore } from '$lib/character.svelte';
 	import {
@@ -15,6 +17,10 @@
 		type PasteClient,
 		type Prompt
 	} from '$lib/paste';
+	import { Button } from '$lib/components/ui/button';
+	import { Checkbox } from '$lib/components/ui/checkbox';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import { Textarea } from '$lib/components/ui/textarea';
 	import QuestionDialog from './QuestionDialog.svelte';
 
 	let {
@@ -63,6 +69,20 @@
 			};
 		});
 	}
+
+	// The button that starts a paste is disabled while it runs, and a question closes onto that button, so
+	// focus fell to the page. When the run ends it lands on Apply, or on the text box when there is nothing to
+	// apply. At the end of the run, not when a question closes: "Clear paste area first?" is answered before
+	// the run starts, and Apply is disabled again a moment later. Focus the user moved meanwhile is left alone.
+	let textBox = $state<HTMLTextAreaElement | null>(null);
+	let applyButton = $state<HTMLElement | null>(null);
+	async function restoreFocus() {
+		// after the DOM shows the result, so Apply is enabled when it can be
+		await tick();
+		const at = document.activeElement;
+		if (question || (at !== null && at !== document.body)) return;
+		(applyButton && !applyButton.hasAttribute('disabled') ? applyButton : textBox)?.focus();
+	}
 	function close() {
 		question?.resolve(undefined);
 		onclose();
@@ -78,6 +98,7 @@
 			error = e instanceof Error ? e.message : String(e);
 		} finally {
 			busy = false;
+			void restoreFocus();
 		}
 	}
 
@@ -142,28 +163,25 @@
 		onclose();
 	}
 
-	const btn = 'border-input h-8 rounded-md border px-3 text-sm disabled:opacity-50';
-	const primary = 'bg-primary text-primary-foreground h-8 rounded-md px-3 text-sm disabled:opacity-50';
-	const area =
-		'bg-background border-input min-h-0 w-full flex-1 resize-none rounded-md border p-2 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && !question && close()} />
-
-<div class="bg-background/80 fixed inset-0 z-50 flex items-center justify-center p-4" role="presentation">
-	<div
-		class="bg-card text-card-foreground relative flex h-[min(52rem,100%)] w-full max-w-6xl flex-col overflow-hidden rounded-lg border shadow-xl"
-		role="dialog"
-		aria-modal="true"
-		aria-label="Import from game text"
+<Dialog.Root open onOpenChange={(o) => !o && close()}>
+	<Dialog.Content
+		class="bg-card text-card-foreground h-[min(52rem,calc(100dvh-2rem))] max-w-6xl overflow-hidden"
 		data-testid="paste-dialog"
+		aria-describedby={undefined}
+		onEscapeKeydown={(e) => {
+			// a question the paste is waiting on needs one of its own buttons; Escape must not close the window under it
+			if (question) e.preventDefault();
+		}}
+		onInteractOutside={(e) => e.preventDefault()}
 	>
 		<header class="flex items-center gap-2 border-b p-3">
-			<h2 class="mr-3 text-base font-semibold">Import from game text</h2>
-			<button type="button" class="{btn} ml-auto" onclick={close} data-testid="paste-close">Close</button>
+			<Dialog.Title class="mr-3">Import from game text</Dialog.Title>
+			<Button variant="outline" class="ml-auto" onclick={close} data-testid="paste-close">Close</Button>
 		</header>
 
-		{#if error}<p class="text-destructive px-3 pt-2 text-sm" data-testid="paste-error">{error}</p>{/if}
+		{#if error}<ErrorState inline class="px-3 pt-2" {error} testid="paste-error" />{/if}
 		{#if note}<p class="text-muted-foreground px-3 pt-2 text-sm" data-testid="paste-note">{note}</p>{/if}
 
 		<div class="grid min-h-0 flex-1 gap-3 p-3 md:grid-cols-2">
@@ -172,44 +190,51 @@
 					Paste the output of <code>stat</code>, <code>inventory</code>, <code>spells</code> and
 					<code>powers</code> from the game (a macro such as <code>sp^Mi^Mstat^M</code> gets them all at once).
 				</p>
-				<textarea
+				<Textarea
+					bind:ref={textBox}
 					bind:value={charText}
-					class={area}
+					class="min-h-0 flex-1 resize-none p-2 font-mono text-xs"
 					spellcheck="false"
 					placeholder="Paste the game output here"
 					aria-label="Pasted game output"
 					data-testid="paste-text"
-				></textarea>
-				<label class="flex items-center gap-2 text-sm">
-					<input type="checkbox" bind:checked={unequipMissing} data-testid="paste-unequip" />
+				/>
+				<label class="flex items-center gap-1.5 text-sm">
+					<Checkbox bind:checked={unequipMissing} data-testid="paste-unequip" />
 					Unequip slots the pasted inventory does not fill
 				</label>
 				<div class="flex flex-wrap gap-2">
-					<button type="button" class={btn} onclick={fromClipboard} disabled={busy} data-testid="paste-clipboard">Paste from clipboard</button>
-					<button type="button" class={primary} onclick={preview} disabled={busy || charText.trim() === ''} data-testid="paste-preview">Preview</button>
+					<Button variant="outline" onclick={fromClipboard} disabled={busy} data-testid="paste-clipboard">Paste from clipboard</Button>
+					<Button onclick={preview} disabled={busy || charText.trim() === ''} data-testid="paste-preview">Preview</Button>
 				</div>
 			</section>
 
 			<section class="flex min-h-0 flex-col gap-2 overflow-auto" aria-label="Preview" data-testid="paste-preview-panel">
 				{#if !result}
-					<p class="text-muted-foreground text-sm">{busy ? 'Reading the paste...' : 'Preview shows what the paste would change before anything is applied.'}</p>
+					{#if busy}
+						<LoadingState shape="inline" verb="Reading" label="the paste" testid="paste-reading" />
+					{:else}
+						<p class="text-muted-foreground text-sm">Preview shows what the paste would change before anything is applied.</p>
+					{/if}
 				{:else}
 					{#if stale}<p class="text-warning text-sm">The text changed since this preview.</p>{/if}
 					<h3 class="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">Changes to the character</h3>
 					{#if changes.length === 0}
 						<p class="text-sm" data-testid="paste-nochanges">Nothing on the character changes.</p>
 					{:else}
+						<div class="scroll-x">
 						<table class="w-full text-sm" data-testid="paste-changes">
 							<tbody>
 								{#each changes as c (c.label)}
 									<tr class="border-b last:border-0">
 										<td class="text-muted-foreground py-1 pr-3">{c.label}</td>
-										<td class="py-1 pr-2 text-right tabular-nums line-through opacity-60">{c.before}</td>
+										<td class="py-1 pr-2 text-right tabular-nums text-muted-foreground line-through">{c.before}</td>
 										<td class="py-1 tabular-nums">{c.after}</td>
 									</tr>
 								{/each}
 							</tbody>
 						</table>
+						</div>
 					{/if}
 
 					{#if result.prompts.length || result.events.length}
@@ -228,7 +253,7 @@
 									{#if e.kind === 'message'}{e.text}
 									{:else if e.kind === 'save'}The previous character is saved first.
 									{:else if e.kind === 'clear_character'}The character tab was reset before the paste.
-									{:else}MME hit an error in {e.source} ({e.number}) and stopped there.{/if}
+									{:else}The paste stopped at an error in {e.source} ({e.number}).{/if}
 								</li>
 							{/each}
 						</ul>
@@ -237,12 +262,15 @@
 			</section>
 		</div>
 		<footer class="flex justify-end gap-2 border-t p-3">
-			<button type="button" class={btn} onclick={close}>Cancel</button>
-			<button type="button" class={primary} disabled={!result || stale || busy} onclick={apply} data-testid="paste-apply">Apply to character</button>
+			<Button variant="outline" onclick={close}>Cancel</Button>
+			<Button bind:ref={applyButton} disabled={!result || stale || busy} onclick={apply} data-testid="paste-apply">Apply to character</Button>
 		</footer>
 
 		{#if question}
-			<QuestionDialog prompt={question.prompt} title={question.title} onanswer={question.resolve} />
+			<!-- keyed: each question is a new dialog, so focus starts on its own default button -->
+			{#key question}
+				<QuestionDialog prompt={question.prompt} title={question.title} onanswer={question.resolve} />
+			{/key}
 		{/if}
-	</div>
-</div>
+	</Dialog.Content>
+</Dialog.Root>

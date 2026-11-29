@@ -58,6 +58,7 @@
 	} = $props();
 
 	const active = $derived(activeCount(defs, values));
+	const shownPills = $derived(pills(defs, values));
 	const facets = $derived(defs.filter((def) => def.kind === 'facet' && def.place !== 'custom'));
 	const hasFields = $derived(defs.some(isField));
 
@@ -88,7 +89,7 @@
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 		<h2 data-testid="title" class="text-base font-semibold">{title}</h2>
 		<!-- No whitespace inside: scripts read this text as it is. -->
-		<span data-testid="count" class="num text-sm text-muted-foreground"
+		<span data-testid="count" aria-live="polite" class="num text-sm text-muted-foreground"
 			>{ready ? `${shown.toLocaleString('en-US')} of ${total.toLocaleString('en-US')}` : ''}</span
 		>
 		<!-- `data-list-filter` is what the shell's `/` shortcut focuses, so the bar listens on no window. -->
@@ -98,7 +99,7 @@
 			aria-label="Search {title}"
 			data-testid="list-search"
 			data-list-filter
-			class="w-56"
+			class="w-full sm:w-56"
 			value={search}
 			oninput={(e) => setSearch(e.currentTarget.value)}
 			onkeydown={onSearchKey}
@@ -116,14 +117,22 @@
 				</Popover.Content>
 			</Popover.Root>
 		{/if}
-		<FilterPills pills={pills(defs, values)} onremove={(id) => onchange?.(clearOne(defs, values, id))} />
+		{#if shownPills.length > 0}
+			<!-- One row that scrolls sideways on a phone; from sm the pills lay out in the bar itself. A scrolling
+				box clips what is drawn outside it, so the padding (taken back by the margin) is the room the
+				pills' focus rings need. Not drawn while empty: an empty box would still take a gap in the row. -->
+			<div class="-m-1 flex max-w-full min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto p-1 sm:contents">
+				<FilterPills pills={shownPills} onremove={(id) => onchange?.(clearOne(defs, values, id))} />
+			</div>
+		{/if}
 		{#if active > 0 || search !== ''}
 			<Button variant="ghost" size="sm" data-testid="filter-clear" onclick={clearEverything}>Clear all</Button>
 		{/if}
 		<div class="ml-auto flex items-center gap-2">{@render actions?.()}</div>
 	</div>
 	{#if facets.length > 0}
-		<div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+		<!-- the padding and margin below sm: room for the chips' focus rings inside the scrolling row -->
+		<div class="-m-1 flex min-w-0 flex-nowrap items-center gap-x-4 overflow-x-auto p-1 sm:m-0 sm:flex-wrap sm:gap-y-1.5 sm:overflow-visible sm:p-0">
 			{#each facets as def (def.id)}
 				<FacetChips
 					{def}

@@ -12,9 +12,9 @@ use serde_json::json;
 
 use crate::state::AppState;
 use crate::{
-    calc, character, chests, class_race_builder, clipboard, combat_setup, compare, detail, equip,
-    evaluate, gear_plan, map, monster_damage, monster_sim, panes, party, paste, profile, reach,
-    realm, rooms, route, settings, spell_tools, weapon_sim,
+    calc, character, chests, class_race_builder, clipboard, combat_setup, detail, equip, evaluate,
+    gear_plan, map, monster_damage, monster_sim, panes, party, paste, profile, reach, realm, rooms,
+    route, settings, spell_tools, weapon_sim,
 };
 
 pub fn router(state: Arc<AppState>) -> Router {
@@ -49,10 +49,6 @@ pub fn router(state: Arc<AppState>) -> Router {
             post(class_race_builder::equip_route),
         )
         .route(
-            "/api/class-race-builder/spellbook",
-            post(class_race_builder::spellbook_route),
-        )
-        .route(
             "/api/monster-damage/calculate",
             post(monster_damage::calculate_route),
         )
@@ -83,7 +79,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/chests/{item}", get(chests::detail_route))
         .route("/api/spell-book/list", post(spell_tools::book_route))
         .route("/api/spell-book/class", post(spell_tools::class_route))
-        .route("/api/spell-book/copy-global", post(spell_tools::copy_route))
         .route(
             "/api/monsters/{number}/max-damage",
             get(detail::monster_max_damage),
@@ -103,7 +98,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/api/character/equip", post(equip::equip_route))
         .route("/api/character/equip-state", post(equip::equip_state_route))
-        .route("/api/character/find-best", post(equip::find_best_route))
         .route("/api/reachability/status", get(reach::status_route))
         .route("/api/reachability/compute", post(reach::compute_route))
         .route("/api/reachability/route", post(route::route_route))
@@ -123,7 +117,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/clipboard/monster", post(clipboard::monster_route))
         .route("/api/clipboard/shop", post(clipboard::shop_route))
         .route("/api/clipboard/lines", post(clipboard::lines_route))
-        .route("/api/compare/classify", post(compare::classify_route))
         .route("/api/evaluate/{tab}", post(evaluate::evaluate_route))
         .route("/api/realm/characters", get(realm::list_route))
         .route("/api/realm/characters/{id}", get(realm::get_route))
@@ -135,6 +128,8 @@ pub fn router(state: Arc<AppState>) -> Router {
                 .put(character::put)
                 .delete(character::delete),
         )
+        .route("/api/art/index", get(crate::art::index_route))
+        .route("/api/art/items/{number}", get(crate::art::item_route))
         .route("/api/{table}", get(table))
         .with_state(state)
 }

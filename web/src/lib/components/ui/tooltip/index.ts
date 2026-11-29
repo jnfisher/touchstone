@@ -1,6 +1,6 @@
 import Content from "./tooltip-content.svelte";
 import Portal from "./tooltip-portal.svelte";
-import Provider from "./tooltip-provider.svelte";
+import Provider, { HINT_DELAY_MS } from "./tooltip-provider.svelte";
 import Trigger from "./tooltip-trigger.svelte";
 import Root from "./tooltip.svelte";
 
@@ -10,6 +10,7 @@ export {
 	Content,
 	Provider,
 	Portal,
+	HINT_DELAY_MS,
 	//
 	Root as Tooltip,
 	Content as TooltipContent,

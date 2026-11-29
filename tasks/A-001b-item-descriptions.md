@@ -89,9 +89,10 @@ from the reference game source.
    ```
    `empty` sets it to `None`; `item_pane` sets
    `out.description = world.get_item(number).and_then(|i| i.description.clone());` right after
-   `let mut out = empty("items", number);`. If the card U-004a has already merged, `PaneJson`
-   also has `header`, `sources` and `item`: leave them alone, and do not put the description
-   inside `item` (its key list is pinned by `item_keys_are_the_contract`).
+   `let mut out = empty("items", number);`. `PaneJson` also has U-004a's `header`, `sources`
+   and `item` (and `empty` takes the header as its third argument): leave them alone, and do
+   not put the description inside `item` (its key list is pinned by
+   `item_keys_are_the_contract`).
    `GET /api/items` needs no code: the table is the serialised `Vec<Item>`.
 4. **Web types.** `web/src/lib/api.ts`: `Item` gains `description: string | null;` after
    `references`. `web/src/lib/detail.ts`: `Pane` gains
@@ -159,8 +160,9 @@ Decisions
   the item view show what a player sees at a glance.
 - The pane's field is top-level and optional rather than part of the typed `item` object, so
   this card does not depend on U-004a and does not move its key contract (U-004a's "Response
-  shape" notes the field as this card's). U-004a, U-004b and this card each add lines to
-  `PaneJson` and to `web/src/lib/detail.ts`; step 3 already allows for either order.
+  shape" notes the field as this card's). U-004a and U-004b, merged long before this card,
+  added their own lines to `PaneJson` and to `web/src/lib/detail.ts`; this card adds one
+  field after `compare` and leaves theirs alone.
 - `/api/items` grows by the description text (about 1,900 short paragraphs on a live realm);
   the table is already compressed and fetched once, so no separate endpoint.
 - Monster descriptions are not read (the brief leaves portraits for later).

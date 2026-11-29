@@ -4,6 +4,29 @@ Source: MME pin `28d23d70caf4f971418aa7ea25471cdb0ab0888a` (v2.3.5), index from 
 
 Conventions: **FEAT-** = a feature the user sees (event handlers and screen code). **FAM-** = a formula family: computation that can be ported and fixture-tested by itself. **Lines** = procedure lines from the index (blank lines and comments included). "Stock only" means only the non-GreaterMUD branches are ported (design.md); branch counts show how much GreaterMUD/NMR-version code sits inside each family.
 
+## touchstone today
+
+This file maps MME as it was ported (phases 3 and 4). The UI overhaul (phase 7, `docs/ui-overhaul.md`
+"Cut list") then removed or folded some of these features from the app; their rules modules stay in
+`touchstone-rules` with their fixtures. What the app has in their place:
+
+| MME feature | In touchstone now | Card |
+|---|---|---|
+| F1 to F12 nav buttons, Back and Forward, Tools and Options menus (FEAT-SHELL) | A left rail of sections and the browser's own history; each action sits where it applies | U-010, U-011 |
+| Swing Calculator (FEAT-SWING), Backstab Calculator (FEAT-BS), Coin Converter (FEAT-COIN) | Removed; shop prices show converted values inline | U-003a, U-033a |
+| MegaMUD route export and the waypoint interval setting (FEAT-MEGA, FEAT-SETTINGS) | Removed; finding a path between rooms stays | U-003b |
+| `.mmec` load, save and export (FEAT-MMEC, FEAT-LOADCHAR) | Removed; characters are stored by the server and realm characters are read live | U-003c |
+| Item Manager (FEAT-EQ, FEAT-LISTS) | Removed; what a character carries is listed, with a Clear, on the character sheet | U-003d, U-040a |
+| Paste Party (FEAT-PASTE) | Removed | U-003e |
+| Paste Character (FEAT-PASTE) | "Import from game text" on the Sandbox | U-003e, U-040a |
+| Find Best, Next Best, Hold, Exclude (FEAT-EQ) | The Gear Planner embedded in the character sheet | U-040c |
+| Global filter bar (FEAT-GFILT) | "Usable by" on each list, with levels ahead | U-020b |
+| Compare tab's saved lists (FEAT-COMPARE) | Pins and a side-by-side table | U-034a, U-034b |
+| Spell Book (FEAT-SPELLBOOK) | The character sheet's Spells section | U-040d |
+| Exp/hr models and knobs (FEAT-SETTINGS) | Settings > Advanced | U-043 |
+| Hit Calculator, Exp Calculator, Monster Attack Simulator | Tools, in one shared layout beside the Weapon Simulator and Gear Planner | U-041 |
+| External Map button (FEAT-MAP) | `/map` as a plain page; no pop-out window | U-042 |
+
 ## 1. Summary
 
 | class | groups | procedures | lines |
@@ -58,16 +81,16 @@ Conventions: **FEAT-** = a feature the user sees (event handlers and screen code
 | FEAT-COMBAT | Combat setup dialog | Choose attack (weapon, spell level, martial art, manual P/M damage), backstab weapon, heal spell/rounds/manual, meditate; recalculates combat stats live. | PopUpChooseCombatGUI, RefreshMonsterCombatGUI, frmPopUpOptions.SetupChooseAttack, RefreshCombatStats, cmdContinue_Click | 46 / 1,330 | FAM-02, FAM-03, FAM-05, FAM-07, FAM-09, FAM-10 | port / 4 |
 | FEAT-CTX | Context menus and clipboard actions | Right-click actions on item, spell, monster, shop, map lists: equip, add to list/manager, copy name/details, calculate swings/backstab, what casts, counters, hit calc vs mob, set combat spell/weapon vs mob, where summoned. | mnuAuxPopUpItem_Click, mnuItemsPopUpItem_Click, mnuSpellsPopUpItem_Click, PopUpAuxMenu | 13 / 1,442 | FAM-01, FAM-05, FAM-10, FAM-13, FAM-20, FAM-21, FAM-22 | port / 4 |
 | FEAT-LISTS | List helpers: colours, selection, search, copy | Learned-spell, monster, item-manager, weapon and armour row colouring; Item Manager quantity/action cells; select all/invert/delete; search in list; copy list or line to clipboard. | RefreshListviewItemColors, LV_SetActionCell, SearchLV, CopyWholeLVtoClipboard, ColorListviewRow | 22 / 1,196 | FAM-03, FAM-04 | port / 4 |
-| FEAT-MMEC | Character files (.mmec) | Save, save as, load, revert, close; auto-load last; INI sections PlayerInfo, MonsterFilter, Bless, LearnedSpells, Inventory, Compare and the data-version section; INI reader/writer. | LoadCharacter, SaveCharacter, ReadINI, WriteINI, frmLoadChar | 4 / 1,128 | FAM-05, FAM-08, FAM-09, FAM-13, FAM-21, FAM-22, FAM-23 | port / 4 |
-| FEAT-LOADCHAR | Load-character options dialog | Choose to also load inventory/compare lists and filter behaviour when loading a character. | cmdContinue_Click, Form_Load | 5 / 68 | none | port / 4 |
+| FEAT-MMEC | Character files (.mmec) | Save, save as, load, revert, close; auto-load last; INI sections PlayerInfo, MonsterFilter, Bless, LearnedSpells, Inventory, Compare and the data-version section; INI reader/writer. | LoadCharacter, SaveCharacter, ReadINI, WriteINI, frmLoadChar | 4 / 1,128 | FAM-05, FAM-08, FAM-09, FAM-13, FAM-21, FAM-22, FAM-23 | port / 4; cut from the app in U-003c |
+| FEAT-LOADCHAR | Load-character options dialog | Choose to also load inventory/compare lists and filter behaviour when loading a character. | cmdContinue_Click, Form_Load | 5 / 68 | none | port / 4; cut from the app in U-003c |
 | FEAT-NMR | NMR character import/export | Import and export a character in the NMR format (NMR is the sysop tool that exports the game database MME reads). | NMR_Import, NMR_Export | 2 / 830 | FAM-01, FAM-02, FAM-08, FAM-13, FAM-22, FAM-23 | optional / 6 |
 | FEAT-PASTE | Paste Character dialog | Paste character/party text, party size, per-member stats, "assume mega damage", apply to Char tab or party defaults. | cmdContinue_Click, cmdPaste_Click, cmdPasteMegaDmg_Click | 52 / 415 | FAM-25 | port / 4 |
 | FEAT-HIT | Hit Calculator | Hit chance of attacker vs defender (character or monster), shadow, see hidden, vile ward, evil, monster picker. | DoHitCalc (FAM-26), cmbMonsterList_Click, cmdCharHitCalc_MouseDown | 23 / 241 | FAM-26 | port / 4 |
-| FEAT-SWING | Swing Calculator | Swings per round for a weapon from agility, strength, encumbrance, speed, level; paste MegaMUD stat line; copy result. | CalcSwings (FAM-27), cmdPasteMega_Click, cmdCopytoClip_Click, AlterLevel | 43 / 538 | FAM-02, FAM-07, FAM-22, FAM-27 | port / 4 |
-| FEAT-BS | Backstab Calculator | Backstab min/max damage from level, stealth, weapon, strength. | CalcBS (FAM-27), cmdCopytoClip_Click, AlterLevel, WriteStealth | 38 / 501 | FAM-02, FAM-27 | port / 4 |
+| FEAT-SWING | Swing Calculator | Swings per round for a weapon from agility, strength, encumbrance, speed, level; paste MegaMUD stat line; copy result. | CalcSwings (FAM-27), cmdPasteMega_Click, cmdCopytoClip_Click, AlterLevel | 43 / 538 | FAM-02, FAM-07, FAM-22, FAM-27 | port / 4; cut from the app in U-003a |
+| FEAT-BS | Backstab Calculator | Backstab min/max damage from level, stealth, weapon, strength. | CalcBS (FAM-27), cmdCopytoClip_Click, AlterLevel, WriteStealth | 38 / 501 | FAM-02, FAM-27 | port / 4; cut from the app in U-003a |
 | FEAT-EXPCALC | Exp Calculator | Exp needed between levels for class/race. | CalcExp (FAM-27), cmdCalcExp_Click, txtCalcEXPTable_KeyUp | 15 / 186 | FAM-01, FAM-27 | port / 4 |
-| FEAT-COIN | Coin Converter | Converts between runic/platinum/gold/silver/copper, with charm adjustment. | CalcCoin, ConvertCoin, cmdCharm_Click | 13 / 140 | FAM-27 | port / 4 |
-| FEAT-SPELLBOOK | Spell Book | Spells a class/level may learn or cast, with the character filter. | cmdListSpells_Click, cmbClass_Click, CopyGlobalChar | 14 / 436 | FAM-05, FAM-09, FAM-21, FAM-25 | port / 4 |
+| FEAT-COIN | Coin Converter | Converts between runic/platinum/gold/silver/copper, with charm adjustment. | CalcCoin, ConvertCoin, cmdCharm_Click | 13 / 140 | FAM-27 | port / 4; cut from the app in U-003a |
+| FEAT-SPELLBOOK | Spell Book | Spells a class/level may learn or cast, with the character filter. | cmdListSpells_Click, cmbClass_Click, CopyGlobalChar | 14 / 436 | FAM-05, FAM-09, FAM-21, FAM-25 | port / 4; cut from the app in U-040d |
 | FEAT-MSIM | Monster Attack Simulator window | Simulate a monster against user-defined AC, DR, dodge, MR, anti-magic, vile ward, resists, rounds; combat log. | cmdRunSim_Click, ResetFields, cmdResetUserDefs_Click | 34 / 419 | FAM-05, FAM-06, FAM-12, FAM-13 | port / 4 |
 | FEAT-SETTINGS | Settings and exp/hr knobs | Settings dialog (model checkboxes A-D, XP/DMG/Mana/Move knobs, sim rounds, route waypoint interval, auto-load, recreate INI) and settings.ini load/save. | cmdSave_Click, LoadSettings, SaveSettings, LoadExpPerHourKnobs, ResolveSettingsPath | 31 / 1,104 | FAM-23 | port / 4 |
 | FEAT-RESULTS | Results window (textblock trees) | Tree of textblock execution / command nodes for "what leads here", monster summons, find-by-room results; double-click navigates. | SetupResultsWindow, CreateExecutionTree, CreateCommandTree, tvwResults_NodeClick | 21 / 1,422 | FAM-03, FAM-19 | optional / 6 |

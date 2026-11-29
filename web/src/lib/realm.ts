@@ -1,7 +1,6 @@
-// The realm's characters (`/api/realm/*`, card R-001): the wire types, the client, the list's filters and
-// columns, and the view model of a character's sheet. Every number is the server's; this module words and
+// The realm's characters (`/api/realm/*`, card R-001): the wire types, the client, the picker's filters and
+// the list's row text, and the view model of a character's sheet. Every number is the server's; this module words and
 // groups them. A realm character is read-only, so nothing here writes.
-import type { ColDef } from 'ag-grid-community';
 import type { CharacterDoc, EvalState } from './character';
 
 // ---------- wire types ----------
@@ -219,18 +218,6 @@ export function filterRealm(rows: readonly RealmSummary[], f: RealmFilters): Rea
 	});
 }
 
-/** The distinct races and classes of a roster, by name, for the filter boxes. */
-export function facets(rows: readonly RealmSummary[]): { races: { id: number; name: string }[]; classes: { id: number; name: string }[] } {
-	const races = new Map<number, string>();
-	const classes = new Map<number, string>();
-	for (const r of rows) {
-		races.set(r.race, r.race_name);
-		classes.set(r.class, r.class_name);
-	}
-	const sorted = (m: Map<number, string>) => [...m].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
-	return { races: sorted(races), classes: sorted(classes) };
-}
-
 /** A character in the picker's words: "Name Last, Race Class L12". */
 export function pickerLabel(c: RealmSummary): string {
 	return `${fullName(c)} (${c.race_name} ${c.class_name} L${c.level})`;
@@ -247,56 +234,17 @@ export function lastOnText(c: Pick<RealmSummary, 'last_on' | 'last_on_iso'>): st
 	return c.last_on_iso.replace('T', ' ').slice(0, 16);
 }
 
-const plain = { type: 'rightAligned', filter: false } as const;
-
-export function realmColumns(): ColDef<RealmSummary>[] {
-	return [
-		{ colId: 'name', headerName: 'Name', field: 'first_name', width: 100 },
-		{ colId: 'last', headerName: 'Last name', field: 'last_name', width: 100 },
-		{ colId: 'race', headerName: 'Race', field: 'race_name', width: 90 },
-		{ colId: 'class', headerName: 'Class', field: 'class_name', width: 95 },
-		{ colId: 'level', headerName: 'Level', field: 'level', type: 'rightAligned', filter: 'agNumberColumnFilter', width: 75 },
-		{
-			colId: 'exp',
-			headerName: 'Exp',
-			field: 'exp',
-			type: 'rightAligned',
-			filter: 'agNumberColumnFilter',
-			width: 135,
-			valueFormatter: (p) => (typeof p.value === 'number' ? p.value.toLocaleString('en-US') : '')
-		},
-		{ colId: 'gang', headerName: 'Gang', field: 'gang', width: 100 },
-		{
-			colId: 'laston',
-			headerName: 'Last on',
-			valueGetter: (p) => p.data?.last_on,
-			valueFormatter: (p) => (p.data ? lastOnText(p.data) : ''),
-			width: 140
-		},
-		{ colId: 'lives', headerName: 'Lives', field: 'lives', ...plain, width: 70 },
-		{
-			colId: 'differs',
-			headerName: 'Differs',
-			field: 'differs',
-			type: 'rightAligned',
-			filter: 'agNumberColumnFilter',
-			width: 80,
-			tooltipValueGetter: () => "Stored values touchstone's calculation disagrees with"
-		}
-	];
-}
-
 // ---------- the sheet ----------
 
 /** The R-001 cause codes in words (docs/differences.md, "Realm characters"). */
 const CAUSES: Record<string, string> = {
-	'no-magic-class': 'The game stores no mana and a spellcasting base of -150 for a class with no magic; MME works both out from its formulas for every class.',
-	'kai-mana': 'The game gives a Kai class a mana of its level less one; MME treats a Kai like any caster.',
-	'no-stealth-skill': 'With no stealth skill from class or race the game stores 0; MME shows the ability total alone, armour penalties included.',
-	'no-picklocks-skill': 'The game gives picklocks only to a character with the ability and stores 0 otherwise; MME works a figure out for every class.',
+	'no-magic-class': 'The game stores no mana and a spellcasting base of -150 for a class with no magic; touchstone works both out from its formulas for every class.',
+	'kai-mana': 'The game gives a Kai class a mana of its level less one; touchstone treats a Kai like any caster.',
+	'no-stealth-skill': 'With no stealth skill from class or race the game stores 0; touchstone shows the ability total alone, armour penalties included.',
+	'no-picklocks-skill': 'The game gives picklocks only to a character with the ability and stores 0 otherwise; touchstone works a figure out for every class.',
 	'active-spell': 'A spell running on the character changed this stored value at the strength it was cast; touchstone takes the average cast.',
-	'unmapped-item': 'An item MME has no place for still counts in the game but is left out of touchstone\'s calculation.',
-	'coin-weight-capped': 'The game counts all the coins in the load; MME takes the weight of at most 999 of them.'
+	'unmapped-item': 'An item touchstone has no place for still counts in the game but is left out of touchstone\'s calculation.',
+	'coin-weight-capped': 'The game counts all the coins in the load; touchstone takes the weight of at most 999 of them.'
 };
 
 export const NO_CAUSE = 'No known cause for this difference.';
@@ -334,7 +282,7 @@ function shown(field: string, v: number): string {
 export function sheetRow(c: RealmComparison): SheetRow {
 	const mine = c.range ? `${c.range[0]}-${c.range[1]}` : c.touchstone === null ? 'n/a' : shown(c.field, c.touchstone);
 	const tip = c.differs
-		? `${causeText(c.cause)}${c.range ? ` The game's value is outside MME's range of ${c.range[0]} to ${c.range[1]}.` : ''}`
+		? `${causeText(c.cause)}${c.range ? ` The game's value is outside touchstone's range of ${c.range[0]} to ${c.range[1]}.` : ''}`
 		: `Agrees (${c.tolerance}).`;
 	return { field: c.field, label: c.label, touchstone: mine, game: shown(c.field, c.game), differs: c.differs, tip };
 }
@@ -376,27 +324,6 @@ export function coinText(coins: readonly number[]): string {
 	const names = ['runic', 'platinum', 'gold', 'silver', 'copper'];
 	const parts = coins.flatMap((n, i) => (n > 0 ? [`${n.toLocaleString('en-US')} ${names[i]}`] : []));
 	return parts.length ? parts.join(', ') : 'none';
-}
-
-/** MME's equipment slots in the order the sheet lists worn gear: head to feet, then the weapon. */
-export interface WornLine {
-	slot: string;
-	item: number;
-	name: string;
-	/** False for an item MME has no place for. */
-	mapped: boolean;
-}
-
-/**
- * Worn gear by MME slot, the wielded weapon last. An unmapped item is listed apart (`unmapped`), so a worn
- * line is always a mapped one.
- */
-export function wornLines(d: Pick<RealmDetail, 'worn' | 'weapon'>): WornLine[] {
-	const lines: WornLine[] = [...d.worn]
-		.sort((a, b) => a.mme_slot - b.mme_slot)
-		.map((w) => ({ slot: w.mme_slot_name, item: w.item, name: w.name, mapped: true }));
-	if (d.weapon?.mapped) lines.push({ slot: 'Weapon', item: d.weapon.item, name: d.weapon.name, mapped: true });
-	return lines;
 }
 
 /** How many of the compared values differ with no known cause: the ones worth a second look. */

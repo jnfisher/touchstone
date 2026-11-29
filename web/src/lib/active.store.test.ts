@@ -150,9 +150,20 @@ describe('realm store', () => {
 		expect(s.realm.available).toBe(true);
 		await s.realm.select(3);
 		expect(s.realm.detail?.id).toBe(3);
+		expect(s.realm.input?.name).toBe('Cormac');
 		s.setList({ available: true, characters: roster.filter((c) => c.id !== 3) });
 		await s.realm.refresh();
 		expect(s.realm.selected).toBeUndefined();
 		expect(s.realm.detail).toBeUndefined();
+		expect(s.realm.input).toBeUndefined();
+	});
+
+	it('a failed input read still shows the sheet', async () => {
+		const s = setup();
+		s.client.input.mockRejectedValueOnce(new Error('boom'));
+		await s.realm.select(3);
+		expect(s.realm.detail?.id).toBe(3);
+		expect(s.realm.input).toBeUndefined();
+		expect(s.realm.detailError).toBeUndefined();
 	});
 });

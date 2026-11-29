@@ -66,6 +66,7 @@ fn item(row: &Value) -> Item {
         in_game: true,
         obtained_from: None,
         references: None,
+        description: None,
     }
 }
 

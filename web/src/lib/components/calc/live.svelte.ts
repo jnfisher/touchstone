@@ -2,6 +2,8 @@
 // per key (MME waits on a timer too). Only the newest answer is kept.
 export function live<Req, Res>(req: () => Req | undefined, call: (r: Req) => Promise<Res>, delay = 120) {
 	let result = $state.raw<Res>();
+	// what `result` answers: a page that describes the answer reads the request it was made for, not the form
+	let answered = $state.raw<Req>();
 	let error = $state<string>();
 	let ticket = 0;
 	$effect(() => {
@@ -13,6 +15,7 @@ export function live<Req, Res>(req: () => Req | undefined, call: (r: Req) => Pro
 				.then((out) => {
 					if (mine !== ticket) return;
 					result = out;
+					answered = r;
 					error = undefined;
 				})
 				.catch((e: unknown) => {
@@ -28,6 +31,9 @@ export function live<Req, Res>(req: () => Req | undefined, call: (r: Req) => Pro
 		},
 		get error() {
 			return error;
+		},
+		get request() {
+			return answered;
 		}
 	};
 }

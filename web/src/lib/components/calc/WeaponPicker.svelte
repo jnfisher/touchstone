@@ -1,7 +1,8 @@
 <script lang="ts">
 	// A searchable stand-in for MME's weapon combo: type to narrow the list, arrows and Enter pick.
 	import { filterWeapons, type WeaponChoice } from '$lib/calc';
-	import { inputCls, labelCls } from './styles';
+	import { Input } from '$lib/components/ui/input';
+	import { labelCls } from './styles';
 
 	let {
 		choices,
@@ -31,7 +32,8 @@
 	let open = $state(false);
 	let query = $state('');
 	let active = $state(0);
-	let box: HTMLInputElement | undefined = $state();
+	// null, not undefined: Input's `ref` has a fallback, and Svelte refuses `bind:ref={undefined}` on mount.
+	let box = $state<HTMLInputElement | null>(null);
 
 	const selected = $derived(choices.find((c) => c.number === value));
 	const matches = $derived(filterWeapons(choices, query));
@@ -70,8 +72,8 @@
 
 <div class="relative flex flex-col gap-1" data-testid="{testid}-picker">
 	<span class={labelCls}>{label}</span>
-	<input
-		bind:this={box}
+	<Input
+		bind:ref={box}
 		type="text"
 		role="combobox"
 		aria-expanded={open}
@@ -91,7 +93,6 @@
 		onkeydown={onKey}
 		{disabled}
 		data-testid={testid}
-		class="{inputCls} disabled:opacity-60"
 	/>
 	{#if open}
 		<ul

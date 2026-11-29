@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ClassRec, Item, Monster } from './api';
 import { newCharacter, type EvalState } from './character';
 import {
-	CALCULATORS,
 	HIT_DEFAULTS,
 	applyHit,
 	captionLines,
@@ -23,7 +22,6 @@ import {
 	simRequest,
 	expRequest,
 	filterWeapons,
-	isCalc,
 	weaponChoices
 } from './calc';
 
@@ -82,14 +80,6 @@ describe('request mapping', () => {
 		expect(expRequest({ ...EXP_DEFAULTS, table: '-' })).not.toHaveProperty('table');
 		expect(expRequest({ ...EXP_DEFAULTS, table: '' })).not.toHaveProperty('table');
 	});
-
-	it('knows the calculator slugs', () => {
-		expect(isCalc('hit')).toBe(true);
-		expect(isCalc('swing')).toBe(false);
-		expect(isCalc('coin')).toBe(false);
-		expect(isCalc('backstab')).toBe(false);
-		expect(isCalc('weapons')).toBe(false);
-	});
 });
 
 describe('calc client', () => {
@@ -143,11 +133,6 @@ describe('hit calculator', () => {
 		state: { ...HIT_DEFAULTS.state, monster_ac: 50, defender_ac: 7 },
 		errors: []
 	};
-
-	it('is in the calculators menu', () => {
-		expect(CALCULATORS.map((c) => c.slug)).toEqual(['exp', 'hit', 'monster-sim', 'weapon-sim', 'gear-plan']);
-		expect(isCalc('hit')).toBe(true);
-	});
 
 	it('maps the form and the event to the body', () => {
 		const body = hitRequest(HIT_DEFAULTS, { event: 'refresh' });

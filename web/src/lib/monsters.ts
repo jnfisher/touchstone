@@ -1,6 +1,6 @@
 // The Monsters tab's filter controls (MME's frmMain boxes, `optMonsterFilter`, the lair/party frame
-// and the "Monster Filters" window) and the pane's line colours. The server runs FilterMonsters and
-// PullMonsterDetail; this module only holds the controls, keeps them sane and shapes the request.
+// and the "Monster Filters" window). The server runs FilterMonsters and PullMonsterDetail; this
+// module only holds the controls, keeps them sane and shapes the request.
 //
 // The values live in this browser's local storage like the other view options; every access is
 // wrapped because storage can be blocked.
@@ -93,6 +93,23 @@ export const DEFAULT_PARTY: PartyBoxes = {
 	damage_out_physical: '99999',
 	damage_out_magic: '99999'
 };
+
+/** The party boxes that start at MME's "no limit", which the page shows as blank. */
+export const BLANK_DEFAULT_BOXES: ReadonlySet<keyof PartyBoxes> = new Set<keyof PartyBoxes>(['damage_out_physical', 'damage_out_magic']);
+
+/** What a party box stores for a typed text: a blank "no limit" box holds the default. */
+export function partyBoxValue(key: keyof PartyBoxes, text: string): string {
+	return BLANK_DEFAULT_BOXES.has(key) && text.trim() === '' ? DEFAULT_PARTY[key] : text;
+}
+
+/**
+ * What a party box shows. The text typed into it stays while it is what the box stores: someone typing the
+ * default into a "no limit" box would otherwise see it vanish under the cursor.
+ */
+export function partyBoxText(key: keyof PartyBoxes, stored: string, typed: string | undefined): string {
+	if (typed !== undefined && partyBoxValue(key, typed) === stored) return typed;
+	return BLANK_DEFAULT_BOXES.has(key) && stored === DEFAULT_PARTY[key] ? '' : stored;
+}
 
 export const DEFAULT_EXTRAS: ExtraFilters = {
 	enabled: false,
@@ -218,45 +235,4 @@ export function writeControls(storage: Pick<Storage, 'setItem'> | undefined, c: 
 	} catch {
 		// Private window or blocked storage: the boxes last for this page only.
 	}
-}
-
-/** Whether any filter box differs from what `RemoveFilters` leaves (the "*Monsters*" state). */
-export function isFiltering(c: MonsterControls): boolean {
-	const d = DEFAULT_CONTROLS;
-	const blank = (s: string) => s.trim() === '';
-	const same = (a: string, b: string) => blank(a) || a.trim() === b;
-	if (c.lair) return true;
-	if (!same(c.regen, d.regen) || !same(c.hp, d.hp) || !same(c.exp, d.exp) || !same(c.damage, d.damage)) return true;
-	if (c.magic) return true;
-	return c.extras.enabled;
-}
-
-// ---------- pane line colours ----------
-
-/** The VB `ForeColor` values (BGR integers) MME gives detail lines and list cells, as theme classes. */
-const COLOR_CLASS = new Map<number, string>([
-	// reds: the stored (not character-specific) damage, hard-coded warnings
-	[204, 'text-destructive'],
-	[0xc0, 'text-destructive'],
-	[0xff, 'text-destructive'],
-	// green: greeting commands, good news
-	[0x8000, 'text-positive'],
-	// blue: BS defense and abilities
-	[0xcc6600, 'text-info'],
-	// orange and brown: scripting figures
-	[0x80ff, 'text-warning'],
-	[0x40c0, 'text-warning'],
-	// purple: guards, and everything calculated against this character or party
-	[0x800080, 'text-violet'],
-	[144 + 4 * 256 + 214 * 65536, 'text-violet'],
-	[193 + 232 * 65536, 'text-violet'],
-	// grey: a monster that does not match the filter
-	[192 + 192 * 256 + 192 * 65536, 'text-muted-foreground']
-]);
-
-/** Theme class for a pane line colour; colours MME does not use are left to the pane. */
-export function lineColorClass(color: number | undefined | null): string {
-	if (color === undefined || color === null) return '';
-	if (color < 0) return 'text-muted-foreground';
-	return COLOR_CLASS.get(color) ?? '';
 }

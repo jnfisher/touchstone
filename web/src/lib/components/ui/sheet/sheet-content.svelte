@@ -6,7 +6,7 @@
 		top: "inset-x-0 top-0 max-h-full border-b",
 		right: "inset-y-0 right-0 h-full w-3/4 max-w-sm border-l",
 		// Height-capped and rounded: the phone navigation opens from here and must leave the page visible.
-		bottom: "inset-x-0 bottom-0 max-h-[85vh] rounded-t-xl border-t",
+		bottom: "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-xl border-t pb-[max(1rem,env(safe-area-inset-bottom))]",
 		left: "inset-y-0 left-0 h-full w-3/4 max-w-sm border-r",
 	};
 </script>
@@ -52,7 +52,7 @@
 			<DialogPrimitive.Close
 				data-slot="sheet-close"
 				aria-label="Close"
-				class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-3 right-3 rounded-sm outline-none focus-visible:ring-3"
+				class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1 right-1 rounded-sm p-2 outline-none focus-visible:ring-3"
 			>
 				<XIcon class="size-4" />
 			</DialogPrimitive.Close>

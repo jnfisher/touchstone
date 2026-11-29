@@ -187,6 +187,7 @@ impl Loaded {
 pub struct AppState {
     loaded: ArcSwap<Loaded>,
     data_dir: PathBuf,
+    art_dir: PathBuf,
     /// `settings.json` as last read or written; the text says why it could not be read.
     settings: Mutex<Result<Settings, String>>,
     /// Finished `/api/evaluate` lists, each tagged with the load it was built from.
@@ -205,12 +206,20 @@ impl AppState {
         Self::with_data_dir(loaded, PathBuf::from("data"))
     }
 
-    /// `data_dir` is where saved characters live (`<data_dir>/characters/`).
+    /// `data_dir` is where saved characters live (`<data_dir>/characters/`); item art is looked
+    /// for in `<data_dir>/art`.
     pub fn with_data_dir(loaded: Loaded, data_dir: PathBuf) -> Arc<Self> {
+        let art_dir = data_dir.join("art");
+        Self::with_dirs(loaded, data_dir, art_dir)
+    }
+
+    /// As `with_data_dir`, with the item art somewhere else (`art_dir` in the config).
+    pub fn with_dirs(loaded: Loaded, data_dir: PathBuf, art_dir: PathBuf) -> Arc<Self> {
         let settings = Mutex::new(settings::load(&data_dir));
         Arc::new(Self {
             loaded: ArcSwap::from_pointee(loaded),
             data_dir,
+            art_dir,
             settings,
             evaluate_cache: Mutex::new(HashMap::new()),
             monster_damage: crate::monster_damage::MonsterDamage::default(),
@@ -229,6 +238,10 @@ impl AppState {
 
     pub fn data_dir(&self) -> &Path {
         &self.data_dir
+    }
+
+    pub fn art_dir(&self) -> &Path {
+        &self.art_dir
     }
 
     /// The saved settings, or why `settings.json` cannot be used.

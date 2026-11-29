@@ -24,7 +24,7 @@
 	);
 </script>
 
-<div role="group" aria-label={def.label} data-testid="facet-{def.id}" class="flex flex-wrap items-center gap-1.5">
+<div role="group" aria-label={def.label} data-testid="facet-{def.id}" class="flex shrink-0 flex-nowrap items-center gap-1.5 sm:shrink sm:flex-wrap">
 	<Chip data-testid="facet-{def.id}-all" pressed={chosen.length === 0} onclick={() => onchange(offValue(def))}>
 		All
 	</Chip>

@@ -15,6 +15,7 @@ import {
 } from '$lib/character.svelte';
 import type { CharacterDoc } from '$lib/character';
 import { getRealmStore, type RealmStore } from '$lib/realm.svelte';
+import { characterPath } from '$lib/characters';
 import { fullName, realmClient, type RealmClient, type RealmSummary } from '$lib/realm';
 import { untrack } from 'svelte';
 
@@ -37,7 +38,7 @@ export interface CurrentDeps {
 	store: CharacterStore;
 	/** The realm character the header picked, if one is. */
 	activeRealmId: () => number | undefined;
-	realm: Pick<RealmStore, 'characters' | 'available' | 'list' | 'select' | 'setView'>;
+	realm: Pick<RealmStore, 'characters' | 'available' | 'list'>;
 	client?: Pick<RealmClient, 'input'>;
 	classes?: () => ClassRec[];
 	races?: () => Race[];
@@ -78,7 +79,7 @@ export function createCurrentCharacter(deps: CurrentDeps) {
 			const d = own().doc;
 			return c
 				? { via: 'override', realmId: c.id, name: fullName(c), kind: `${c.race_name} ${c.class_name}`, level: c.level }
-				: { via: 'override', realmId: overrideId, name: d.name || 'Loading...', kind: '', level: d.level };
+				: { via: 'override', realmId: overrideId, name: d.name || 'the character', kind: '', level: d.level };
 		}
 		const id = deps.activeRealmId();
 		const d = store.doc;
@@ -192,20 +193,15 @@ export function createCurrentCharacter(deps: CurrentDeps) {
 		/** The link to the character's sheet: the Characters tab opens on it. */
 		openSheet(go: (path: string) => void) {
 			const id = describe.realmId;
-			if (id !== undefined) {
-				void realm.select(id);
-				realm.setView('realm');
-			} else {
-				realm.setView('sandbox');
-			}
-			go('/character');
+			go(characterPath(id !== undefined ? { kind: 'realm', id } : { kind: 'sandbox' }));
 		}
 	};
 }
 
-export function useCurrentCharacter() {
+/** `opts.store` reads that store (a sheet's own character) in place of the active character's. */
+export function useCurrentCharacter(opts?: { store?: CharacterStore }) {
 	const active = getActiveCharacter();
-	const store = active.store;
+	const store = opts?.store ?? active.store;
 	const realm = getRealmStore();
 	let classes = $state.raw<ClassRec[]>([]);
 	let races = $state.raw<Race[]>([]);
@@ -226,7 +222,7 @@ export function useCurrentCharacter() {
 
 	const cur = createCurrentCharacter({
 		store,
-		activeRealmId: () => active.realmId,
+		activeRealmId: () => (opts?.store ? undefined : active.realmId),
 		realm,
 		classes: () => classes,
 		races: () => races

@@ -210,8 +210,10 @@ the app goes in the PR body under `## Follow-ups`. Scripts under `web/scripts/` 
    screenshots go, that it is the `ui-check` job of the tools workflow (`gh workflow run
    tools.yml`), that no image is ever committed, and that the run saves a Sandbox character
    named `UiCheck` on the server it is pointed at (the script's own server keeps its data in
-   a temporary directory; with `--base` it is that server's data directory). `docs/design.md`, "Web UI": one sentence
-   pointing there, replacing any mention of the old helper scripts.
+   a temporary directory; with `--base` it is that server's data directory). `docs/design.md`,
+   "Web UI": replace the one-line `**Browser check.**` paragraph U-010b left ("Not written
+   yet (U-053).") with one sentence pointing there; the file does not mention the old helper
+   scripts.
 
 Test ids. None added, removed or renamed. `web/scripts/` no longer has a script per card:
 earlier cards' notes that say "fix `web/scripts/<name>.cjs`" are settled by the deletion.
@@ -261,6 +263,9 @@ before this one.
   empty and `git status --porcelain -- bin crates fixtures web/src/lib/components web/src/routes`
   prints nothing.
 - `git status --porcelain | grep -E "\.(png|jpe?g|webp)$"` prints nothing.
+- `grep -c "Not written yet (" docs/design.md` prints `0` (this is the last of the thirteen
+  paragraphs U-010b left for later cards) and `grep -c "ui-check" docs/design.md docs/testing.md`
+  prints at least `1` for each file.
 - `grep -n "npm ci" tools/ui-check.sh | head -1 | cut -d: -f1` prints a smaller number than
   `grep -n "npm install --no-save" tools/ui-check.sh | head -1 | cut -d: -f1` (the build comes
   before the browser install).

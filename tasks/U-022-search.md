@@ -3,7 +3,7 @@ id: U-022
 title: Search everything
 model: sonnet
 phase: 7
-depends: [U-011b]
+depends: [U-011b, U-020b]
 touches:
   - web/src/lib/search.ts
   - web/src/lib/search.test.ts
@@ -40,7 +40,8 @@ bar: search, character, status).
   (`NAV_GROUPS`), `web/src/lib/shortcuts.ts` (`shortcutFor` gives `'search'` for Ctrl K and
   Cmd K), `web/src/lib/settings.svelte.ts` (`getSettingsStore().current.hide_record_numbers`).
 - `web/src/lib/components/shell/TopBar.svelte` (the empty `data-testid="top-search"` slot) and
-  `web/src/routes/+layout.svelte` (the capture-phase key handler, the `load_count` effect).
+  `web/src/routes/+layout.svelte` as U-011b and U-020b left it (the capture-phase key handler,
+  the `load_count` effect; the history effect and the global filter bar are gone).
 - `web/src/lib/components/ui/command/` (U-001c: `Root`, `Input`, `List`, `Empty`, `Group`,
   `Item`, `Shortcut`), `ui/dialog/` (`Root`, `Content`, `Title`), `ui/button/`,
   `web/src/lib/components/brand/index.ts` (`Basil`).
@@ -180,7 +181,9 @@ the search. Nothing is fetched until the palette is first opened.
      leaves the other results'; 'reports an index that could not be built' (`status` is
      `error`; after `refresh()` and `show()` it is `ready`); 'refresh rebuilds with fresh
      tables' (`tables` called with `true`); 'hide clears the query'.
-7. **Docs.** `docs/design.md`, "Web UI": the search palette (Ctrl K, `search-open`) searches
+7. **Docs.** `docs/design.md`, "Web UI": replace the one-line `**Search.**` paragraph U-010b
+   left ("Not written yet (U-022).") and touch no other paragraph of the section. It says
+   the search palette (Ctrl K, `search-open`) searches
    an index built in the browser from the six tables the lists cache (`web/src/lib/search.ts`),
    and asks `GET /api/rooms/find-text` for rooms; it is rebuilt after a reload of the live
    database.
@@ -206,6 +209,10 @@ Decisions
 - The palette is composed from `ui/dialog` and the command `Root` instead of U-001c's
   `Command.Dialog`, because the command root needs `shouldFilter={false}` (the store ranks and
   groups).
+- This card waits for U-020b although they share no logic: both edit `+layout.svelte`
+  (U-020b takes the global filter bar's import and element out; this card adds an import, the
+  palette's mount, a key-handler branch and a line in the `load_count` effect). U-043, U-042
+  and U-040d, which edit the same file, wait for this card in turn.
 
 ## Done when
 `BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
@@ -218,6 +225,7 @@ before this one.
 - `grep -rn "api.table('rooms')\|table(\"rooms\")" web/src/lib/search.ts web/src/lib/search.svelte.ts web/src/lib/components/search` prints nothing.
 - `grep -c "SearchTrigger" web/src/lib/components/shell/TopBar.svelte` prints at least `2`; `grep -c "SearchPalette" web/src/routes/+layout.svelte` prints at least `2`.
 - `grep -c "shouldFilter={false}" web/src/lib/components/search/SearchPalette.svelte` prints `1`.
+- `grep -c "Not written yet (U-022)" docs/design.md` prints `0`.
 - `grep -rnE "fetch\(|/api/" web/src/lib/search.ts web/src/lib/search.svelte.ts web/src/lib/components/search` prints nothing
   (the search makes no request of its own: tables through `api`, rooms through `roomsClient`; a
   comment names those, not a path).

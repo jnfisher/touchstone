@@ -72,7 +72,8 @@ token name, and checks text contrast of at least 4.5:1 in both themes):
 | `--muted`, `--accent`, `--secondary` | `#232b31` | `#e1e6e8` | raised, hover, selected row |
 | `--foreground` | `#e6eaec` | `#182024` | text |
 | `--muted-foreground` | `#93a0a8` | `#55626a` | secondary text |
-| `--border`, `--input` | `#2c353b` | `#cfd6da` | lines |
+| `--border` | `#2c353b` | `#cfd6da` | dividing lines |
+| `--input` | `#66747d` | `#7d8a92` | the edge of a control, at least 3:1 against the page and a panel (raised on 2026-11-29: at the divider's colour an empty box could hardly be seen) |
 | `--primary` (new meaning: the streak) | `#e3b341` | `#8a5f00` | selected, active, primary button |
 | `--primary-foreground` | `#1b1503` | `#ffffff` | text on the streak |
 | `--positive` | `#5cc48d` | `#1c7449` | better, met |
@@ -241,9 +242,10 @@ rules modules stay.
 ## Cards and waves
 
 A card starts when the cards it depends on are merged; the Depends column is what orders the
-work. The wave is only the brief's grouping of the work. Cards with no path between them in the
-Depends column may run in parallel; the files such cards share are listed under "Shared files"
-below. Several cards of the first plan were split when they were written; a part keeps its
+work. The wave is only the brief's grouping of the work, and a card's wave is never earlier than
+the wave of a card it depends on, so the waves can also be run one after another. Cards with no
+path between them in the Depends column may run in parallel, each in its own worktree, and are
+merged one at a time; the files such cards share are listed under "Shared files" below. Several cards of the first plan were split when they were written; a part keeps its
 parent's number and slug (`tasks/U-001a-theme-tokens.md`), and "U-020" in running text means all
 of its parts.
 
@@ -269,34 +271,38 @@ of its parts.
 | 3 | U-020a | List filter inputs, facet counts, levels ahead and vs worn on the evaluate API | opus | — |
 | 3 | U-020b | Filter bar on the lists, slot and type chips, Usable by with levels ahead | opus | U-011b, U-012, U-013, U-020a |
 | 3 | U-020c | vs worn columns and Upgrades only | sonnet | U-020b |
+| 3 | U-022 | Search everything | sonnet | U-011b, U-020b |
 | 3 | U-021 | Monster and spell filters | opus | U-011b, U-013, U-020b, U-020c |
-| 3 | U-022 | Search everything | sonnet | U-011b |
-| 3 | U-043 | Settings page | sonnet | U-010b, U-012 |
+| 3 | U-043 | Settings page | sonnet | U-010b, U-012, U-021, U-022 |
 | 4 | U-030a | Detail framework (the view and its parts) | opus | U-004a, U-004b, U-001b, U-011a |
 | 4 | U-030b | Detail framework (mount it, retire the old pane) | sonnet | U-030a, U-011b, U-021 |
 | 4 | U-031 | Item detail | sonnet | U-030b |
 | 4 | U-032 | Monster detail | sonnet | U-030b |
-| 4 | U-033a | Spell and shop detail | sonnet | U-030b |
+| 4 | U-041a | Tools hub, /tools routes and one tool frame | sonnet | U-010b, U-011a, U-030b |
+| 4 | U-041b | Shared controls in the tools | sonnet | U-041a |
+| 4 | U-033a | Spell and shop detail | sonnet | U-030b, U-031 |
 | 4 | U-033b | Class and race detail | sonnet | U-030b, U-033a |
-| 4 | U-034a | Compare: pins replace the saved lists | sonnet | U-031, U-032, U-043 |
+| 4 | U-034a | Compare: pins replace the saved lists | sonnet | U-031, U-032, U-043, U-041a |
 | 4 | U-034b | Compare: the side-by-side table | sonnet | U-034a, U-033b |
-| 5 | U-041a | Tools hub, /tools routes and one tool frame | sonnet | U-010b, U-011a |
-| 5 | U-041b | Shared controls in the tools | sonnet | U-041a |
-| 5 | U-042 | Rooms and map | sonnet | U-011b, U-030a, U-041a |
+| 5 | U-042 | Rooms and map | sonnet | U-011b, U-030a, U-041a, U-043 |
 | 5 | U-040a | Character sheet layout, slot grid and slot candidates | opus | U-020c, U-031, U-034a |
-| 5 | U-040b | Characters list and an address for each sheet | sonnet | U-040a |
+| 5 | U-040b | Characters list and an address for each sheet | sonnet | U-040a, U-034b |
 | 5 | U-040c | Gear Planner on the character sheet in place of Find Best | sonnet | U-040b, U-041a, U-041b |
-| 5 | U-040d | Spells section on the character sheet in place of the Spell Book | sonnet | U-040c, U-021, U-033b |
+| 5 | U-040d | Spells section on the character sheet in place of the Spell Book | sonnet | U-040c, U-021, U-033b, U-042 |
 | 5 | U-044 | Gear Planner: levels ahead | sonnet | U-020b, U-040c, U-041b |
 | 6 | U-050 | Empty, loading and error states | sonnet | U-001b, U-001c, U-002, U-021, U-022, U-030b, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044 |
 | 6 | U-051 | Phone pass | sonnet | U-050, U-021, U-022, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044 |
 | 6 | U-052a | Words for columns and labels | sonnet | U-051, U-021, U-022, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044 |
 | 6 | U-052b | Accessibility pass and the last hand-written controls | sonnet | U-052a, U-021, U-022, U-032, U-033b, U-034b, U-040b, U-040d, U-041b, U-042, U-043, U-044 |
 | 6 | U-053 | Screenshot check | sonnet | U-051, U-052b |
-| art | A-001a | Item description field (model field, None everywhere) | haiku | — |
-| art | A-001b | Item descriptions from live sources | sonnet | A-001a |
+| 7 | U-054 | Clear the browser check's known findings | opus | U-053 |
+| 7 | U-055a | Loose ends: lists, detail, compare, rooms | opus | U-054 |
+| 7 | U-055b | Loose ends: character sheet, tools, settings | opus | U-055a |
+| 7 | U-056 | Loose ends: server answers, wording and docs | opus | U-053 |
 | art | A-002 | Item art generator (ComfyUI) | sonnet | — |
 | art | A-003a | Serve item art (art_dir, image and index endpoints) | sonnet | — |
+| art | A-001a | Item description field (model field, None everywhere) | haiku | U-053, A-003a |
+| art | A-001b | Item descriptions from live sources | sonnet | A-001a |
 | art | A-003b | Show item art (ItemArt, detail header, item popover) | sonnet | A-001b, A-003a, U-031 |
 | art | A-003c | Item art in the character's slot grid | sonnet | A-003b, U-040a |
 
@@ -311,18 +317,41 @@ what the other writes:
 
 - U-011b after U-012 (`grid/DataGrid.svelte`, `evaluate.ts`).
 - U-021 after U-020c (`listfilters.ts`).
+- U-022 after U-020b, U-043 after U-021 and U-022, U-042 after U-043 and U-040d after U-042:
+  with U-011b first, this is the one order in which `web/src/routes/+layout.svelte` is edited
+  (history, the global filter bar, the search palette, the settings dialog and the stores, the
+  bare `/map` branch, the Spell Book dialog). U-043 after U-021 also orders
+  `options.svelte.ts` and its test. U-043 sits in wave 3 for that reason.
 - U-030a after U-011a (`links.ts` uses `recordPath`), and U-030b after U-021
   (`ExplorerView.svelte`: the toolbar and the monster and spell blocks are settled before the
   pane is swapped).
-- U-034a after U-043 (the settings files) and U-032 (`RecordView.svelte`); U-034b after U-033b
-  (`ExplorerView.svelte`). U-043 sits in wave 3 for that reason.
-- U-040a after U-034a (the "Pin what is worn" button); U-040c after U-041a and U-041b
-  (`GearPlanCalc.svelte`); U-040d after U-021 and U-033b; U-044 after U-040c and U-041b.
+- U-033a after U-031 (`ExplorerView.svelte`: the chest button and the shop and spell children
+  share an import line; and the same paragraph of `docs/design.md`). U-032 runs beside them.
+- U-041a after U-030b (`calc/WeaponSimCalc.svelte`: the detail block before the frame and the
+  controls; and through U-030b after U-020b, for `nav.ts`). U-041a and U-041b sit in wave 4
+  for that reason.
+- U-034a after U-041a (`menuactions.svelte.ts`), U-043 (the settings files) and U-032
+  (`RecordView.svelte`); U-034b after U-033b (`ExplorerView.svelte`).
+- U-040a after U-034a (the "Pin what is worn" button); U-040b after U-034b
+  (`menuactions.svelte.ts` and its test, `routes/[section=section]/+page.svelte`); U-040c
+  after U-041a and U-041b (`GearPlanCalc.svelte`); U-040d after U-021, U-033b and U-042;
+  U-044 after U-040c and U-041b.
 - U-041a after U-011a (`GearPlanCalc.svelte`, `WeaponSimCalc.svelte`,
   `menuactions.svelte.ts`); U-042 after U-041a (`nav.ts`) and U-030a (its parts, and
   `Target.section` from U-004a).
 - Wave 6 is one chain, U-050, U-051, U-052a, U-052b, U-053: the four sweeps edit the same
   components, and their lints are absolute, so each waits for every card that writes UI.
+- Wave 7 fixes what the reviewers of waves 1 to 6 logged in `tasks/STATUS.md`: U-054, U-055a
+  and U-055b are one chain in `web/`; U-056 is the server and the docs and runs beside them.
+- A-001a after U-053 and A-003a. A-001a adds a line to every `Item { .. }` literal in the
+  Rust tests, so no card that writes Rust may be in flight beside it; and A-001b, A-003b and
+  A-003c, which follow it, then edit the web as the sweeps left it and are held to the sweeps'
+  lints by `npm test`. A-002 and A-003a depend on nothing and run at any time.
+  **As built:** A-001a and A-001b went in early, on 2026-11-29, in a serial lane with no other
+  Rust card in flight, so the live database's descriptions are served before the UI work ends.
+  The rule that follows from it holds for every card built after them: a new `Item { .. }`
+  literal sets `description: None`. A-003b and A-003c still wait for U-031 and U-040a, and the
+  wave 6 sweeps run after them and cover their markup.
 
 **The cut list after the splits.** The card that carries out each row:
 
@@ -348,43 +377,60 @@ what the other writes:
 
 **Building.**
 
-- The U- and A- cards are built one after another on one branch, so `main` lags behind the
-  merged cards. A "Done when" check that compares with the start of the card uses `BASE`, the
-  commit the card started from (`BASE=$(git rev-parse HEAD)` before the first edit), never
-  `main`.
-- A-001a adds `description: Option<String>` as the last field of `touchstone_model::Item`.
-  From the moment it is merged, every card that writes an `Item { .. }` literal (in a test or
-  elsewhere) sets `description: None`; A-001a itself is merged in one go between two other
-  cards.
+- The U- and A- cards are built either one after another on one branch (the first fourteen
+  were, see `tasks/STATUS.md`) or in parallel worktrees whose branches are merged by squash in
+  the order of the Depends column. Either way `main` lags behind the merged cards. A "Done
+  when" check that compares with the start of the card uses `BASE`, the commit the card
+  started from (`BASE=$(git rev-parse HEAD)` before the first edit), never `main`. Where a
+  card's text says "built one after another on one branch", read it as this bullet.
+- A-001a adds `description: Option<String>` as the last field of `touchstone_model::Item` and
+  `description: None` to every `Item { .. }` literal. It waits for U-053 and A-003a, so every
+  card that writes Rust is merged before it and none is in flight beside it; A-001b, the only
+  card that writes Rust after it, sets the field.
 - A lint that names files to skip (`web/src/lib/controls-legacy.ts`) is never edited by a card
   that deletes or cleans one of those files; U-052b empties the list.
+- The detail API is built as the "Response shape" of `tasks/U-004a-detail-api.md` says. Three
+  things later cards wanted from it are done in those cards instead: the items a monster or a
+  shop names have no `section` (U-032 takes it from the pane's line targets, U-033a from the
+  cached items table); a class's `exp_pct`, `combat` and `hp_max` are the raw columns until
+  U-033b makes them the Classes list's figures; `panes::with_section` is private until U-042
+  opens it to give a room's reference rows their `section`.
+- U-010a was built without the layout's `onMount(() => void getSettingsStore().load())` its
+  card asked for; U-010b adds it.
 
-**Shared files.** Cards that the Depends column does not order and that touch the same file.
-Each pair edits different lines; merge them one at a time.
+**Shared files.** Files touched by two cards that the Depends column does not order. Every
+other file two cards touch is ordered by the column. Each card below edits only the place named
+for it, so the merges do not meet (git merges two edits cleanly when at least one unchanged line
+lies between them); the card says the same.
 
-- `docs/design.md` and `docs/differences.md`: most cards add a sentence or a bullet of their
-  own. U-031, U-032, U-033a and U-033b each add a sentence to the same "Detail views"
-  paragraph.
-- `web/src/routes/+layout.svelte`: U-011b (history), U-020b (the global filter bar), U-022 (the
-  palette), U-040d (the Spell Book dialog), U-042 (the bare `/map` branch), U-043 (the settings
-  dialog and the stores), each its own lines.
-- `web/src/lib/components/ExplorerView.svelte`: U-031 (the chest button) beside U-033a and
-  U-033b (the spell, shop, class and race children); U-034b (the list mode) beside U-040d (the
-  Spell book button).
-- `web/src/lib/components/calc/WeaponSimCalc.svelte`: U-030b (the detail block) beside U-041a
-  and U-041b (the frame and the controls).
-- `web/src/lib/menuactions.svelte.ts` and its test, `web/src/routes/[section=section]/+page.svelte`:
-  U-034b (the compare lists, the Compare branch) beside U-040b (the two combat cases, the
-  Characters branch); `menuactions.svelte.ts` also U-041a (`hitCalc`) beside U-034a.
-- `web/src/lib/nav.ts` and its test: U-020b (deletes `showsGlobalFilter`) beside U-041a and
-  U-042 (`isActive`).
-- `web/src/lib/options.svelte.ts` and its test: U-020b and U-021 (`removeAllFilters`, the spell
-  stores) beside U-043 (`settingsOpen`).
-- `bin/touchstone/src/api.rs`, `lib.rs` and `tests/all/main.rs`: A-003a, U-004a, U-020a, U-034a,
-  U-040c and U-040d each add or remove their own route or module line.
-- `bin/touchstone/src/panes.rs`, `web/src/lib/detail.ts`, `web/src/lib/api.ts`: A-001b (the
-  `description` field) beside U-004a, U-004b, U-030b, U-033b and U-040d.
-- The files A-003b and A-003c edit (`detail/DetailView.svelte`, `detail/item/ItemDetail.svelte`,
-  `ItemHover.svelte`, `character/SlotGrid.svelte`) are also swept by U-050 to U-052b; whichever
-  merges later is held to the sweeps' lints.
-- `web/scripts/*.cjs` are local helpers outside CI that many cards touch; U-053 deletes them.
+- `docs/design.md`, "Web UI". U-010b rewrites the section as an opening paragraph and fourteen
+  named paragraphs separated by blank lines, thirteen of them one-line placeholders ("Not
+  written yet (U-0NN)."). Each later card writes its own paragraph and no other: Addresses
+  (U-011a, U-011b), Lists and filters (U-020b, U-020c), Search (U-022), Detail views (U-030a,
+  U-030b), Item, spell, shop, class and race views (U-031, U-033a, U-033b), Monster view
+  (U-032), Compare (U-034a, U-034b), Characters (U-040a, U-040b, U-040d), Tools (U-041a),
+  Rooms and map (U-042), Settings (U-043), Screen widths (U-051), Browser check (U-053). The
+  cards that share a paragraph are ordered by the Depends column.
+- `docs/design.md`, the rest. "Server and API": U-020a extends the evaluate bullet; A-003a
+  adds two bullets directly after the tables bullet and two words to the "Config:" sentence;
+  U-033b adds a bullet directly after the bless-spells bullet and a sentence at the end of
+  the "Detail panes" paragraph; U-042 adds a bullet directly after the party bullet; U-043
+  changes the view-options words of the settings bullet. "Gear Planner (G-001)": U-040c, then
+  U-044, a new last paragraph each. "Item popover": U-031. A new last section "Item art":
+  A-003a, then A-003b and A-003c. "Data" and the tables bullet: A-001b, after everything
+  else.
+- `docs/differences.md`: U-034a and U-034b write under "Options menu and shell (P4-31)",
+  U-040c under "Find Best (P4-18)", U-042 under "Rooms tab (P4-13)" and "Web map view
+  (M-002)".
+- `bin/touchstone/src/api.rs`: A-003a adds two route lines directly above `/api/{table}`,
+  naming its handlers by full path so that it does not touch the `use crate::{..}` list;
+  U-034a, U-040c and U-040d each delete route lines further up, and U-034a alone edits the
+  `use` list.
+- `bin/touchstone/src/lib.rs` and `bin/touchstone/tests/all/main.rs`: A-003a adds `pub mod
+  art;` and `mod art;` under the `mod api;` lines; U-020a adds `pub mod list_filters;` and
+  `mod list_filters;` after the `gear_plan` lines; U-034a deletes `pub mod compare;`; U-040c
+  deletes `mod find_best;`.
+- `web/scripts/*.cjs` are local helpers outside CI. No two cards that edit one of them are
+  unordered. U-020b, U-021, U-040a, U-040b, U-042 and U-044 remove test ids no script uses:
+  they only check the scripts (a grep in "Done when") and do not edit them. U-053 deletes
+  the scripts.

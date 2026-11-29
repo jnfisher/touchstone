@@ -117,6 +117,10 @@ fn seed(conn: &Connection) {
             ("nodrop", i(1)),
             ("currency", i(2)),
             ("cash_copper", i(99)),
+            ("desc0", t("  A plain test blade, ")),
+            ("desc1", t("")),
+            ("desc2", t("made up for the tests.  ")),
+            ("hiddesc0", t("hidden test text")),
         ],
     );
     insert(
@@ -505,6 +509,73 @@ fn maps_items() {
     assert_eq!((it.abilities[19].ability, it.abilities[19].value), (31, -2));
     assert_eq!(it.abilities[5].ability, 0);
     assert!(it.in_game);
+    // Expected value from load.rs description(): lines trimmed, empty dropped, joined by a space; the hidden text is not read.
+    assert_eq!(
+        it.description.as_deref(),
+        Some("A plain test blade, made up for the tests.")
+    );
+    assert_eq!(w.get_item(8).unwrap().description, None);
+}
+
+#[test]
+fn description_of_blank_lines_is_none() {
+    let (_d, path, conn) = new_db(&[1, 2]);
+    insert(
+        &conn,
+        "items",
+        &[
+            ("number", i(7)),
+            ("name", t("test blade")),
+            ("desc0", t("   ")),
+            ("desc5", t("\t")),
+        ],
+    );
+    // Expected value from load.rs description(): nothing is left once the lines are trimmed.
+    assert_eq!(load(&path).get_item(7).unwrap().description, None);
+}
+
+#[test]
+fn description_survives_bytes_that_are_not_utf8() {
+    let (_d, path, conn) = new_db(&[1, 2]);
+    insert(
+        &conn,
+        "items",
+        &[
+            ("number", i(7)),
+            ("name", t("test blade")),
+            ("desc0", Value::Blob(b"odd \xFF text".to_vec())),
+        ],
+    );
+    // The same bad byte stored as text, which is what a writer that binds raw bytes leaves:
+    // SQLite does not check text it is handed.
+    insert(
+        &conn,
+        "items",
+        &[("number", i(8)), ("name", t("test charm"))],
+    );
+    conn.execute(
+        "UPDATE items SET desc0 = CAST(x'6F646420FF2074657874' AS TEXT) WHERE number = 8",
+        [],
+    )
+    .unwrap();
+    let stored: String = conn
+        .query_row(
+            "SELECT typeof(desc0) FROM items WHERE number = 8",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(stored, "text");
+    let w = load(&path);
+    // Expected value from load.rs R::lossy: a bad byte becomes U+FFFD instead of failing the load.
+    assert_eq!(
+        w.get_item(7).unwrap().description.as_deref(),
+        Some("odd \u{FFFD} text")
+    );
+    assert_eq!(
+        w.get_item(8).unwrap().description.as_deref(),
+        Some("odd \u{FFFD} text")
+    );
 }
 
 #[test]

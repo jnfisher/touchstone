@@ -129,8 +129,6 @@ export interface MapOptionsState {
 	noLairs: boolean;
 	noNpcs: boolean;
 	noCmds: boolean;
-	dupes: boolean;
-	overwrite: boolean;
 	noRestricted: boolean;
 	noTips: boolean;
 	alsoMark: 'none' | 'shops' | 'spells';
@@ -143,8 +141,6 @@ export const DEFAULT_MAP_OPTIONS: MapOptionsState = {
 	noLairs: false,
 	noNpcs: false,
 	noCmds: false,
-	dupes: false,
-	overwrite: false,
 	noRestricted: false,
 	noTips: false,
 	alsoMark: 'none'
@@ -152,17 +148,15 @@ export const DEFAULT_MAP_OPTIONS: MapOptionsState = {
 
 type BoxKey = Exclude<keyof MapOptionsState, 'alsoMark'>;
 
-/** The check boxes in `chkMapOptions` order, with the endpoint's name and each form's caption. */
-export const OPTION_BOXES: { key: BoxKey; api: string | null; main: string; window: string }[] = [
-	{ key: 'follow', api: 'follow', main: 'Follow Map Changes', window: 'Follow Map Changes' },
-	{ key: 'noHidden', api: 'no_hidden', main: 'Not Hidden', window: "Don't Follow Hidden" },
-	{ key: 'noLairs', api: 'no_lairs', main: 'Not Lairs', window: "Don't Mark Lairs" },
-	{ key: 'noNpcs', api: 'no_npcs', main: 'Not NPCs', window: "Don't Mark NPCs" },
-	{ key: 'noCmds', api: 'no_cmds', main: 'Not Commands', window: "Don't Mark Commands" },
-	{ key: 'noTips', api: null, main: 'No Tips', window: "Don't Show Tooltips" },
-	{ key: 'dupes', api: 'dupes', main: 'Allow Dupes', window: 'Allow Dupes' },
-	{ key: 'overwrite', api: 'overwrite', main: 'Allow Overwrite', window: 'Allow Overwrite' },
-	{ key: 'noRestricted', api: 'no_restricted', main: 'Not Restricted', window: "Don't Follow Restricted" }
+/** The option switches in `chkMapOptions` order (less Allow Dupes and Allow Overwrite), with the endpoint's name and one caption. */
+export const OPTION_BOXES: { key: BoxKey; api: string | null; label: string }[] = [
+	{ key: 'follow', api: 'follow', label: 'Follow map changes' },
+	{ key: 'noHidden', api: 'no_hidden', label: "Don't follow hidden" },
+	{ key: 'noLairs', api: 'no_lairs', label: "Don't mark lairs" },
+	{ key: 'noNpcs', api: 'no_npcs', label: "Don't mark NPCs" },
+	{ key: 'noCmds', api: 'no_cmds', label: "Don't mark commands" },
+	{ key: 'noTips', api: null, label: "Don't show tooltips" },
+	{ key: 'noRestricted', api: 'no_restricted', label: "Don't follow restricted" }
 ];
 
 export const ALSO_MARK: { value: MapOptionsState['alsoMark']; label: string }[] = [
@@ -180,7 +174,7 @@ export function optionsList(o: MapOptionsState): string {
 	return out.join(',');
 }
 
-/** The reverse of [`optionsList`], for the pop-out's address; unknown names are ignored. */
+/** The reverse of [`optionsList`], for the map page's address; unknown names are ignored. */
 export function optionsFromList(list: string | null | undefined): MapOptionsState {
 	const o = { ...DEFAULT_MAP_OPTIONS };
 	for (const name of (list ?? '').split(',').map((s) => s.trim())) {
@@ -212,9 +206,13 @@ export function mapQuery(
 	return p.toString();
 }
 
-/** The Rooms-tab text options the cell tooltip is built with (`chkMapOptions` 2, 3 and 4 hide what the map does not mark). */
-export function tooltipRoomOptions(o: MapOptionsState) {
-	return { hideNpc: o.noNpcs, hideLairs: o.noLairs, hideCmds: o.noCmds, allExits: false, illu: 0 };
+/**
+ * The Rooms-tab text options the cell tooltip is built with (`chkMapOptions` 2, 3 and 4 hide what the map does not
+ * mark). `illu` is the active character's illumination, the figure the room panel uses, so the tip and the panel
+ * describe a room's light alike.
+ */
+export function tooltipRoomOptions(o: MapOptionsState, illu: number) {
+	return { hideNpc: o.noNpcs, hideLairs: o.noLairs, hideCmds: o.noCmds, allExits: false, illu };
 }
 
 // ---------- remembered per browser ----------
@@ -311,6 +309,16 @@ export function directionForKey(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altK
 	}
 }
 
+/**
+ * A control inside the map that reads the walking keys itself: a text box, or a select, whose trigger (a
+ * `combobox`) opens and moves its list with the arrows and Page Up / Page Down and picks by typing. A key
+ * pressed there belongs to the control, not to the walk.
+ */
+export function keepsWalkKeys(t: { tagName: string; getAttribute(name: string): string | null } | null): boolean {
+	if (!t) return false;
+	return ['INPUT', 'SELECT', 'TEXTAREA'].includes(t.tagName) || t.getAttribute('role') === 'combobox';
+}
+
 /** `Segment.dir` and `Unplaced.dir` as direction names. */
 export const SEGMENT_DIRS = ['N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW'] as const;
 
@@ -326,10 +334,10 @@ export const DIR_STEP: readonly (readonly [number, number])[] = [
 	[-1, 1]
 ];
 
-// ---------- the pop-out window ----------
+// ---------- the large map page ----------
 
-/** frmMap: `?map=&room=&size=&options=` (the options in [`optionsParam`] form). */
-export function popoutUrl(at: RoomRef, size: MapSize, o: MapOptionsState): string {
+/** `/map?map=&room=&size=&options=` (the options in [`optionsParam`] form): the large map as a page of the app. */
+export function mapPageUrl(at: RoomRef, size: MapSize, o: MapOptionsState): string {
 	const p = new URLSearchParams({ map: String(at.map), room: String(at.room) });
 	if (size !== 'main') p.set('size', size);
 	const list = optionsParam(o);
@@ -337,13 +345,13 @@ export function popoutUrl(at: RoomRef, size: MapSize, o: MapOptionsState): strin
 	return `/map?${p}`;
 }
 
-export interface PopoutParams {
+export interface MapPageParams {
 	at: RoomRef | undefined;
 	size: MapSize | undefined;
 	options: MapOptionsState | undefined;
 }
 
-export function parsePopout(search: string): PopoutParams {
+export function parseMapPage(search: string): MapPageParams {
 	const p = new URLSearchParams(search);
 	const n = (k: string) => {
 		const v = p.get(k);

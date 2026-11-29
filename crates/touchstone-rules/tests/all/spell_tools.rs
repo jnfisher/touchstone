@@ -46,6 +46,7 @@ fn blank_item(number: i32, name: &str) -> Item {
         in_game: false,
         obtained_from: None,
         references: None,
+        description: None,
     }
 }
 

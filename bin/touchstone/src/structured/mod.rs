@@ -115,8 +115,8 @@ pub(crate) fn code_label(code: i32, label: Option<&'static str>) -> CodeLabel {
 /// What a VB `ForeColor` of the monster pane means. MME colours by hand: reds for the stored
 /// damage and warnings, green for good news, blue for abilities, orange and brown for scripting
 /// figures, purples for what was worked out against this character or party, greys (a system
-/// colour is negative) for what does not apply. The table is `COLOR_CLASS` of the web's
-/// `monsters.ts`; a colour MME does not use has no tone.
+/// colour is negative) for what does not apply. The colours are the constants of the rules
+/// crate's `detail/monster.rs` and `rows/monster.rs`; a colour MME does not use has no tone.
 pub(crate) fn tone_of(color: i32) -> Option<Tone> {
     const fn rgb(r: i32, g: i32, b: i32) -> i32 {
         r + g * 256 + b * 65_536
@@ -557,6 +557,7 @@ mod tests {
             in_game: true,
             obtained_from: None,
             references: None,
+            description: None,
         }
     }
 
@@ -609,8 +610,8 @@ mod tests {
         assert_eq!(ability_name(Profile::Stock, 70_000), "");
     }
 
-    // The colours: the constants at the top of detail/monster.rs, and `COLOR_CLASS` in the web's
-    // monsters.ts for the two the list view adds (RGB(193, 0, 232) and the grey).
+    // The colours: the constants at the top of detail/monster.rs, and those of rows/monster.rs
+    // for the two the list view adds (RGB(193, 0, 232) and the grey).
     #[test]
     fn every_colour_mme_uses_has_a_tone() {
         let rgb = |r: i32, g: i32, b: i32| r + g * 256 + b * 65_536;

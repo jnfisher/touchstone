@@ -1,6 +1,7 @@
 <script lang="ts">
 	// frmHitCalc: the chance to hit and be dodged for a normal attack or a backstab, between the
 	// current character, a monster, a remembered player or typed numbers.
+	import { ErrorState, LoadingState } from '$lib/components/state';
 	import { untrack } from 'svelte';
 	import { api, type ClassRec } from '$lib/api';
 	import { calcPrefill } from '$lib/handoff.svelte';
@@ -20,15 +21,20 @@
 		type HitEvent,
 		type HitForm,
 		type HitResult,
+		type HitStrike,
 		type HitType,
 		type MonsterChoice,
 		type WeaponChoice
 	} from '$lib/calc';
-	import CalcFrame from './CalcFrame.svelte';
+	import ToolFrame from './ToolFrame.svelte';
 	import { useCurrentCharacter } from './current.svelte';
-	import UseCharacter from './UseCharacter.svelte';
 	import Field from './Field.svelte';
-	import { headingCls, inputCls, labelCls } from './styles';
+	import { Button } from '$lib/components/ui/button';
+	import { Checkbox } from '$lib/components/ui/checkbox';
+	import { Input } from '$lib/components/ui/input';
+	import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group';
+	import { SimpleSelect } from '$lib/components/ui/select';
+	import { headingCls, labelCls } from './styles';
 	import WeaponPicker from './WeaponPicker.svelte';
 
 	let form = $state<HitForm>(structuredClone(HIT_DEFAULTS));
@@ -134,12 +140,12 @@
 	const en = $derived(form.enabled);
 	const monsterOff = $derived(en !== null && !en.monster_list);
 	const attackerOptions: { value: HitAttacker; label: string }[] = [
-		{ value: 'character', label: 'Current Char.' },
+		{ value: 'character', label: 'Current character' },
 		{ value: 'monster', label: 'Monster' },
 		{ value: 'manual', label: 'Manual' }
 	];
 	const defenderOptions: { value: HitDefender; label: string }[] = [
-		{ value: 'character', label: 'vs Char.' },
+		{ value: 'character', label: 'vs character' },
 		{ value: 'monster', label: 'vs Mob' },
 		{ value: 'player', label: 'vs Player' },
 		{ value: 'manual', label: 'Manual' }
@@ -162,38 +168,31 @@
 
 	const tile = 'bg-background rounded-md border p-3';
 	const tileLabel = 'text-muted-foreground text-[11px] font-medium uppercase tracking-wide';
-	const arrowCls =
-		'bg-background hover:bg-accent h-8 w-7 shrink-0 rounded-md border text-sm leading-none select-none disabled:opacity-40';
+	const classOptions = $derived(classes.map((c) => ({ value: String(c.number), label: c.name })));
+	const strikeOptions = HIT_STRIKES.map((s) => ({ value: s.value, label: s.label }));
 </script>
 
 {#snippet radios<T extends string>(
 	name: string,
+	label: string,
 	options: { value: T; label: string }[],
 	current: T,
 	pick: (v: T) => void,
 	disabled: (v: T) => boolean = () => false
 )}
-	<div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+	<RadioGroup value={current} onValueChange={(v) => pick(v as T)} aria-label={label} class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
 		{#each options as o (o.value)}
-			<label class="flex items-center gap-1.5 {disabled(o.value) ? 'opacity-50' : ''}">
-				<input
-					type="radio"
-					{name}
-					checked={current === o.value}
-					disabled={disabled(o.value)}
-					onchange={() => pick(o.value)}
-					data-testid="hit-{name}-{o.value}"
-				/>
+			<label class="flex items-center gap-1.5 {disabled(o.value) ? 'text-muted-foreground' : ''}">
+				<RadioGroupItem value={o.value} disabled={disabled(o.value)} data-testid="hit-{name}-{o.value}" />
 				<span class={current === o.value ? 'font-semibold' : ''}>{o.label}</span>
 			</label>
 		{/each}
-	</div>
+	</RadioGroup>
 {/snippet}
 
-<CalcFrame title="Hit Calculator" testid="calc-hit">
+<ToolFrame slug="hit" testid="calc-hit" {current} toggle>
 	{#snippet inputs()}
 		<div class="flex flex-col gap-4">
-			<UseCharacter {current} />
 			<WeaponPicker
 				choices={monsters}
 				bind:value={form.monster}
@@ -204,12 +203,13 @@
 			/>
 			<fieldset class="flex flex-col gap-1.5">
 				<legend class={labelCls}>Calculate</legend>
-				{@render radios('type', typeOptions, form.calcType, setType)}
+				{@render radios('type', 'Calculate', typeOptions, form.calcType, setType)}
 			</fieldset>
 			<fieldset class="flex flex-col gap-1.5">
 				<legend class={labelCls}>Attacker</legend>
 				{@render radios(
 					'attacker',
+					'Attacker',
 					attackerOptions,
 					form.attacker,
 					setAttacker,
@@ -218,61 +218,62 @@
 			</fieldset>
 			<fieldset class="flex flex-col gap-1.5">
 				<legend class={labelCls}>Defender</legend>
-				{@render radios('defender', defenderOptions, form.defender, setDefender)}
+				{@render radios('defender', 'Defender', defenderOptions, form.defender, setDefender)}
 			</fieldset>
 
 			<div class="flex flex-col gap-2">
 				{#each HIT_BOXES as b (b.index)}
-					<div class="flex flex-col gap-1" class:opacity-50={!boxEnabled(b.index)}>
-						<span class={labelCls}>{boxLabel(b.index, b.label)}</span>
+					<!-- a disabled box says so through its controls and aria-disabled; dimming the caption with opacity would
+					     take it under 4.5:1 -->
+					<div class="flex flex-col gap-1" role="group" aria-labelledby="hit-box-{b.index}-caption" aria-disabled={!boxEnabled(b.index)}>
+						<span id="hit-box-{b.index}-caption" class={labelCls}>{boxLabel(b.index, b.label)}</span>
 						<div class="flex items-center gap-1">
-							<button
-								type="button"
-								class={arrowCls}
+							<Button
+								variant="outline"
+								size="icon-sm"
 								aria-label="Decrease {b.label}"
 								disabled={!boxEnabled(b.index)}
 								onclick={() => send({ event: 'modify', index: b.index * 2 })}
-								data-testid="hit-box-{b.index}-minus">-</button
+								data-testid="hit-box-{b.index}-minus">-</Button
 							>
-							<input
+							<Input
 								type="text"
+								numeric
 								inputmode="decimal"
 								autocomplete="off"
 								bind:value={form.text[b.index]}
+								aria-label={boxLabel(b.index, b.label)}
 								oninput={typed}
 								disabled={!boxEnabled(b.index)}
 								data-testid="hit-box-{b.index}"
-								class="{inputCls} disabled:opacity-60"
 							/>
-							<button
-								type="button"
-								class={arrowCls}
+							<Button
+								variant="outline"
+								size="icon-sm"
 								aria-label="Increase {b.label}"
 								disabled={!boxEnabled(b.index)}
 								onclick={() => send({ event: 'modify', index: b.index * 2 + 1 })}
-								data-testid="hit-box-{b.index}-plus">+</button
+								data-testid="hit-box-{b.index}-plus">+</Button
 							>
 						</div>
 					</div>
 				{/each}
 			</div>
 			<div class="flex gap-5 text-sm">
-				<label class="flex items-center gap-1.5 {en && !en.shadow ? 'opacity-50' : ''}">
-					<input
-						type="checkbox"
-						bind:checked={form.shadow}
+				<label class="flex items-center gap-1.5 {en && !en.shadow ? 'text-muted-foreground' : ''}">
+					<Checkbox
+						checked={form.shadow}
+						onCheckedChange={(v) => ((form.shadow = v), typed())}
 						disabled={en !== null && !en.shadow}
-						onchange={typed}
 						data-testid="hit-shadow"
 					/>
 					Shadow
 				</label>
-				<label class="flex items-center gap-1.5 {en && !en.see_hidden ? 'opacity-50' : ''}">
-					<input
-						type="checkbox"
-						bind:checked={form.seeHidden}
+				<label class="flex items-center gap-1.5 {en && !en.see_hidden ? 'text-muted-foreground' : ''}">
+					<Checkbox
+						checked={form.seeHidden}
+						onCheckedChange={(v) => ((form.seeHidden = v), typed())}
 						disabled={en !== null && !en.see_hidden}
-						onchange={typed}
 						data-testid="hit-see-hidden"
 					/>
 					See Hidden
@@ -282,42 +283,38 @@
 			<details open class="border-t pt-3" data-testid="hit-character">
 				<summary class="{labelCls} cursor-pointer">Current character</summary>
 				<div class="mt-3 flex flex-col gap-3">
-					<div class="grid grid-cols-3 gap-3">
+					<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 						<Field label="Accuracy" bind:value={form.character.accuracy} oninput={charEdited} disabled={locked} testid="hit-char-accuracy" />
 						<Field label="AC" bind:value={form.character.ac} oninput={charEdited} disabled={locked} testid="hit-char-ac" />
 						<Field label="Dodge" bind:value={form.character.dodge} oninput={charEdited} disabled={locked} testid="hit-char-dodge" />
 						<Field label="Prot. Evil" bind:value={form.character.protEvil} oninput={charEdited} disabled={locked} testid="hit-char-prot-evil" />
 						<Field label="Stealth" bind:value={form.character.stealth} oninput={charEdited} disabled={locked} testid="hit-char-stealth" />
-						<Field label="BS Accuracy" bind:value={form.character.bsAccuracy} oninput={charEdited} disabled={locked} testid="hit-char-bs-accuracy" />
+						<Field label="Backstab accuracy" bind:value={form.character.bsAccuracy} oninput={charEdited} disabled={locked} testid="hit-char-bs-accuracy" />
 						<Field label="Agility" bind:value={form.character.agility} oninput={charEdited} disabled={locked} testid="hit-char-agility" />
-						<Field label="Shadow AC" bind:value={form.character.shadowAc} oninput={charEdited} disabled={locked} testid="hit-char-shadow-ac" hint="The AC a shadow form adds; taken off AC vs Char." />
+						<Field label="Shadow AC" bind:value={form.character.shadowAc} oninput={charEdited} disabled={locked} testid="hit-char-shadow-ac" hint="The AC a shadow form adds; taken off the character's AC" />
 					</div>
 					<label class="flex flex-col gap-1">
 						<span class={labelCls}>Class</span>
-						<select
-							bind:value={form.character.classNumber}
-							onchange={charEdited}
-							disabled={locked}
+						<SimpleSelect
 							data-testid="hit-char-class"
-							class="{inputCls} disabled:opacity-60"
-						>
-							{#each classes as c (c.number)}<option value={c.number}>{c.name}</option>{/each}
-						</select>
+							options={classOptions}
+							bind:value={() => (form.character.classNumber === null ? '' : String(form.character.classNumber)), (v) => (form.character.classNumber = v === '' ? null : Number(v))}
+							onValueChange={charEdited}
+							disabled={locked}
+						/>
 					</label>
 					<div class="grid grid-cols-[1fr_5rem] gap-3">
 						<label class="flex flex-col gap-1">
 							<span class={labelCls}>Attack</span>
-							<select
-								bind:value={form.character.strike}
-								onchange={charEdited}
-								disabled={locked}
+							<SimpleSelect
 								data-testid="hit-char-strike"
-								class="{inputCls} disabled:opacity-60"
-							>
-								{#each HIT_STRIKES as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
-							</select>
+								options={strikeOptions}
+								bind:value={() => form.character.strike, (v) => (form.character.strike = v as HitStrike)}
+								onValueChange={charEdited}
+								disabled={locked}
+							/>
 						</label>
-						<Field label="Accy adj." bind:value={form.character.accyAdj} oninput={charEdited} disabled={locked} testid="hit-char-accy-adj" />
+						<Field label="Accuracy adjustment" bind:value={form.character.accyAdj} oninput={charEdited} disabled={locked} testid="hit-char-accy-adj" />
 					</div>
 					<WeaponPicker
 						choices={bsWeapons}
@@ -330,32 +327,30 @@
 					/>
 				</div>
 			</details>
-			{#if loadError}<p class="text-destructive text-sm" role="alert">{loadError}</p>{/if}
+			{#if loadError}<ErrorState inline error={loadError} />{/if}
 		</div>
 	{/snippet}
 	{#snippet results()}
 		<h3 class={headingCls}>Chance to hit</h3>
 		{#if error}
-			<p class="text-destructive text-sm" role="alert">{error}</p>
+			<ErrorState inline {error} />
 		{:else if result}
 			{#if result.errors.length}
-				<p class="text-destructive mb-3 text-sm" role="alert" data-testid="hit-errors">
-					{result.errors.map((e) => `${e.text} in ${e.source}`).join('; ')}
-				</p>
+				<ErrorState inline class="mb-3" testid="hit-errors" error={result.errors.map((e) => `${e.text} in ${e.source}`).join('; ')} />
 			{/if}
 			{#if result.hit !== null}
-				<div class="grid grid-cols-3 gap-3" data-testid="hit-stats">
+				<div class="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="hit-stats">
 					<div class={tile}>
 						<div class={tileLabel}>Hit</div>
-						<div class="text-2xl font-semibold tabular-nums" data-testid="hit-pct">{result.hit}%</div>
+						<div class="text-2xl font-semibold font-mono tabular-nums" data-testid="hit-pct">{result.hit}%</div>
 					</div>
 					<div class={tile}>
 						<div class={tileLabel}>Dodge</div>
-						<div class="text-2xl font-semibold tabular-nums" data-testid="hit-dodge">{result.dodge}%</div>
+						<div class="text-2xl font-semibold font-mono tabular-nums" data-testid="hit-dodge">{result.dodge}%</div>
 					</div>
 					<div class={tile}>
 						<div class={tileLabel}>Overall Hit</div>
-						<div class="text-2xl font-semibold tabular-nums" data-testid="hit-overall">{result.overall_hit}%</div>
+						<div class="text-2xl font-semibold font-mono tabular-nums" data-testid="hit-overall">{result.overall_hit}%</div>
 					</div>
 				</div>
 			{/if}
@@ -363,18 +358,18 @@
 				<div class="text-muted-foreground text-sm" data-testid="hit-left">
 					{#each captionLines(result.sub_left) as line, i (i)}<div>{line}</div>{/each}
 				</div>
-				<div class="text-sm tabular-nums {result.sub_right_bold ? 'font-semibold' : ''}" data-testid="hit-right">
+				<div class="text-sm font-mono tabular-nums {result.sub_right_bold ? 'font-semibold' : ''}" data-testid="hit-right">
 					{#each captionLines(result.sub_right) as line, i (i)}<div class={line.endsWith(':') ? 'text-muted-foreground' : ''}>{line}</div>{/each}
 				</div>
 			</div>
 			<p class="text-muted-foreground mt-6 max-w-prose text-xs">
-				Each box and option works as in MME: picking Current Char., a monster or a player fills the boxes
-				in; Manual leaves them for you. A starred minimum means the defender's class changes it. The
+				Picking the current character, a monster or a player fills the boxes in; Manual leaves them for
+				you. A starred minimum means the defender's class changes it. The
 				character's numbers come from the Character tab while "Use current character" is on, and are typed in otherwise. Vile ward and
 				the evilness list are GreaterMUD-only and not shown.
 			</p>
 		{:else}
-			<p class="text-muted-foreground text-sm">Loading.</p>
+			<LoadingState shape="inline" verb="Calculating" label="the hit chances" testid="hit-loading" />
 		{/if}
 	{/snippet}
-</CalcFrame>
+</ToolFrame>

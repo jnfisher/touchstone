@@ -61,6 +61,44 @@ Nobody runs MME on Windows to check results. If the oracle and the port disagree
 cannot be found, the case goes in `fixtures/known_gaps.json` with an explanation, and the
 orchestrator triages it.
 
+## Browser check (manual)
+
+`tools/ui-check.sh [out-dir]` builds the web app and the server, starts the server on the converted
+stock database (the realm list is therefore in its "no realm" state) with its data in a temporary
+directory, and runs `web/scripts/ui-check.cjs` against it. `UI_CHECK_SKIP_BUILD=1` skips the web build
+(the server is always built); `UI_CHECK_INSTALL=1` installs Playwright, `@axe-core/playwright` and
+Chromium after the build (both are installed with `--no-save`, so `web/package.json` and the lockfile
+do not name them). It stops if port 8371 already has a server. Pointed at another server with
+`--base`, the script runs against that server's data directory instead; `--only name,name` runs just
+those pages and flows, and `--no-axe` leaves the accessibility check out.
+
+- **Views.** Four, listed in `web/scripts/ui-pages.json`: 1440 px and 390 px wide, each dark and light.
+- **Pages.** Every page of the rail, `/tools` and each tool, `/settings`, a room, the large map and the
+  Sandbox sheet. `web/src/lib/uicheck.test.ts` keeps the list in step with `NAV_GROUPS` and `TOOLS`
+  and checks that every test id the script uses exists in the app; the script reaches test ids only
+  through its `tid()` helper.
+- **Checks per page.** No page error, console error, failed request or 5xx answer from `/api/` (a
+  request the app cancelled itself, because a newer one replaced it, is not a failure); no
+  sideways page scroll; the shell is right for the width (rail on desktop, bottom bar on a phone); no
+  `undefined`, `NaN` or `[object Object]` in the page's text; no serious or critical axe violation
+  (the grid's own markup is excluded). Other axe findings go to the report only.
+- **Flows.** A list opens a detail and the arrow key moves it (weapons, monsters, spells), a record page
+  opens from a detail, a search that matches nothing shows the empty state and its Clear filters brings the
+  rows back, a slot chip sets the address, the search palette finds a result, the Sandbox
+  sheet opens a slot's candidates and the planner, and a room shows its map. Each ends with the error
+  and scroll checks.
+- **Known failures.** `web/scripts/ui-check-known.json` lists failures that belong to the app, each
+  with a reason. A listed failure does not fail the run; an entry that matched no failure does
+  (`stale-known`), so the list only shrinks. An entry the run could not have met is not called
+  stale: an axe finding under `--no-axe`, and under `--only` any entry for a page that did not run.
+- **Output.** A screenshot per view and page (and per flow, `flow-<name>.png`), and `report.json`,
+  under the output directory (`web/scripts/screenshots/ui-check` by default, git-ignored). Pass or
+  fail is the exit code: 0, 1 for a failed check, 2 when the run could not start. No image is ever
+  committed: a screenshot of a list is MME data.
+- **Side effect.** The run saves a Sandbox character named `UiCheck` on the server it is pointed at.
+- **Where it runs.** The `ui-check` job of the tools workflow (`gh workflow run tools.yml`), which uploads
+  the output as a seven-day artifact. It never runs in PR CI.
+
 ## CI budget
 
 PR CI must stay under 5 minutes. It runs fmt, clippy, tests and cargo-deny in one Rust job, and

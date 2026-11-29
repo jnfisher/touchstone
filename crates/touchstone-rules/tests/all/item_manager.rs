@@ -51,6 +51,7 @@ fn world(data: &Value) -> World {
             in_game: true,
             obtained_from: None,
             references: None,
+            description: None,
         })
         .collect();
     World::new(WorldParts {
@@ -245,7 +246,7 @@ fn saved_stacks_follow_save_character() {
         row("11", "stash"),
     ];
     let (c, s) = saved_stacks(&rows).unwrap();
-    let pairs = |v: &[touchstone_rules::mmec::ItemStack]| -> Vec<(i32, i32)> {
+    let pairs = |v: &[touchstone_rules::item_manager::ItemStack]| -> Vec<(i32, i32)> {
         v.iter().map(|x| (x.item, x.qty)).collect()
     };
     // " X4" matches the case-insensitive InStr but not the binary Split: quantity 1

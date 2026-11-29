@@ -4,20 +4,6 @@
 import type { ClassRec, Item, Monster } from './api';
 import { WEAPON_SLOT, type CharacterDoc, type EvalState } from './character';
 
-export const CALCULATORS = [
-	{ slug: 'exp', label: 'Exp Calculator' },
-	{ slug: 'hit', label: 'Hit Calculator' },
-	{ slug: 'monster-sim', label: 'Monster Attack Simulator' },
-	// touchstone's own, not MME windows (lib/weaponsim.ts, lib/gearplan.ts)
-	{ slug: 'weapon-sim', label: 'Weapon Simulator' },
-	{ slug: 'gear-plan', label: 'Gear Planner' }
-] as const;
-export type CalcSlug = (typeof CALCULATORS)[number]['slug'];
-
-export function isCalc(s: string): s is CalcSlug {
-	return CALCULATORS.some((c) => c.slug === s);
-}
-
 // ---------- responses ----------
 
 interface Failable {
@@ -689,7 +675,7 @@ export class CalcError extends Error {
 
 /** `POST /api/calc/<name>`; a 400 carries the server's reason as the error message. */
 export function createCalcClient(fetchFn: FetchFn = (...a) => fetch(...a)) {
-	async function post<T>(name: Exclude<CalcSlug, 'weapon-sim' | 'gear-plan'> | 'monster-sim/defender', body: unknown): Promise<T> {
+	async function post<T>(name: 'exp' | 'hit' | 'monster-sim' | 'monster-sim/defender', body: unknown): Promise<T> {
 		const res = await fetchFn(`/api/calc/${name}`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },

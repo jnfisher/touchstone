@@ -20,7 +20,6 @@ touches:
   - web/src/lib/components/character/RealmView.svelte
   - web/src/lib/components/character/DerivedPanel.svelte
   - web/src/lib/components/character/EquipPanel.svelte      # deleted
-  - web/scripts/
   - docs/design.md
 ---
 
@@ -257,8 +256,9 @@ active character and the one primary action.
     - `SheetSection title="All numbers" testid="sheet-derived" collapsible` (closed) with
       `DerivedPanel`.
     The item, spell and room links keep the handlers U-011a gave them.
-11. **Scripts.** `grep -rnE "char-equip-|find-best|next-best|equip-hold|equip-exclude|equip-total|sandbox-make-active|sandbox-inactive" web/scripts`
-    and replace any use: a slot is `slot-{index}`, an item is worn through `slot-wear-{number}`.
+11. **Scripts.** No file under `web/scripts/` uses one of the removed ids (checked when this
+    card was reviewed; the "Done when" grep over `web/scripts` proves it), so no script is
+    edited here.
 12. **Tests.**
     - New `web/src/lib/sheet.test.ts` (invented data only): 'orders the twenty slots, weapon
       first' (`SLOT_ORDER` is a permutation of 0 to 19 that starts 16, 15); 'maps each slot to
@@ -286,7 +286,9 @@ active character and the one primary action.
       `'Cormac'`; after the refresh that drops the character it is undefined. Add 'a failed
       input read still shows the sheet' (`client.input` rejects once: `detail` is set, `input`
       undefined, `detailError` undefined).
-13. **Docs.** `docs/design.md`, "Web UI": a paragraph "Character sheet": one layout for both
+13. **Docs.** `docs/design.md`, "Web UI": replace the one-line `**Characters.**` paragraph
+    U-010b left ("Not written yet (U-040a).") and touch no other paragraph of the section. It
+    describes the character sheet: one layout for both
     kinds (`SheetHeader`, tiles from `sheetTiles`, `SheetSection`s), the slot grid, and that a
     slot's candidates are `POST /api/evaluate/{armour|weapons}` with the slot and `vs_worn`
     for that character, whatever the lists' "Usable by" pill says.
@@ -354,4 +356,5 @@ before this one.
 - `grep -c "<SlotGrid" web/src/lib/components/character/SandboxGear.svelte web/src/lib/components/character/RealmSheet.svelte`
   prints `1` for each file; `grep -c "<SheetHeader" web/src/lib/components/character/SandboxSheet.svelte web/src/lib/components/character/RealmSheet.svelte`
   prints `1` for each.
-- `git diff --name-only "$BASE" -- web/src/lib/controls-legacy.ts` prints nothing.
+- `git diff --name-only "$BASE" -- web/src/lib/controls-legacy.ts web/scripts` prints nothing.
+- `grep -c "Not written yet (U-040a)" docs/design.md` prints `0`.

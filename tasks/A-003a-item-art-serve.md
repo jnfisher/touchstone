@@ -68,7 +68,8 @@ from a parsed integer only.
    to `with_dirs` with `data_dir.join("art")` as the art directory, so its callers in the tests
    keep working unchanged. In `source.rs` `start`, both branches call
    `AppState::with_dirs(loaded, cfg.data_dir.clone(), cfg.art_dir())`.
-3. **`bin/touchstone/src/art.rs`** (`pub mod art;` in `lib.rs`), with the module comment
+3. **`bin/touchstone/src/art.rs`** (`pub mod art;` in `lib.rs`, on a new line directly after
+   `mod api;`; no other line of `lib.rs` changes), with the module comment
    `//! Generated item art: `<art_dir>/items/<number>.webp`, made off the server (tools/item-art).`
    - `fn item_number(s: &str) -> Option<u32>`: `Some(n)` only when `s` is one to ten ASCII
      digits, parses as `u32`, `n >= 1` and `n.to_string() == s` (no sign, no leading zero, no
@@ -96,10 +97,12 @@ from a parsed integer only.
      `"4294967295"` and refuses `""`, `"0"`, `"007"`, `"-1"`, `"+1"`, `"7.webp"`, `"1e3"`,
      `"4294967296"`, `"../7"`, `"7 "`; `is_webp` on a 12-byte header, a short slice and a PNG
      signature.
-4. **Routes.** In `api.rs` `router`, before `.route("/api/{table}", get(table))`:
-   `.route("/api/art/index", get(art::index_route))` and
-   `.route("/api/art/items/{number}", get(art::item_route))`; add `art` to the `use crate::{..}`
-   list.
+4. **Routes.** In `api.rs` `router`, directly before `.route("/api/{table}", get(table))`:
+   `.route("/api/art/index", get(crate::art::index_route))` and
+   `.route("/api/art/items/{number}", get(crate::art::item_route))`. Name the handlers by
+   their full path and do not add `art` to the `use crate::{..}` list: U-034a, which may be
+   in flight beside this card, takes `compare` out of that list, and `rustfmt` re-wraps it.
+   No other line of `api.rs` changes.
 5. **Tests**, new `bin/touchstone/tests/all/art.rs` (`mod art;` in `main.rs`, in its
    alphabetical place after `mod api;`). A helper
    `served(art_dir: Option<PathBuf>) -> (Fixture, TempDir, axum::Router)`: a `Fixture::new()`
@@ -174,6 +177,16 @@ Decisions
 - A-003 is split in three. This half has no dependency on A-001 (it reads no description), so
   it can run at once; A-003b (web) carries the brief's dependencies.
 - Only items are served. Monster portraits would be a second subdirectory later.
+- This card depends on nothing and may be in flight beside any phase 7 card. The files it
+  shares with them are edited at fixed places so the merges do not meet: `api.rs` (two route
+  lines directly above `/api/{table}`; U-034a, U-040c and U-040d delete route lines further
+  up and U-034a edits the `use` list, which this card leaves alone), `lib.rs` (`pub mod art;`
+  under `mod api;`; U-020a adds `pub mod list_filters;` after `pub mod gear_plan;` and U-034a
+  deletes `pub mod compare;`), `tests/all/main.rs` (`mod art;` under `mod api;`; U-020a adds
+  `mod list_filters;` after `mod gear_plan;` and U-040c deletes `mod find_best;`) and
+  `docs/design.md` (step 8: the two bullets directly after the tables bullet, two words in
+  the "Config:" sentence and a new last section; no other card writes at those places).
+  A-001a waits for this card.
 
 ## Done when
 - `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
@@ -189,3 +202,5 @@ Decisions
   `cargo test -p touchstone info_reports_counts_and_source` passes unedited.
 - `git ls-files | grep -ci '\.webp$'` prints `0`.
 - `git diff --stat "$BASE" -- crates web fixtures tools` prints nothing.
+- `git diff "$BASE" -- bin/touchstone/src/api.rs bin/touchstone/src/lib.rs bin/touchstone/tests/all/main.rs | grep -c '^-[^-]'`
+  prints `0` (the three shared files only gain lines: two routes, `pub mod art;`, `mod art;`).

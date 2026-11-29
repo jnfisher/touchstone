@@ -1,6 +1,7 @@
-// The server's `/api/info` as one shared, live value. The badge, the info popover and the Quicksilver notice read it.
-// A live database is read again only when someone presses refresh (`POST /api/reload`); another open tab learns of the
-// new load number from the poll every 30 seconds while it is visible, and as soon as it becomes visible again.
+// The server's `/api/info` as one shared, live value. The top bar's data-source status control and the Quicksilver
+// notice read it. A live database is read again only when someone asks for a reload there (`POST /api/reload`);
+// another open tab learns of the new load number from the poll every 30 seconds while it is visible, and as soon as
+// it becomes visible again.
 import { api, type Info, type ReloadResult } from './api';
 
 export const INFO_POLL_MS = 30_000;
@@ -10,7 +11,7 @@ export interface InfoClient {
 	reload?(): Promise<ReloadResult>;
 }
 
-/** Whether the server reads a live database that the refresh button can read again. */
+/** Whether the server reads a live database that the data-source control can read again. */
 export function isLive(i: Info | undefined): boolean {
 	return i?.source.kind === 'silvermere';
 }

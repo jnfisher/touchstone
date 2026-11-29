@@ -18,7 +18,7 @@ use touchstone_rules::Profile;
 use touchstone_rules::char_panel::ExpRequired;
 use touchstone_rules::character::{AttackConfig, AttackType, Character, LearnedSpells};
 use touchstone_rules::gear::STAT_COUNT;
-use touchstone_rules::mmec::ItemStack;
+use touchstone_rules::item_manager::ItemStack;
 use touchstone_rules::pipeline::{CharacterState, PipelineOptions, refresh_all};
 use touchstone_rules::spell_cast::UsableEnv;
 use touchstone_rules::spells::spell_is_bless_spell;
@@ -121,8 +121,8 @@ pub struct CharacterDto {
     /// and a pasted inventory fill them; `carried` counts for abilities and weight.
     pub carried: Vec<StackDto>,
     pub stash: Vec<StackDto>,
-    /// Section/key/value entries kept with the character; the compare lists are its `Compare`
-    /// entries.
+    /// Section/key/value entries MME's character file carried (its `Compare` lists among them);
+    /// stored and returned unchanged, not read by the web.
     pub extra: Vec<ExtraDto>,
     /// This character's own exp/hr models and knobs (MME's per-character `ceph*` keys); used when
     /// "by character" is on in the settings.
@@ -295,7 +295,7 @@ impl CharacterDto {
         rows: &[touchstone_rules::game_text::ListRow],
     ) -> Result<(), String> {
         let (carried, stash) = touchstone_rules::item_manager::saved_stacks(rows)
-            .map_err(|e| format!("cannot save the Item Manager: {e}"))?;
+            .map_err(|e| format!("cannot record what the character carries: {e}"))?;
         let conv = |v: Vec<ItemStack>| -> Vec<StackDto> {
             v.into_iter()
                 .map(|s| StackDto {
@@ -488,7 +488,8 @@ pub struct StateJson {
 }
 
 /// The `Tag`s of `lblInvenCharStat` (0 while empty) and the `nGlobalChar*` / `nGlobalAttack*` values
-/// that frmHitCalc, frmSwingCalc and frmBSCalc read, so the page does not recompute them.
+/// that MME's calculator windows read (frmHitCalc; its frmSwingCalc and frmBSCalc have no page
+/// since U-003a), so the page does not recompute them.
 #[derive(Serialize)]
 struct CalcJson {
     stat_tags: Vec<f64>,

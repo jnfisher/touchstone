@@ -6,13 +6,13 @@ import { goto } from '$app/navigation';
 import { characterClient, BLESS_SLOT_COUNT } from './character';
 import { getCharacterStore, type CharacterStore } from './character.svelte';
 import { clipboardClient, deliver, type ClipColumn, type ClipRow, type ClipResult } from './clipboard';
-import { compareClient, type CompareKind } from './compare';
+import { pinKindOfItem, pinMessage, type CompareKind } from './compare';
 import { getCompareStore, type CompareStore } from './compare.svelte';
 import { LV_NAME, menuKind, type ActionId, type MenuList } from './contextmenu';
 import { calcPrefill, combatPrefill, vsMob } from './handoff.svelte';
 import { dialogs } from './dialogs.svelte';
-import { selection } from './explorer-state.svelte';
-import { getSettingsStore } from './settings.svelte';
+import { recordPath } from './recordurl';
+import { toolHref } from './tools';
 import { api } from './api';
 import { castRows, chestClipText, counterRows } from './spelltools';
 
@@ -41,20 +41,14 @@ export interface Deps {
 	chars?: CharacterStore;
 	cmp?: CompareStore;
 	go?: (to: string) => unknown;
-	/** Options > Jump to Equip/Lists on Add (`mnuJumpToCompare.Checked`). */
-	jump?: () => boolean;
 }
 
 const COMPARE_OF_LIST: Partial<Record<MenuList, CompareKind>> = {
 	weapons: 'weapons',
-	weaponCompare: 'weapons',
 	armour: 'armour',
-	armourCompare: 'armour',
 	spells: 'spells',
 	spellBook: 'spells',
-	spellCompare: 'spells',
-	monsters: 'monsters',
-	monsterCompare: 'monsters'
+	monsters: 'monsters'
 };
 
 /** MME's list columns: the width a column has when it shows (0 hides it). */
@@ -77,18 +71,15 @@ export function createMenuActions(deps: Deps = {}) {
 	const chars = deps.chars ?? getCharacterStore();
 	const cmp = deps.cmp ?? getCompareStore();
 	const go = deps.go ?? ((to: string) => goto(to));
-	const jump = deps.jump ?? (() => getSettingsStore().current.jump_to_compare);
 
 	/**
-	 * `CompareAddItem` and its siblings: on the list means off it, otherwise on the end; an add (not a removal)
-	 * opens the Compare tab on that list when the Options item is checked.
+	 * `CompareAddItem` and its siblings as pins: pinned means unpinned, otherwise pinned. The answer is
+	 * the message for a pin taken off or a kind that is full. `shown` is for a control that shows the pin
+	 * itself (the pane's pressed button): taking a pin off there needs no saying.
 	 */
-	async function addToCompare(kind: CompareKind, n: number) {
-		const had = cmp.lists[kind].includes(n);
-		cmp.toggle(kind, n);
-		if (had || !jump()) return;
-		cmp.setActive?.(kind);
-		await go('/compare');
+	async function addToCompare(kind: CompareKind, n: number, shown = false): Promise<string | undefined> {
+		const result = cmp.toggle(kind, n);
+		return shown && result === 'unpinned' ? undefined : pinMessage(kind, result);
 	}
 
 	async function copy(res: ClipResult): Promise<string> {
@@ -108,7 +99,7 @@ export function createMenuActions(deps: Deps = {}) {
 		let useDetail = !nameOnly;
 		// the exclude argument of each menu's calls: the spell lists skip column 7, reference lists column 0
 		if (menuKind(t.list) === 'spells') exclude = 7;
-		else if (/Loc$/.test(nameCol) && !['lvMapLoc', 'lvSpellLoc', 'lvShopLoc', 'lvSpellCompareLoc'].includes(nameCol)) exclude = 0;
+		else if (/Loc$/.test(nameCol) && !['lvMapLoc', 'lvSpellLoc', 'lvShopLoc'].includes(nameCol)) exclude = 0;
 		if (menuKind(t.list) === 'aux' && !/^lv(OtherItems)$/.test(nameCol)) useDetail = false;
 		return clipboardClient.lines({
 			list: nameCol,
@@ -121,19 +112,11 @@ export function createMenuActions(deps: Deps = {}) {
 		});
 	}
 
-	async function toggleList(kind: CompareKind, n: number, remove: boolean) {
-		if (remove) {
-			const at = cmp.lists[kind].indexOf(n);
-			if (at >= 0) cmp.removeAt(kind, at);
-		} else {
-			await addToCompare(kind, n);
-		}
-	}
-
-	async function addItemToCompare(n: number) {
-		const [c] = await compareClient.classify([n]);
-		if (c?.kind === 'weapon') await addToCompare('weapons', n);
-		else if (c?.kind === 'armour') await addToCompare('armour', n);
+	/** The item's kind comes from the items table the page already caches. */
+	async function addItemToCompare(n: number): Promise<string | undefined> {
+		const item = (await api.table('items')).find((i) => i.number === n);
+		const kind = item && pinKindOfItem(item);
+		return kind ? addToCompare(kind, n) : undefined;
 	}
 
 	function setBless(n: number): string {
@@ -198,7 +181,7 @@ export function createMenuActions(deps: Deps = {}) {
 
 	/** `FindNegates`: asks for a level first when MME does. */
 	async function findCounters(t: MenuTarget): Promise<string | undefined> {
-		const onPane = t.list === 'monsterDetail' || t.list === 'monsterCompareLoc';
+		const onPane = t.list === 'monsterDetail';
 		const spell = onPane ? (t.line?.kind === 'spell' ? t.line.number : 0) : (t.number ?? 0);
 		if (spell <= 0) return undefined;
 		const base = onPane ? { spell, tag: t.line?.tag || String(spell) } : { spell };
@@ -229,24 +212,21 @@ export function createMenuActions(deps: Deps = {}) {
 		async run(id: ActionId, t: MenuTarget): Promise<string | undefined> {
 			const n = t.number ?? 0;
 			const kind = COMPARE_OF_LIST[t.list];
-			const removeOnly = t.list.endsWith('Compare');
 			switch (id) {
 				case 'equip':
 					return equip(n);
 				case 'saveList':
-					if (kind) await toggleList(kind, n, removeOnly);
-					return undefined;
+					return kind ? addToCompare(kind, n) : undefined;
 				case 'monsterList':
-					if (t.list === 'monsterDetail' || t.list === 'monsterCompareLoc') {
+					if (t.list === 'monsterDetail') {
 						const l = t.line;
 						if (!l) return undefined;
-						if (l.kind === 'monster') await addToCompare('monsters', l.number);
-						else if (l.kind === 'item') await addItemToCompare(l.number);
-						else if (l.kind === 'spell') await addToCompare('spells', l.number);
-					} else {
-						await toggleList('monsters', n, t.list === 'monsterCompare');
+						if (l.kind === 'monster') return addToCompare('monsters', l.number);
+						if (l.kind === 'item') return addItemToCompare(l.number);
+						if (l.kind === 'spell') return addToCompare('spells', l.number);
+						return undefined;
 					}
-					return undefined;
+					return addToCompare('monsters', n);
 				case 'copyNames':
 					return copy(await linesFor(t, true));
 				case 'copyDetails':
@@ -257,7 +237,7 @@ export function createMenuActions(deps: Deps = {}) {
 					if (t.list === 'shops') {
 						return copy(await clipboardClient.shop(n, { ...t.shop, nameOnly }));
 					}
-					if (t.list === 'monsters' || t.list === 'monsterCompare' || t.list === 'monsterDetail' || t.list === 'monsterCompareLoc') {
+					if (t.list === 'monsters' || t.list === 'monsterDetail') {
 						if (nameOnly && t.line) return copy({ text: t.cells?.[0] ?? null, error: null });
 						return copy(await clipboardClient.monster(t.lines ?? [], nameOnly));
 					}
@@ -265,11 +245,11 @@ export function createMenuActions(deps: Deps = {}) {
 				}
 				case 'setBackstabWeapon':
 					combatPrefill.set({ backstab: n });
-					await go('/character');
+					await go('/character/sandbox');
 					return undefined;
 				case 'setCombatSpell':
 					combatPrefill.set({ spell: n });
-					await go('/character');
+					await go('/character/sandbox');
 					return undefined;
 				case 'learn':
 					return learn(n);
@@ -277,8 +257,7 @@ export function createMenuActions(deps: Deps = {}) {
 					return setBless(n);
 				case 'lookUpMonster':
 					// the monster pane's "Spawns via" lines are what MME's lookup lists
-					selection.set('monsters', n);
-					await go('/monsters');
+					await go(recordPath('monsters', n));
 					return undefined;
 				case 'hitCalc': {
 					const side = await dialogs.ask('Hit Calc Pop-Up', 'Mob as attacker [yes] or defender [no]?', [
@@ -287,7 +266,7 @@ export function createMenuActions(deps: Deps = {}) {
 					]);
 					if (!side) return undefined;
 					calcPrefill.set('hit', { monster: n, side: side as 'attacker' | 'defender' });
-					await go('/calc/hit');
+					await go(toolHref('hit'));
 					return undefined;
 				}
 				case 'setWeaponCalc': {

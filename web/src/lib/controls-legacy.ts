@@ -1,62 +1,6 @@
 /**
- * Files that still write their own controls: a raw `<input>`, `<select>`, `<textarea>` or `<button>`, or
- * a hand-written control class. `controls.test.ts` exempts exactly these. Each area's rebuild moves its
- * files onto `$lib/components/ui`, and a file that has been cleaned or deleted may stay listed, so that
- * cards running in parallel never edit this list; the last card of the overhaul empties it.
+ * Files excused from `controls.test.ts` for writing their own controls (a raw `<input>`, `<select>`,
+ * `<textarea>` or `<button>`, or a hand-written control class). The overhaul moved every one onto
+ * `$lib/components/ui`, and `a11y.test.ts` keeps the list empty: a new control is built from the shared ones.
  */
-export const LEGACY_CONTROL_FILES: readonly string[] = [
-	'/src/lib/components/ClassRaceBuilder.svelte',
-	'/src/lib/components/CompareTab.svelte',
-	'/src/lib/components/DamageQuestion.svelte',
-	'/src/lib/components/DetailPane.svelte',
-	'/src/lib/components/ExpTable.svelte',
-	'/src/lib/components/ExplorerView.svelte',
-	'/src/lib/components/GlobalFilterBar.svelte',
-	'/src/lib/components/MenuDialogs.svelte',
-	'/src/lib/components/MonsterFilters.svelte',
-	'/src/lib/components/ProfileBadge.svelte',
-	'/src/lib/components/ResultsDialog.svelte',
-	'/src/lib/components/RoomsTab.svelte',
-	'/src/lib/components/RouteDialog.svelte',
-	'/src/lib/components/ShopControls.svelte',
-	'/src/lib/components/SpellBookDialog.svelte',
-	'/src/lib/components/SpellEffect.svelte',
-	'/src/lib/components/SpellFilters.svelte',
-	'/src/lib/components/calc/BackstabCalc.svelte',
-	'/src/lib/components/calc/CharacterDropdown.svelte',
-	'/src/lib/components/calc/CoinCalc.svelte',
-	'/src/lib/components/calc/ExpCalc.svelte',
-	'/src/lib/components/calc/Field.svelte',
-	'/src/lib/components/calc/GearPlanCalc.svelte',
-	'/src/lib/components/calc/HitCalc.svelte',
-	'/src/lib/components/calc/MonsterSimCalc.svelte',
-	'/src/lib/components/calc/PlanHeader.svelte',
-	'/src/lib/components/calc/SwingCalc.svelte',
-	'/src/lib/components/calc/UseCharacter.svelte',
-	'/src/lib/components/calc/WeaponPicker.svelte',
-	'/src/lib/components/calc/WeaponSimCalc.svelte',
-	'/src/lib/components/calc/styles.ts',
-	'/src/lib/components/character/ActivePicker.svelte',
-	'/src/lib/components/character/BlessPanel.svelte',
-	'/src/lib/components/character/CharacterTab.svelte',
-	'/src/lib/components/character/CombatDialog.svelte',
-	'/src/lib/components/character/EquipPanel.svelte',
-	'/src/lib/components/character/IdentityPanel.svelte',
-	'/src/lib/components/character/ItemManagerPanel.svelte',
-	'/src/lib/components/character/ItemPicker.svelte',
-	'/src/lib/components/character/QuestPanel.svelte',
-	'/src/lib/components/character/RealmSheet.svelte',
-	'/src/lib/components/character/RealmView.svelte',
-	'/src/lib/components/character/SandboxView.svelte',
-	'/src/lib/components/character/StatsPanel.svelte',
-	'/src/lib/components/character/VitalsPanel.svelte',
-	'/src/lib/components/chests/ChestsTab.svelte',
-	'/src/lib/components/map/MapLegend.svelte',
-	'/src/lib/components/map/MapView.svelte',
-	'/src/lib/components/map/PresetEditDialog.svelte',
-	'/src/lib/components/paste/PartyTable.svelte',
-	'/src/lib/components/paste/PasteDialog.svelte',
-	'/src/lib/components/paste/QuestionDialog.svelte',
-	'/src/lib/components/settings/SettingsDialog.svelte',
-	'/src/routes/+layout.svelte'
-];
+export const LEGACY_CONTROL_FILES: readonly string[] = [];

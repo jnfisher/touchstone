@@ -128,7 +128,7 @@ the orchestrator writes each card when its dependencies are close to merged.
 
 Phases 7 (UI overhaul) and 8 (item art), from `docs/ui-overhaul.md`. The U- and A- cards are built
 on branch `claude/adoring-noether-lhahcm`, one commit per card plus its review fixes, not as
-separate PRs. Done so far (no PR numbers; see the branch log):
+separate PRs. All are done except A-002 (no PR numbers; see the branch log):
 
 | Card | Title |
 |---|---|
@@ -146,6 +146,45 @@ separate PRs. Done so far (no PR numbers; see the branch log):
 | U-010a | Retire the Options and Tools menus |
 | U-012 | Grid restyle |
 | U-013 | Filter bar component |
+| U-010b | App shell: rail, top bar, status control |
+| U-011a | Record URLs |
+| U-011b | Query-string state; browser history replaces Back and Forward |
+| U-020a | List filter inputs, facet counts, levels ahead and vs worn on the server |
+| A-001a | Item description field (model field, None everywhere) |
+| A-001b | Item descriptions from live sources |
+| A-003a | Serve item art (art_dir, image and index endpoints) |
+| U-020b | Filter bar on the lists, slot and type chips, Usable by with levels ahead |
+| U-020c | vs worn columns and Upgrades only |
+| U-030a | Detail framework (the view and its parts) |
+| U-022 | Search everything |
+| U-021 | Monster and spell filters |
+| U-043 | Settings page |
+| U-030b | Detail framework (mount it, retire the old pane) |
+| U-031 | Item detail |
+| U-032 | Monster detail |
+| U-033a | Spell and shop detail |
+| U-041a | Tools hub, /tools routes and one tool frame |
+| U-041b | Shared controls in the tools |
+| U-033b | Class and race detail |
+| U-034a | Compare: pins replace the saved lists |
+| U-034b | Compare: the side-by-side table |
+| U-040a | Character sheet layout, slot grid and slot candidates |
+| U-042 | Rooms and map |
+| U-040b | Characters list and an address for each sheet |
+| U-040c | Gear Planner on the character sheet in place of Find Best |
+| U-040d | Spells section on the character sheet in place of the Spell Book |
+| U-044 | Gear Planner: levels ahead |
+| A-003b | Show item art (ItemArt, detail header, item popover) |
+| A-003c | Item art in the character's slot grid |
+| U-050 | Empty, loading and error states |
+| U-051 | Phone pass |
+| U-052a | Words for columns and labels |
+| U-052b | Accessibility pass and the last hand-written controls |
+| U-053 | Screenshot check (`tools/ui-check.sh`, manual workflow) |
+| U-054 | Clear the browser check's known findings |
+| U-055a | Loose ends: lists, detail, compare, rooms |
+| U-055b | Loose ends: character sheet, tools, settings |
+| U-056 | Loose ends: server answers, wording and docs |
 
 A-002 (the item-art generator) is built by the Claude Code session on magi, per
 `docs/item-art-handoff.md`.
@@ -178,4 +217,7 @@ Released as 0.6.0 (live data reloads only from the header's refresh button, no 1
 - Gear Planner: shop prices in the shop list; exp/hr and damage-taken goals; apply a plan to the Sandbox; not run on a Quicksilver database (G-001).
 - Item popover: not yet on the explorer lists or shop stock; compares with the active character only (#131).
 - Manual reload: the explorer lists keep the tables they first fetched, so a content change shows there only after a browser reload (the Character tab follows the load number); a cheap automatic refresh of realm characters alone if a live view is missed.
-- Phase 7 build notes: control borders (`--input`) are about 1.3:1 against the page and card in both themes, the unchecked switch thumb and light-theme badge text sit under 4.5:1 (U-052b decides the tokens); toast description text and the sheet's close button need theme rules when they are first mounted (U-050, U-051); the `data-open:`/`data-closed:` animation classes in `ui/dialog`, `ui/dropdown-menu` and `ui/tooltip` never apply because bits-ui sets `data-state`; `docs/inventory.md` and `tasks/P4-29-settings.md` still describe the removed tools; `ItemStack` is only exported from `touchstone_rules::mmec`, so `bin/touchstone` still imports that module; stale comments about the removed tools in `bin/touchstone/src/{character,paste}.rs`, `web/src/lib/monsters.svelte.ts`, `MonsterFilters.svelte` and `grid/DataGrid.svelte`; the fontsource latin subset lacks six Windows-1252 letters (S and Z with caron, Y with diaeresis, f with hook).
+- Phase 7, still open after the closing fixes (every earlier build note was checked against the code on 2026-11-29; what is not listed here was fixed). Lists and addresses: a Back or same-page link is not copied into a list's state within 200 ms of a keystroke in its search box, or for a parameter whose waiting change was dropped while its value in the address did not change (`ExplorerView.svelte`, `chests/ChestsTab.svelte`, `urlstate.svelte.ts`); a list whose first build request fails has no Try again button (`ExplorerView.svelte`); when Usable by alone hides every row the empty state has no button; the Weapon Simulator's ranked list and the small grids (Rooms, sheet spells, Leads Here, chest detail) still show the grid's own no-rows overlay; "No armour match" reads wrongly for an uncountable noun (`states.ts`); `DataGrid` tells its own refocus after new rows from the user's by a 100 ms timer, and in multi-select mode (no caller left) forwards its own reselection.
+- Phase 7, still open, the sheet and the tools: the sheet goes to two columns on the window's width, not its own, so between 1280 and about 1380 px with the list dragged wide the second column is narrow and some vitals labels wrap (`SandboxSheet.svelte`); the Characters list keeps the split's default width while it has no row to measure; after a failed spell list, changing the character leaves the old error up until the new answer (`SheetSpells.svelte`); several section and picker empty lines are still plain paragraphs (`MonsterSimCalc`, `GearPlanCalc`, `SlotCandidates`, `DerivedPanel`, `SheetSpells`, `CharacterTab`, `WeaponPicker`, `LeadsHereDialog`, `PasteDialog`); a room reference row that targets a list of rooms was checked by reading only (no stock room has one); `spelltools.ts` `isTextColumn` and `DataGrid`'s `multiSelect`/`selectedIds` have no user left.
+- Phase 7, still open, look and access: the monster detail's Damage, Scripting and Lair sections print MME's shorthand labels as the server sends them (`AVG DMG/mob`, `ACC Maj/Max`; MME text, so a wording table in the web is the way, not a server change); the switch on the tools' character strip is 2.97:1 against its `bg-muted/40` strip in light, and `tokens.test.ts` checks `--input` on the page and a card only; the destructive Button and a pressed facet chip's count sit on see-through tints near 4.5:1; on a phone with a bottom inset over 1rem a toast covers the top of the bottom bar; the fontsource latin subsets lack six Windows-1252 letters (S and Z with caron, Y with diaeresis, f with hook), which fall back to a system font; over another open dialog Ctrl K is left to the browser.
+- Phase 7, still open, checks: the web tests run without a DOM, so mounted behaviour (the paste focus rule, Hint's merged handlers, the list empty state, grid selection) is pinned by source-reading tests and the manual browser check only; `tools/ui-check.sh` opens no record page (`/classes/N`, `/races/N`), no paste question and no 1280 px view, and keeps no server log on a failure; `ahead_levels` (`bin/touchstone/src/evaluate.rs`) scans every item of the world and adds a filter pass per distinct unlock level, not measured on a live realm; the realm sheet has not been seen in a browser (the stock database has no realm).

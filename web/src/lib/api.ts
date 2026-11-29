@@ -36,6 +36,12 @@ export interface Item {
 	in_game: boolean;
 	obtained_from: string | null;
 	references: string | null;
+	description: string | null;
+}
+
+/** `GET /api/art/index`: item number and the version of its image (the file's change time). */
+export interface ArtIndexJson {
+	items: [number, number][];
 }
 
 export interface MonsterAttack {
@@ -343,6 +349,20 @@ export function expPath(q: ExpQuery): string {
 	return `/api/exp?${p}`;
 }
 
+/** One level row of the build as numbers: what its line of the text prints (null where it has none). */
+export interface BuildStep {
+	level: number;
+	exp: number | null;
+	health: number | null;
+	hp_min: number | null;
+	hp_max: number | null;
+	agility: number | null;
+	swings: number | null;
+	damage: number | null;
+	weapon_speed: number | null;
+	weapon_damage: number | null;
+}
+
 /** `GET /api/class-race-builder`: the Build view's text for a class and a race (0 for none). */
 export interface ClassRaceBuild {
 	/** The class and race MME used: a number with no row counts as none (0). */
@@ -353,6 +373,10 @@ export interface ClassRaceBuild {
 	lines: string[];
 	levels: number[];
 	error: string | null;
+	/** The numbers the text prints, kept beside it. */
+	exp_chart: number | null;
+	hp_roll: { min: number; max: number } | null;
+	steps: BuildStep[];
 }
 
 export function builderPath(cls: number, race: number): string {
@@ -363,15 +387,6 @@ export function builderPath(cls: number, race: number): string {
 export interface BuilderEquip {
 	class: number | null;
 	race: number | null;
-}
-
-/** The Spellbook button: `no_magic` is MME's "No Magic" box, `open` opens the book at level 999. */
-export interface BuilderSpellbook {
-	action: 'nothing' | 'no_magic' | 'open';
-	class: number | null;
-	level: number | null;
-	magery: number | null;
-	magery_level: number | null;
 }
 
 /** `POST /api/spells/counters`: the spells and items that negate, dispel or kill a spell. */
@@ -441,11 +456,6 @@ export interface SpellBookList {
 export interface SpellBookClass {
 	magery_level: number | null;
 	magery: number | null;
-}
-export interface SpellBookCopy {
-	alignment: number | null;
-	level: string | null;
-	class: number | null;
 }
 
 /** `GET /api/abilities/{table}/{n}`: MME's ability text for a record, one line per printed slot. */
@@ -584,15 +594,15 @@ export function createApi(fetchFn: FetchFn = (...a) => fetch(...a)) {
 		async builderEquip(cls: number, race: number): Promise<BuilderEquip> {
 			return postJson('/api/class-race-builder/equip', { class: cls, race });
 		},
-		async builderSpellbook(cls: number): Promise<BuilderSpellbook> {
-			return postJson('/api/class-race-builder/spellbook', { class: cls });
-		},
 		async spellCounters(req: CountersRequest): Promise<Counters> {
 			return postJson('/api/spells/counters', req);
 		},
 		// the hide_record_numbers setting decides whether names carry their numbers
 		async spellCasts(n: number): Promise<SpellCasts> {
 			return getJson(`/api/spells/${n}/casts`);
+		},
+		async artIndex(): Promise<ArtIndexJson> {
+			return getJson('/api/art/index');
 		},
 		async itemChest(n: number): Promise<Chest> {
 			return getJson(`/api/items/${n}/chest`);
@@ -606,15 +616,6 @@ export function createApi(fetchFn: FetchFn = (...a) => fetch(...a)) {
 		},
 		async spellBookClass(cls: number): Promise<SpellBookClass> {
 			return postJson('/api/spell-book/class', { class: cls });
-		},
-		async spellBookCopy(req: {
-			filter_on: boolean;
-			alignment: number;
-			level_text: string;
-			class_index: number;
-			class: number;
-		}): Promise<SpellBookCopy> {
-			return postJson('/api/spell-book/copy-global', req);
 		},
 		async abilities(table: AbilityTable, n: number): Promise<Abilities> {
 			return getJson(abilitiesPath(table, n));

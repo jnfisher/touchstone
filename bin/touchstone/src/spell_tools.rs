@@ -1,4 +1,5 @@
-//! The Spells explorer's lookups, the Spell Book window and chest contents (card P4-32).
+//! The Spells explorer's lookups, the lists of MME's Spell Book window (shown by the character
+//! sheet's Spells section since U-040d) and chest contents (card P4-32).
 //!
 //! The rules are `touchstone_rules::{spell_tools, spell_book, chests}`; this module reads the tables and
 //! shapes the JSON. Lists MME shows in its Results window (counters, what casts a spell) come back as rows the
@@ -11,8 +12,7 @@ use serde::{Deserialize, Serialize};
 use touchstone_rules::chests::{ChestResult, chest_contents, sorted_by_chance};
 use touchstone_rules::locations::LocationOptions;
 use touchstone_rules::spell_book::{
-    BookGlobals, BookQuery, ClassPick, GlobalCopy, copy_global_char, list_spells, pick_class,
-    uses_character,
+    BookGlobals, BookQuery, ClassPick, list_spells, pick_class, uses_character,
 };
 use touchstone_rules::spell_cast::UsableEnv;
 use touchstone_rules::spell_tools::{
@@ -318,47 +318,4 @@ pub async fn class_route(
             magery,
         }),
     }
-}
-
-#[derive(Debug, Deserialize, Default)]
-#[serde(default, deny_unknown_fields)]
-pub struct CopyBody {
-    pub filter_on: bool,
-    pub alignment: i32,
-    pub level_text: crate::calc::Text,
-    /// The global bar's class: `cmbGlobalClass(1).ListIndex > 0` and the class number it stands for.
-    pub class_index: i32,
-    pub class: i32,
-}
-
-#[derive(Debug, Serialize)]
-pub struct CopyResponse {
-    pub alignment: Option<i32>,
-    pub level: Option<String>,
-    /// The book's class (None leaves its box).
-    pub class: Option<i32>,
-}
-
-/// `CopyGlobalChar`: what the global filter fills into the window.
-pub async fn copy_route(
-    State(state): State<Arc<AppState>>,
-    Body(req): Body<CopyBody>,
-) -> ApiResult {
-    let world = &state.current().world;
-    // the book's class box: "none", then the classes in table order
-    let mut book: Vec<i32> = vec![0];
-    book.extend(world.classes.iter().map(|c| c.number));
-    let out = copy_global_char(&GlobalCopy {
-        filter_on: req.filter_on,
-        alignment: req.alignment,
-        level_text: &req.level_text.0,
-        class_index: req.class_index,
-        class_item_data: req.class,
-        book_classes: &book,
-    });
-    json(&CopyResponse {
-        alignment: out.alignment,
-        level: out.level,
-        class: out.class_index.map(|i| book[i]),
-    })
 }

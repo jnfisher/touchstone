@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createThemeStore, readTheme, THEME_KEY, type Theme } from './theme.svelte';
+import { createThemeStore, getThemeStore, readTheme, THEME_KEY, type Theme } from './theme.svelte';
 
 function fakeStorage(initial: Record<string, string> = {}) {
 	const data = { ...initial };
@@ -46,5 +46,10 @@ describe('theme store', () => {
 		const store = createThemeStore(broken);
 		store.toggle();
 		expect(store.current).toBe('light');
+	});
+
+	it('hands out one shared theme store', () => {
+		// node has no document or localStorage here, so this also covers the guards
+		expect(getThemeStore()).toBe(getThemeStore());
 	});
 });

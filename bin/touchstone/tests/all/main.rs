@@ -1,4 +1,5 @@
 mod api;
+mod art;
 mod calc;
 mod character;
 mod chests;
@@ -9,8 +10,8 @@ mod common;
 mod detail;
 mod equip;
 mod evaluate;
-mod find_best;
 mod gear_plan;
+mod list_filters;
 mod map;
 mod monster_damage;
 mod monster_sim;

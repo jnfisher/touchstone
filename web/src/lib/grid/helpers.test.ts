@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  isUserSelection,
+  clampWidth,
   MIN_WIDTH,
   findNext,
   fitWidth,
+  keyOpensRow,
   isRightAligned,
   loadWidths,
   saveWidths,
@@ -47,6 +50,20 @@ describe("fitWidth", () => {
     expect(fitWidth("Lair Name", ["abc"], measure, PADS.compact, narrow)).toBe(
       81,
     );
+  });
+});
+
+describe("clampWidth", () => {
+  it("keeps a fitted width inside the column's limits", () => {
+    // AG Grid applies no width of a batch when one is under a column's minWidth: a narrow header
+    // ("AC") over empty cells fits to less than the vs worn column's 64 px minimum.
+    expect(clampWidth(55, 64, null)).toBe(64);
+    expect(clampWidth(500, 40, 420)).toBe(420);
+    expect(clampWidth(100, 40, 420)).toBe(100);
+    expect(clampWidth(100, null, undefined)).toBe(100);
+  });
+  it("lets the minimum win when the limits cross", () => {
+    expect(clampWidth(10, 80, 60)).toBe(80);
   });
 });
 
@@ -95,5 +112,25 @@ describe("findNext", () => {
     expect(findNext(names, "z", 0)).toBe(-1);
     expect(findNext(names, "", 0)).toBe(-1);
     expect(findNext([], "a", 0)).toBe(-1);
+  });
+});
+
+describe("keyOpensRow", () => {
+  it("Enter and Space open the row on a phone only", () => {
+    expect(keyOpensRow("Enter", true)).toBe(true);
+    expect(keyOpensRow(" ", true)).toBe(true);
+    expect(keyOpensRow("a", true)).toBe(false);
+    expect(keyOpensRow("Enter", false)).toBe(false);
+    expect(keyOpensRow(" ", false)).toBe(false);
+  });
+});
+
+describe("selection source", () => {
+  it("passes on a click or key and not what new rows or the page did", () => {
+    expect(isUserSelection("rowClicked")).toBe(true);
+    expect(isUserSelection("spaceKey")).toBe(true);
+    expect(isUserSelection("api")).toBe(false);
+    expect(isUserSelection("rowDataChanged")).toBe(false);
+    expect(isUserSelection("gridInitializing")).toBe(false);
   });
 });

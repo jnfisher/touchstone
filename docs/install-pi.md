@@ -12,9 +12,9 @@ besides the binary. Commands below run as a user with `sudo`.
 The Pi 4 has 4 GB, shared with the game. With the stock database (about 27,000 rooms, 1,100
 monsters, 1,950 items) a freshly started server uses about 41 MB resident (static musl build,
 measured on x86_64 after startup; the glibc build measured 49 MB). A live silvermere database with
-more content grows that in proportion. Each reload (when someone presses the refresh button and the game
-has committed since the last load) briefly builds a second copy of the data before swapping, so budget about twice the
-figure (an estimate from how reload works, not a measurement). The binary is about 9 MB.
+more content grows that in proportion. Each reload (when someone presses Reload game data in the status
+control and the game has committed since the last load) briefly builds a second copy of the data before
+swapping, so budget about twice the figure (an estimate from how reload works, not a measurement). The binary is about 9 MB.
 
 ## Download and verify
 
@@ -121,6 +121,32 @@ for the Tailscale address), or with `ufw`:
 ```sh
 sudo ufw allow from 192.168.1.0/24 to any port 8370 proto tcp
 ```
+
+## Item art (optional)
+
+The web UI can show a picture for an item. The pictures are generated on another machine, one
+with a GPU, by `tools/item-art` in the source repository: one small WebP file per item, named by
+the item's number. touchstone works without them and shows a glyph for the item's kind instead.
+
+They go in `/var/lib/touchstone/art/items/<number>.webp`. Another directory can be named with
+`art_dir` in the config, but keep it under the state directory: the unit runs with
+`ProtectSystem=strict` and `ProtectHome=read-only`, so anywhere else also has to be readable by
+the `touchstone` user. The state directory belongs to that user, so the copy takes two steps:
+
+```sh
+# on the machine that generated them
+rsync -a --delete ~/touchstone-art/items/ pi@<pi-address>:touchstone-art-items/
+# on the Pi
+sudo install -d -o touchstone -g touchstone /var/lib/touchstone/art/items
+sudo rsync -a --delete --chown=touchstone:touchstone ~/touchstone-art-items/ /var/lib/touchstone/art/items/
+curl -s localhost:8370/api/art/index | head -c 200
+```
+
+No restart is needed: the directory is read each time the index is asked for, so reloading the
+browser page shows the new pictures. After a new batch, run the two `rsync` lines again; they copy
+only what changed. For the user-service setup of the next section the directory is `<data_dir>/art`
+of that config (`~/.local/share/touchstone/data/art/items/`), your own user owns it, and no `sudo`
+is needed.
 
 ## Alternative: a user service next to a per-user game (silver-mirror)
 

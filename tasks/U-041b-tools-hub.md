@@ -32,9 +32,10 @@ blue checkboxes and selects) for the tools.
 - `web/src/lib/controls.test.ts` (the two patterns it bans) and `web/src/app.css` (the `num` utility).
 - `web/src/lib/components/calc/styles.ts` (`inputCls` is the class string being retired here).
 - Every `.svelte` file in `web/src/lib/components/calc/`, as U-041a left them (U-011a changed
-  the links in `GearPlanCalc` and `WeaponSimCalc` before that). U-030b, U-040c and U-044 edit the
-  same components after or beside this card: U-040c and U-044 wait for it; U-030b only swaps the
-  detail block of `WeaponSimCalc.svelte`, which holds no control. List what to convert with
+  the links in `GearPlanCalc` and `WeaponSimCalc` before that, and U-030b put `<DetailView>`
+  where `WeaponSimCalc` had `<DetailPane>`; the `wsim-open-weapon` button inside that block's
+  `before` snippet is still a raw `<button>` and is converted here). U-040c and U-044 edit the
+  same components after this card and wait for it. List what to convert with
   `grep -nE "inputCls|border-input|<(input|select|textarea|button)" web/src/lib/components/calc/*.svelte`.
 
 ## Do

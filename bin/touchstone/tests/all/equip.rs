@@ -49,6 +49,7 @@ fn item(
         in_game,
         obtained_from: None,
         references: None,
+        description: None,
     }
 }
 

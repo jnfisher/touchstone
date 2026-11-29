@@ -222,7 +222,10 @@ database or database copy is committed; test data is invented (CLAUDE.md rules 1
       `GET /object_info/ImageScale`), keep the batch size at 1, and keep the model file names as
       literals.
    2. if your session cannot reach that ComfyUI, commit this core graph instead and say so in the
-      report, so the session on the GPU machine replaces it:
+      report and in the first lines of `README.md` ("`workflow.json` is a stand-in: replace it
+      with the approved Z-Image Turbo graph before a real run"), so the session on the GPU
+      machine replaces it. The stand-in is not the brief's model and must not be used for the
+      batch:
       ```json
       {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "${CHECKPOINT}"}},
@@ -266,7 +269,8 @@ database or database copy is committed; test data is invented (CLAUDE.md rules 1
    - Finished with `status_str == "error"` or an `execution_error` message: fail with its
      `exception_message`.
    - Finished otherwise: take the first image of the first output that has `images` with
-     `type == "output"` (none: fail "no image in the history entry"), `view` it, and accept the
+     `type == "output"` (none: fail "no image in the history entry; an identical graph may have
+     been answered from ComfyUI's cache, re-roll with --seed-offset"), `view` it, and accept the
      bytes when they start with `RIFF` and have `WEBP` at offset 8. If the server returned
      something else (an install that ignores `preview`), convert with `cwebp -quiet -q <quality>
      in -o out` through `subprocess` when `shutil.which("cwebp")` finds it, in a temporary
@@ -402,7 +406,9 @@ database or database copy is committed; test data is invented (CLAUDE.md rules 1
     table, the placeholder table, how to make a template (Export (API), then the placeholders),
     the sample-then-batch routine (`--sample 12`, look at `contact.html`, change `style.json` or
     the template, rerun the same sample into another `--out`), how to rerun failures (run the
-    same command again), how to re-roll one image (`--only N --force --seed-offset 1`), the exit
+    same command again), how to re-roll one image (`--only N --force --seed-offset 1`; `--force`
+    without a seed offset sends the same graph again, which ComfyUI may answer from its cache
+    with no new image), the exit
     codes, that ComfyUI keeps its own copy of every image under its output directory
     (`touchstone-art/`, small because the graph scales before it saves) which the tool never
     deletes, and that the output goes to the touchstone server's `art_dir` as `items/<n>.webp`

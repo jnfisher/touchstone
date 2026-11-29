@@ -179,7 +179,8 @@ back to); following a link pushes one.
     wait for `.ag-row`, click the first row's second cell as the loop does,
     `page.waitForURL((u) => u.searchParams.has('sel'))`, `page.reload()`, wait for
     `.ag-row-selected`, and log `ok   selection restored from the address`.
-11. **Docs.** `docs/design.md`, "Web UI": a list's quick search, sort and selected row are the
+11. **Docs.** `docs/design.md`, "Web UI": add to the end of the `**Addresses.**` paragraph
+    (U-011a's; no other paragraph of the section) that a list's quick search, sort and selected row are the
     query parameters `q`, `sort` (`-dmg,name`) and `sel`, read and written through
     `web/src/lib/urlstate.ts` and `urlstate.svelte.ts`; other filters add their own
     parameters the same way; the browser's history is the only history.
@@ -230,3 +231,4 @@ before this one.
 - `grep -c "query.set(" web/src/lib/components/ExplorerView.svelte` prints at least `4`, and `grep -c "query.set(" web/src/lib/components/chests/ChestsTab.svelte` at least `2`.
 - `grep -c "onSort" web/src/lib/grid/DataGrid.svelte` prints at least `2`; `git diff "$BASE" --stat -- web/src/lib/grid/DataGrid.svelte` shows fewer than 15 changed lines.
 - `node --check web/scripts/smoke.cjs` succeeds.
+- `grep -c "urlstate" docs/design.md` prints at least `1`.

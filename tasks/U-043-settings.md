@@ -3,7 +3,7 @@ id: U-043
 title: Settings page
 model: sonnet
 phase: 7
-depends: [U-010b, U-012]
+depends: [U-010b, U-012, U-021, U-022]
 touches:
   - web/src/routes/settings/
   - web/src/lib/components/settings/SettingsPage.svelte
@@ -181,8 +181,11 @@ stay on the server; the page only predicts them (`predictKnob`, `predictSimRound
     fills and assertions on `settings-knob_dmg`, `settings-knob_mana`, `settings-sim-rounds`,
     `settings-model_d`, `settings-show-all` and their notes stay.
 11. **Docs.** `docs/design.md`, the `GET/PUT /api/settings` bullet: view options are "theme, list
-    density, name in the page title"; add to "Web UI" that settings are the page `/settings`, the
-    switches save at once and the Advanced section has its own Save.
+    density, name in the page title" (change those words only; the bullet's other lines and
+    the bullets around it stay). In "Web UI" replace the one-line `**Settings.**` paragraph
+    U-010b left ("Not written yet (U-043).") and touch no other paragraph of the section: it
+    says that settings are the page `/settings`, the switches save at once and the Advanced
+    section has its own Save.
 
 Test ids. New: `settings-page`, `settings-appearance`, `settings-theme-dark`,
 `settings-theme-light`, `settings-density-compact`, `settings-density-comfortable`,
@@ -209,6 +212,11 @@ Decisions
 - Dark and Light only; no "follow the system" choice (the brief makes dark the default).
 - No guard against leaving with an unsaved Advanced draft: the section says "Saved" or shows an
   enabled Save, and nothing else on the page can be lost.
+- This card waits for U-021 and U-022 although they share no logic: U-011b, U-020b and U-022
+  edit `+layout.svelte` (the history effect, the global filter bar, the search palette) and
+  U-020b and U-021 edit `options.svelte.ts` and its test (`removeAllFilters`), the files this
+  card takes the settings dialog and `settingsOpen` out of. When this card starts they are
+  as those cards left them. U-042 and U-034a wait for this card.
 
 ## Done when
 `BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
@@ -217,7 +225,8 @@ before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes;
   `(cd web && npx vitest run src/lib/settings.test.ts src/lib/settings.store.test.ts src/lib/theme.test.ts src/lib/view.test.ts)` passes.
   `tools/guard.sh` passes.
-- `grep -rnE "SettingsDialog|settingsOpen|openSettings|settings-dialog|settings-dark" web/src web/scripts` prints nothing.
+- `grep -rnE "SettingsDialog|settingsOpen|openSettings|settings-dialog|settings-dark" web/src web/scripts --exclude=controls-legacy.ts` prints nothing
+  (that list keeps the names of deleted files on purpose and is not edited).
 - `grep -rnE "border-input|accent-primary|inputCls|<(input|select|textarea|button)([ >/]|$)" web/src/lib/components/settings web/src/routes/settings` prints nothing;
   `(cd web && npx vitest run src/lib/controls.test.ts)` passes.
 - `grep -rnE "createThemeStore\(|createViewStore\(" web/src --include=*.svelte` prints nothing (only the two getters and the tests create stores).
@@ -226,3 +235,4 @@ before this one.
 - `grep -c "getThemeStore\|getViewStore" web/src/routes/+layout.svelte` prints at least `2`.
 - `grep -q "jump_to_compare" web/src/lib/settings.ts && ! grep -q '"settings-jump-compare"' web/src/lib/components/settings/SettingsPage.svelte && echo "jump switch missing"` prints nothing.
 - `test -f web/src/routes/settings/+page.svelte` succeeds; `git diff --stat "$BASE" -- bin crates` is empty.
+- `grep -c "Not written yet (U-043)" docs/design.md` prints `0` and `grep -c "list density" docs/design.md` prints at least `1`.

@@ -1155,8 +1155,8 @@ async fn monster_facts_mirror_the_lines() {
     );
 }
 
-/// The tone of each VB colour the monster pane uses: the table of `structured::tone_of`, which
-/// mirrors `COLOR_CLASS` in web/src/lib/monsters.ts. A negative colour is a system colour.
+/// The tone of each VB colour the monster pane uses: the table of `structured::tone_of`, kept
+/// apart so a change to that table shows here. A negative colour is a system colour.
 fn tone_for(color: i64) -> Option<&'static str> {
     let rgb = |r: i64, g: i64, b: i64| r + g * 256 + b * 65_536;
     Some(match color {
@@ -1330,6 +1330,7 @@ fn labelled<'a>(pane: &'a Value, label: &str) -> Option<&'a str> {
 async fn spell_facts_mirror_the_rows() {
     let panes = spell_panes().await;
     let (mut casts, mut resists, mut classes, mut ranges, mut each) = (0, 0, 0, 0, 0);
+    let (mut instant, mut one_round) = (0, 0);
     for (id, pane) in &panes {
         let sp = &pane["spell"];
         assert_eq!(pane["header"]["number"], pane["number"], "{id}");
@@ -1339,6 +1340,14 @@ async fn spell_facts_mirror_the_rows() {
             casts += 1;
             assert!(sp["cast"].is_object(), "{id}");
             assert_eq!(sp["cast"]["uses_character"], false, "{id}");
+            // CalculateSpellCast raises the duration below 1 to 1 and changes nothing else
+            let base = sp["cast"]["base_duration"].as_i64().unwrap();
+            assert_eq!(sp["cast"]["duration"].as_i64(), Some(base.max(1)), "{id}");
+            match base {
+                ..1 => instant += 1,
+                1 => one_round += 1,
+                _ => {}
+            }
             assert_eq!(
                 labelled(pane, "Target"),
                 Some(text(&sp["target"]["label"])),
@@ -1415,6 +1424,10 @@ async fn spell_facts_mirror_the_rows() {
         }
     }
     assert!(panes.len() > 20, "{}", panes.len());
+    assert!(
+        instant > 0 && one_round > 0,
+        "{instant} instant, {one_round} one round"
+    );
     assert!(
         casts > 20 && resists > 20 && classes > 0 && ranges > 0 && each > 0,
         "{casts} casts, {resists} resists, {classes} class lists, {ranges} ranges, {each} mana each"
@@ -1568,6 +1581,55 @@ async fn class_and_race_facts_mirror_the_text() {
     }
     assert!(panes.len() >= 28, "{}", panes.len());
     assert!(abilities > 50, "{abilities}");
+}
+
+// Expected texts are the cells of POST /api/evaluate/classes and /races, MME's AddClass2LV and
+// AddRace2LV rows, which fixtures/rules/rows.json pins in the rules crate (tests/all/rows.rs).
+#[tokio::test]
+async fn class_and_race_facts_are_the_list_figures() {
+    let fx = fixture("misc_detail");
+    let app = misc_app(&fx);
+    let (mut classes, mut races) = (0, 0);
+    for (tab, kind) in [("classes", "class"), ("races", "race")] {
+        let (status, list) =
+            crate::evaluate::post(&app, &format!("/api/evaluate/{tab}"), &json!({})).await;
+        assert_eq!(status, StatusCode::OK, "{list}");
+        let col = |id: &str| {
+            arr(&list["columns"])
+                .iter()
+                .position(|c| c["id"] == id)
+                .unwrap_or_else(|| panic!("no column {id}"))
+        };
+        let (exp, hp) = (col("exp"), col("hp"));
+        let cmbt = (kind == "class").then(|| col("cmbt"));
+        for row in arr(&list["rows"]) {
+            let cell = |k: usize| text(&row["cells"][k]["text"]).to_owned();
+            let number = int(&row["number"]);
+            let (got, pane) = call(
+                &app,
+                &format!("/api/detail/{tab}/{number}"),
+                Some(&json!({})),
+            )
+            .await;
+            assert_eq!(got, StatusCode::OK, "{tab} {number}");
+            let f = &pane[kind];
+            assert_eq!(format!("{}%", f["exp_pct"]), cell(exp), "{tab} {number}");
+            if let Some(cmbt) = cmbt {
+                assert_eq!(f["combat"].to_string(), cell(cmbt), "{tab} {number}");
+                assert_eq!(
+                    format!("{}-{}", f["hp_min"], f["hp_max"]),
+                    cell(hp),
+                    "{tab} {number}"
+                );
+                classes += 1;
+            } else {
+                assert_eq!(f["hp_bonus"].to_string(), cell(hp), "{tab} {number}");
+                races += 1;
+            }
+        }
+    }
+    assert!(classes >= 10, "{classes}");
+    assert!(races >= 10, "{races}");
 }
 
 // Expected: tasks/U-004a "Response shape" (the monster, spell, shop, class and race objects);

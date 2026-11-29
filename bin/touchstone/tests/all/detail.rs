@@ -55,6 +55,7 @@ fn item(number: i32, name: &str, abilities: &[(i32, i32)]) -> Item {
         in_game: true,
         obtained_from: None,
         references: None,
+        description: None,
     }
 }
 

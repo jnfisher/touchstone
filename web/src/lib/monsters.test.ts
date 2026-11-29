@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_CONTROLS,
 	freshControls,
-	isFiltering,
-	lineColorClass,
 	MONSTER_FILTER_KEY,
+	partyBoxText,
+	partyBoxValue,
 	readControls,
 	sanitize,
 	writeControls
@@ -28,18 +28,6 @@ describe('monster filter controls', () => {
 		expect([c.lair, c.magic, c.regen_op, c.extras.enabled]).toEqual([false, false, 0, false]);
 		expect(c.extras.armour_class).toBe(9999);
 		expect(c.party.size).toBe('1');
-		expect(isFiltering(c)).toBe(false);
-	});
-
-	it('count as filtering once a box, the mode or the extras change', () => {
-		const c = freshControls();
-		expect(isFiltering({ ...c, hp: '200' })).toBe(true);
-		expect(isFiltering({ ...c, exp: '5K' })).toBe(true);
-		expect(isFiltering({ ...c, lair: true })).toBe(true);
-		expect(isFiltering({ ...c, magic: true })).toBe(true);
-		expect(isFiltering({ ...c, extras: { ...c.extras, enabled: true } })).toBe(true);
-		// an empty box means its default
-		expect(isFiltering({ ...c, hp: ' ' })).toBe(false);
 	});
 
 	it('repair damaged storage field by field', () => {
@@ -84,33 +72,47 @@ describe('monster filter controls', () => {
 });
 
 describe('monster filter store', () => {
-	it('keeps every change and Reset puts the boxes back but keeps the mode, party and extra values', () => {
+	it('keeps a change of the party boxes', () => {
 		const s = memory();
 		const store = createMonsterFilterStore(s);
-		store.set({ lair: true, hp: '120' });
 		store.setParty({ size: '4' });
-		store.setExtras({ enabled: true, armour_class: 30 });
 		expect(readControls(s).party.size).toBe('4');
-		store.reset();
-		expect(store.controls.hp).toBe('99999');
+	});
+
+	it('applyFilters replaces the filter boxes and keeps the party', () => {
+		const s = memory();
+		const store = createMonsterFilterStore(s);
+		store.setParty({ size: '3', ac: '70' });
+		const { party: _kept, ...boxes } = freshControls();
+		void _kept;
+		store.applyFilters({ ...boxes, lair: true, hp: '500', extras: { ...boxes.extras, enabled: true, dodge: 20 } });
 		expect(store.controls.lair).toBe(true);
-		expect(store.controls.party.size).toBe('4');
-		expect(store.controls.extras.enabled).toBe(false);
-		expect(store.controls.extras.armour_class).toBe(30);
+		expect(store.controls.hp).toBe('500');
+		expect(store.controls.extras.dodge).toBe(20);
+		expect(store.controls.party).toEqual({ ...DEFAULT_CONTROLS.party, size: '3', ac: '70' });
+		expect(readControls(s).hp).toBe('500');
+		// a second change replaces the first: what the bar leaves blank goes back to the default
+		store.applyFilters(boxes);
+		expect(store.controls.hp).toBe(DEFAULT_CONTROLS.hp);
+		expect(store.controls.extras).toEqual(DEFAULT_CONTROLS.extras);
+		expect(store.controls.party.size).toBe('3');
 	});
 });
 
-describe('pane colours', () => {
-	// The VB ForeColor values of AddMonsterDamageOutText and PullMonsterDetail, as theme classes.
-	it('map the colours MME uses to theme tokens', () => {
-		expect(lineColorClass(204)).toBe('text-destructive');
-		expect(lineColorClass(255)).toBe('text-destructive');
-		expect(lineColorClass(32768)).toBe('text-positive');
-		expect(lineColorClass(13395456)).toBe('text-info');
-		expect(lineColorClass(8388736)).toBe('text-violet');
-		expect(lineColorClass(14025872)).toBe('text-violet');
-		expect(lineColorClass(-2147483627)).toBe('text-muted-foreground');
-		expect(lineColorClass(undefined)).toBe('');
-		expect(lineColorClass(123)).toBe('');
+describe('party boxes', () => {
+	it('a blank damage box holds "no limit", and shows blank for it', () => {
+		expect(partyBoxValue('damage_out_physical', ' ')).toBe('99999');
+		expect(partyBoxValue('hp', '')).toBe('');
+		expect(partyBoxText('damage_out_physical', '99999', undefined)).toBe('');
+		expect(partyBoxText('hp', '400', undefined)).toBe('400');
+	});
+	it('keeps showing what was typed, the default included', () => {
+		expect(partyBoxText('damage_out_magic', '99999', '99999')).toBe('99999');
+		expect(partyBoxText('damage_out_magic', '9999', '9999')).toBe('9999');
+		expect(partyBoxText('damage_out_magic', '99999', '')).toBe('');
+	});
+	it('shows the stored value once something else wrote the box', () => {
+		expect(partyBoxText('damage_out_physical', '120', '99999')).toBe('120');
+		expect(partyBoxText('damage_out_physical', '99999', '120')).toBe('');
 	});
 });

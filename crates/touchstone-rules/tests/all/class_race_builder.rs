@@ -190,3 +190,101 @@ fn equip_takes_only_rows_that_exist() {
         }
     );
 }
+
+#[test]
+fn builder_numbers_mirror_the_text() {
+    let fx = fixture::load("class_race_builder");
+    let (classes, races) = rows(&fx.header["data"]);
+    let equipped = EquippedGlobals::default();
+    let (mut exp_rows, mut hp_rows, mut speed_rows) = (0, 0, 0);
+    for case in &fx.cases {
+        let id = case["id"].as_str().unwrap();
+        if id.starts_with("spellbook-") {
+            continue;
+        }
+        let env = AttackEnv {
+            items: &[],
+            classes: &classes,
+            races: &races,
+            equipped: &equipped,
+            cast_text: &NoCasts,
+            dat_ver_caption: "v1.11p",
+            avg_level_max_all_stats: 0.0,
+            accuracy_tag: "",
+        };
+        let Ok(b) = build(
+            Profile::Stock,
+            &env,
+            case["outputs"]["avg"].as_f64().unwrap(),
+            selected(case, "0"),
+            selected(case, "1"),
+        ) else {
+            continue;
+        };
+        // The expected text is the one fixtures/rules/class_race_builder.json pins through
+        // builder_text_matches_mme; each number must be the one its line prints.
+        let lines = &b.lines;
+        match b.exp_chart {
+            Some(c) => assert!(lines[0].starts_with(&format!("EXP Chart: {c}%")), "{id}"),
+            None => assert!(!lines[0].starts_with("EXP Chart: "), "{id}"),
+        }
+        match b.hp_roll {
+            Some((a, z)) => assert!(lines[0].contains(&format!("HP Range: {a}-{z}")), "{id}"),
+            None => assert!(!lines[0].contains("HP Range: "), "{id}"),
+        }
+        for (k, s) in b.steps.iter().copied().enumerate() {
+            let x = k + 1;
+            let line = &lines[x];
+            assert_eq!(s.level, b.levels[x], "{id}");
+            let prefix = format!("EXP @ LVL {}: ", s.level);
+            match (s.exp, line.strip_prefix(&prefix)) {
+                (Some(e), Some(rest)) => {
+                    let shown = rest.split(' ').next().unwrap().replace(',', "");
+                    assert_eq!(shown, touchstone_vb6::cstr(e), "{id} row {x}");
+                    exp_rows += 1;
+                }
+                (None, None) => {}
+                other => panic!("{id} row {x}: exp {other:?} against {line:?}"),
+            }
+            assert_eq!(
+                s.health.is_some(),
+                line.contains("HP @ LVL "),
+                "{id} row {x}"
+            );
+            assert_eq!(s.hp_min.is_some(), s.health.is_some(), "{id} row {x}");
+            assert_eq!(s.hp_max.is_some(), s.health.is_some(), "{id} row {x}");
+            if let (Some(health), Some(lo), Some(hi)) = (s.health, s.hp_min, s.hp_max) {
+                let want = format!("HP @ LVL {}/{} HEA: {}-{}", s.level, health, lo, hi);
+                assert!(line.contains(&want), "{id} row {x}: {line:?}");
+                hp_rows += 1;
+            }
+            assert_eq!(s.agility.is_some(), line.contains(" AGI: "), "{id} row {x}");
+            for part in [s.damage, s.weapon_speed, s.weapon_damage] {
+                assert_eq!(part.is_some(), s.agility.is_some(), "{id} row {x}");
+            }
+            assert_eq!(s.swings.is_some(), s.agility.is_some(), "{id} row {x}");
+            if let (Some(agi), Some(swings), Some(damage), Some(speed), Some(wd)) = (
+                s.agility,
+                s.swings,
+                s.damage,
+                s.weapon_speed,
+                s.weapon_damage,
+            ) {
+                let want = format!(
+                    " {}/{} @ LVL {}/{} AGI: {} swings ({})",
+                    speed,
+                    wd,
+                    s.level,
+                    agi,
+                    touchstone_vb6::cstr(swings),
+                    damage
+                );
+                assert!(line.contains(&want), "{id} row {x}: {line:?}");
+                speed_rows += 1;
+            }
+        }
+    }
+    assert!(exp_rows >= 20, "{exp_rows}");
+    assert!(hp_rows >= 20, "{hp_rows}");
+    assert!(speed_rows >= 20, "{speed_rows}");
+}

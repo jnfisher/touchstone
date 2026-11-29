@@ -88,8 +88,8 @@ async fn defaults_are_what_mme_runs_with() {
     assert_eq!(v["auto_load_last_char"], true);
     // frmMain Form_Load: bHideRecordNumbers is true only for a HideRecordNumbers key of "1"
     assert_eq!(v["hide_record_numbers"], false);
-    // frmMain LoadSettings reads a missing JumpToCompare / ShopsFirstInRefs as 0.
-    assert_eq!(v["jump_to_compare"], false);
+    // frmMain LoadSettings reads a missing ShopsFirstInRefs as 0.
+    assert!(v.get("jump_to_compare").is_none());
     assert_eq!(v["shops_first"], false);
 }
 
@@ -135,7 +135,7 @@ async fn put_applies_cmd_save_click_rules() {
     assert_eq!(v["monster_sim_rounds"], 100);
     assert!(v.get("route_waypoint_interval").is_none());
     assert_eq!(v["auto_load_last_char"], false);
-    assert_eq!(v["jump_to_compare"], true);
+    assert!(v.get("jump_to_compare").is_none());
     assert_eq!(v["shops_first"], true);
 
     let big = json!({"monster_sim_rounds": 99999});
@@ -204,6 +204,29 @@ async fn a_stored_waypoint_interval_is_read_and_dropped() {
     let text = std::fs::read_to_string(&file).unwrap();
     assert!(!text.contains("route_waypoint_interval"), "{text}");
     // the save replaced the file in place: nothing was set aside as damaged
+    assert!(!dir.path().join("settings.json.damaged").exists());
+}
+
+#[tokio::test]
+async fn a_stored_jump_to_compare_is_read_and_dropped() {
+    let dir = TempDir::new().unwrap();
+    let file = dir.path().join("settings.json");
+    // what 0.6.0 wrote: the key is no longer a setting, and the file must not read as damaged
+    std::fs::write(
+        &file,
+        r#"{"monster_sim_rounds": 750, "jump_to_compare": true}"#,
+    )
+    .unwrap();
+    let app = router(dir.path());
+    let (st, v) = call(&app, "GET", "/api/settings", None).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert_eq!(v["monster_sim_rounds"], 750);
+    assert!(v.get("jump_to_compare").is_none());
+
+    let (st, saved) = call(&app, "PUT", "/api/settings", Some(&v)).await;
+    assert_eq!(st, StatusCode::OK, "{saved}");
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(!text.contains("jump_to_compare"), "{text}");
     assert!(!dir.path().join("settings.json.damaged").exists());
 }
 

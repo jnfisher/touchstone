@@ -8,6 +8,7 @@ use touchstone_rules::Profile;
 use touchstone_rules::ability_text::AbilityEnv;
 use touchstone_rules::detail::spell::spell_targets_text;
 use touchstone_rules::spell_cast::{SpellCastValues, spell_attack_type_enum};
+use touchstone_rules::spells::{MinMaxRequest, get_current_spell_min_max};
 use touchstone_vb6::val;
 
 use super::{
@@ -34,6 +35,9 @@ pub(crate) struct CastJson {
     /// Casts per round.
     casts: f64,
     duration: i16,
+    /// The record's duration at the cast level before `CalculateSpellCast` raises anything below
+    /// 1 to 1, so a spell that lasts one round can be told from an instant one.
+    base_duration: i32,
     mana_cost: i16,
     /// Percent of casts that go off.
     chance: i16,
@@ -107,6 +111,22 @@ fn class_numbers(classes: &str) -> Vec<i32> {
         .collect()
 }
 
+/// The duration `CalculateSpellCast` starts from: the same `GetCurrentSpellMinMax` call at the
+/// cast level, read before its floor of 1.
+fn base_duration(sp: &Spell, level: i16, avg_level_max_all_stats: f64) -> i32 {
+    let mm = get_current_spell_min_max(
+        Some(sp),
+        avg_level_max_all_stats,
+        &MinMaxRequest {
+            use_level: level > 0,
+            level,
+            ..MinMaxRequest::default()
+        },
+    );
+    // the duration is whole rounds by now: the record's number plus a truncated increase
+    mm.n_dur.to_f64() as i32
+}
+
 pub(crate) fn spell(inp: &SpellInputs) -> SpellJson {
     let SpellInputs {
         profile,
@@ -162,6 +182,7 @@ pub(crate) fn spell(inp: &SpellInputs) -> SpellJson {
             max: c.n_max_cast,
             casts: c.n_num_casts,
             duration: c.n_duration,
+            base_duration: base_duration(sp, c.n_cast_level, inp.avg_level_max_all_stats),
             mana_cost: c.n_mana_cost,
             chance: c.n_cast_chance,
             oom_rounds: c.n_oom,

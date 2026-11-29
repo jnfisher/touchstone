@@ -206,8 +206,11 @@ to `/weapons`.
    `document.querySelector<HTMLElement>('[data-list-filter]')` and, when there is one,
    `preventDefault()`, `stopPropagation()` and `focus()` it; `'search'` is left for U-022. No
    F-key handling. With the F keys and the tab strip gone nothing in the layout calls `goto`:
-   drop that import too. The stores, the `load_count` effect, U-010a's
-   `onMount(() => void getSettingsStore().load())`, the nav history effect, the title,
+   drop that import too. Add `onMount(() => void getSettingsStore().load())` (import
+   `getSettingsStore` from `$lib/settings.svelte`): U-010a's card asked for this line but the
+   card was built without it, and `menuactions.svelte.ts` (`jump_to_compare`), `RoomsTab.svelte`
+   and U-011a's record page read `settings.current` without loading it. The stores, the
+   `load_count` effect, the nav history effect, the title,
    `<MenuDialogs />`, `<ItemHover />`, the `options.notice` box, `<SettingsDialog>`,
    `<SpellBookDialog />` and the paste dialog stay as they are.
 8. **List filter hook.** Add the bare attribute `data-list-filter` to the quick-search
@@ -262,11 +265,28 @@ to `/weapons`.
     - `profile-shots.cjs`: `info-button` becomes `status-control`.
     - `calc-shots.cjs`: delete each `calc-menu` click and turn each `calc-link-<x>` click into
       a click on `rail-tool-<x>`.
-12. **Docs.** `docs/design.md`, "Web UI": replace "Layout follows MME: one tab per explorer
-    (...), keyboard shortcuts F1 to F11" with the new frame: a left rail of five groups (Gear,
-    World, Lore, You, Tools) from 1024 px and a bottom bar with the same groups below it, both
-    drawn from `web/src/lib/nav.ts`; one top bar with the active character and the data-source
-    status control; no F-key bindings, `/` focuses the list filter. `docs/differences.md`,
+12. **Docs.** `docs/design.md`, "Web UI": the section is one paragraph today. Rewrite it as
+    an opening paragraph followed by fourteen named paragraphs, each starting with its name
+    in bold and each separated from the next by one blank line. The cards after this one
+    (several of them in flight at the same time) each write a paragraph of their own, so
+    their merges never meet in this section (`docs/ui-overhaul.md`, "Shared files").
+    - The opening paragraph keeps the sentences about SvelteKit, AG Grid and "Dark by default
+      with a light toggle" and the closing "Columns, filters and the meaning of each value
+      copy MME one to one; the look is modern."; the sentence "Layout follows MME: one tab
+      per explorer (...), keyboard shortcuts F1 to F11, a detail pane beside each list, and a
+      compare pane." goes.
+    - `**Shell.**`, this card's text: a left rail of five groups (Gear, World, Lore, You,
+      Tools) from 1024 px and a bottom bar with the same groups below it, both drawn from
+      `web/src/lib/nav.ts`; one top bar with the active character and the data-source status
+      control; no F-key bindings, `/` focuses the list filter.
+    - Thirteen one-line paragraphs for the cards to come, in this order, each exactly
+      `**<Name>.** Not written yet (<card>).`: `Addresses` (U-011a), `Lists and filters`
+      (U-020b), `Search` (U-022), `Detail views` (U-030a), `Item, spell, shop, class and
+      race views` (U-031), `Monster view` (U-032), `Compare` (U-034a), `Characters` (U-040a),
+      `Tools` (U-041a), `Rooms and map` (U-042), `Settings` (U-043), `Screen widths` (U-051),
+      `Browser check` (U-053).
+
+    `docs/differences.md`,
     "## Options menu and shell (P4-31)": add a bullet that MME's F1 to F12 tab keys are not
     bound (U-010b: F5 and F11 belong to the browser), reword the "info popover" bullet to
     say the data version, row counts and the reload of a live database are in the top bar's
@@ -309,10 +329,13 @@ before this one.
 - `ls web/src/lib/components/ProfileBadge.svelte web/src/lib/components/RefreshButton.svelte web/src/lib/components/InfoPopover.svelte 2>/dev/null | wc -l` prints `0`.
 - `grep -rnE "sectionForKey|keyForSection|keyLines|calc-menu|calc-link-|info-button|data-testid=\"tabs\"|keyboard\.press\(.F" web/src web/scripts --exclude=shell.test.ts` prints nothing
   (the lint itself names them).
-- `grep -c "getSettingsStore().load()" web/src/routes/+layout.svelte` prints `1` (U-010a's line is still there), and
+- `grep -c "getSettingsStore().load()" web/src/routes/+layout.svelte` prints `1` (the line step 7 adds), and
   `grep -c "right-0" web/src/lib/components/character/ActivePicker.svelte` prints at least `1`.
 - `grep -nE "<(input|select|textarea|button)([ >/]|$)|border-input" web/src/lib/components/shell/*.svelte` prints nothing.
 - `grep -c 'aria-label="Sections"' web/src/routes/+layout.svelte` prints `2`; `grep -c 'id="main"' web/src/routes/+layout.svelte` prints `1`.
 - `grep -rn "settings-button" web/src --include=*.svelte | wc -l` prints `1`.
 - `grep -c "data-list-filter" web/src/lib/components/ExplorerView.svelte web/src/lib/components/chests/ChestsTab.svelte` prints `1` for each file.
 - `for f in smoke header-shots profile-shots calc-shots; do node --check web/scripts/$f.cjs || echo "bad $f"; done` prints nothing.
+- `for n in "Shell" "Addresses" "Lists and filters" "Search" "Detail views" "Item, spell, shop, class and race views" "Monster view" "Compare" "Characters" "Tools" "Rooms and map" "Settings" "Screen widths" "Browser check"; do grep -q "^\*\*$n\.\*\* " docs/design.md || echo "missing $n"; done`
+  prints nothing, `grep -c "Not written yet (" docs/design.md` prints `13`, and
+  `grep -c "keyboard shortcuts F1 to F11" docs/design.md` prints `0`.

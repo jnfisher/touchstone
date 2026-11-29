@@ -66,6 +66,7 @@ fn world(data: &Value) -> World {
                 in_game: true,
                 obtained_from: None,
                 references: None,
+                description: None,
             }
         })
         .collect();
@@ -585,7 +586,7 @@ async fn raw(app: &axum::Router, method: &str, uri: &str, body: Vec<u8>) -> Stat
     app.clone().oneshot(req).await.unwrap().status()
 }
 
-// the entry names are the ones web/src/lib/compare.ts writes
+// MME's `[Compare]` keys, as an imported character holds them
 #[tokio::test]
 async fn compare_lists_ride_with_the_character_through_a_save() {
     let e = env();

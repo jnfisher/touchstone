@@ -224,7 +224,9 @@ opened as `/<slug>?sel=<n>` (step 3a) selects that row once, on arrival.
      room-list key gives `/rooms`).
    - `menuactions.test.ts`: 'goes to the Monsters tab for the summoning lookup' is renamed
      'opens the monster for the summoning lookup' and expects `/monsters/21`.
-9. **Docs.** `docs/design.md`, "Web UI": add the addresses (`/<section>` is a list,
+9. **Docs.** `docs/design.md`, "Web UI": replace the one-line `**Addresses.**` paragraph
+   U-010b left ("Not written yet (U-011a).") and touch no other paragraph of the section
+   (cards in flight beside this one write theirs). It says the addresses (`/<section>` is a list,
    `/<section>/<number>` a record page for the eight sections of `RECORD_SECTIONS`,
    `/rooms/<map>/<room>` a room, `/chests/<number>` redirects to the list), that links are
    built by `web/src/lib/recordurl.ts`, and that the server answers any path outside `/api/`
@@ -275,3 +277,4 @@ before this one.
 - `test -f "web/src/routes/rooms/[[map=int]]/[[room=int]]/+page.svelte" && test -f "web/src/routes/[section=section]/[id=int]/+page.svelte" && test -f "web/src/routes/[section=section]/[id=int]/+page.ts" && test -f web/src/params/int.ts` succeeds.
 - `grep -c "RoomsTab" "web/src/routes/[section=section]/+page.svelte"` prints `0`.
 - `git diff --stat "$BASE" -- crates fixtures` is empty, and `git diff "$BASE" -- bin/touchstone/src/web.rs` adds only the test module.
+- `grep -c "Not written yet (U-011a)" docs/design.md` prints `0` and `grep -c "^\*\*Addresses\.\*\* " docs/design.md` prints `1`.

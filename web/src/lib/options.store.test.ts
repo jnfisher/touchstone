@@ -2,16 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReachabilityStatus } from './api';
 import { newCharacter, type CharacterClient } from './character';
 import { createCharacterStore } from './character.svelte';
-import { createCompareStore } from './compare.svelte';
-import { filterReset } from './explorer-state.svelte';
 import { createGlobalFilterStore } from './globalfilter.svelte';
 import { createMonsterFilterStore } from './monsters.svelte';
 import { createDamageStore } from './monsterdamage.svelte';
 import { emptyStatus, type DamageClient } from './monsterdamage';
 import { createOptionsStore } from './options.svelte';
+import { setNotifier, type Notifier } from './notify';
 
+let restoreNotifier: (() => void) | undefined;
 beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+	vi.useRealTimers();
+	restoreNotifier?.();
+});
 
 const reached = (computed: boolean): ReachabilityStatus => ({
 	computed,
@@ -34,7 +37,6 @@ function setup(answers: Record<string, string | undefined> = {}) {
 	};
 	const chars = createCharacterStore(charClient as unknown as CharacterClient);
 	chars.set({ ...newCharacter('Arden'), class: 1, race: 2, learned_spells: [3, 4] });
-	const cmp = createCompareStore(chars, { classify: vi.fn() } as never);
 	const status = emptyStatus();
 	const dmgClient = {
 		status: vi.fn(async () => structuredClone(status)),
@@ -55,9 +57,11 @@ function setup(answers: Record<string, string | undefined> = {}) {
 		reachabilityStatus: vi.fn(async () => reached(false)),
 		computeReachability: vi.fn(async () => reached(reachOk))
 	};
-	const opts = createOptionsStore({ chars, cmp, damage, boxes, bar, ask, reachability });
+	const notifier: Notifier = { info: vi.fn(), success: vi.fn(), error: vi.fn() };
+	restoreNotifier = setNotifier(notifier);
+	const opts = createOptionsStore({ chars, damage, boxes, bar, ask, reachability });
 	return {
-		opts, chars, cmp, damage, boxes, bar, asked, ask, dmgClient, reachability,
+		opts, notifier, chars, damage, boxes, bar, asked, ask, dmgClient, reachability,
 		failReach: () => (reachOk = false)
 	};
 }
@@ -83,7 +87,7 @@ describe('Options menu actions', () => {
 		x.failReach();
 		x.reachability.reachabilityStatus.mockResolvedValueOnce(reached(false));
 		await x.opts.reachRow();
-		expect(x.opts.notice).toBe('Reachability could not be computed for this database.');
+		expect(x.notifier.error).toHaveBeenCalledWith('Reachability could not be computed for this database.');
 	});
 
 	it('Calculate Reachability computes, tells the Monsters list to ask again, and says when it could not', async () => {
@@ -93,11 +97,11 @@ describe('Options menu actions', () => {
 		expect(x.reachability.computeReachability).toHaveBeenCalledOnce();
 		expect(x.boxes.reachRev).toBe(before + 1);
 		expect(x.opts.reach?.computed).toBe(true);
-		expect(x.opts.notice).toBeUndefined();
+		expect(x.notifier.error).not.toHaveBeenCalled();
 		x.failReach();
 		await x.opts.calculateReachability();
 		// mnuOptionsItems_Click case 1: the MsgBox when ReachIsComputed is false
-		expect(x.opts.notice).toBe('Reachability could not be computed for this database.');
+		expect(x.notifier.error).toHaveBeenCalledWith('Reachability could not be computed for this database.');
 	});
 
 	it('Calc. Monster Dmg vs Char / Party and Clear go through the damage store', async () => {
@@ -128,58 +132,20 @@ describe('Options menu actions', () => {
 		expect(yes.chars.doc.learned_spells).toEqual([]);
 	});
 
-	it('Reset All Character Fields blanks the character and keeps the lists on No', async () => {
-		const listQ = 'Clear saved weapon, armour, spell, and monsters lists?';
-		const x = setup({ 'Are you sure?': 'yes', [listQ]: 'no' });
-		x.cmp.toggle('weapons', 5);
+	it('Reset All Character Fields blanks the character after one question, and stops on No', async () => {
+		const x = setup({ 'Are you sure?': 'yes' });
 		x.chars.edit((d) => (d.carried = [{ item: 1, qty: 2 }]));
 		x.bar.set({ level: 40 });
-		await x.opts.resetAllCharacterFields();
+		expect(await x.opts.resetAllCharacterFields()).toBe(true);
 		expect(x.chars.doc.name).toBe('');
 		expect(x.chars.doc.class).toBeNull();
 		expect(x.chars.doc.learned_spells).toEqual([]);
-		// a new character carries nothing, which is what the Item Manager's reset used to do
+		// a new character carries nothing
 		expect(x.chars.doc.carried ?? []).toEqual([]);
 		expect(x.bar.filter.level).toBe(999);
-		expect(x.cmp.lists.weapons).toEqual([5]);
-		expect(x.asked).toHaveLength(2);
-
-		const y = setup({ 'Are you sure?': 'yes', [listQ]: 'yes' });
-		y.cmp.toggle('weapons', 5);
-		await y.opts.resetAllCharacterFields();
-		expect(y.cmp.lists.weapons).toEqual([]);
-
-		// Cancel on the lists question stops
-		const z = setup({ 'Are you sure?': 'yes', [listQ]: undefined });
-		z.cmp.toggle('spells', 9);
-		expect(await z.opts.resetAllCharacterFields()).toBe(false);
-		expect(z.chars.doc.name).toBe('Arden');
-	});
-
-	it('Reset All Character Fields does not ask about lists when there are none, and stops on No', async () => {
-		const x = setup({ 'Are you sure?': 'yes' });
-		await x.opts.resetAllCharacterFields();
 		expect(x.asked).toHaveLength(1);
 		const n = setup({ 'Are you sure?': 'no' });
 		expect(await n.opts.resetAllCharacterFields()).toBe(false);
 		expect(n.chars.doc.name).toBe('Arden');
-	});
-
-	it('Remove All Filters resets the bar, the monster boxes and asks the explorers to clear theirs', () => {
-		const x = setup();
-		x.bar.set({ level: 12, class: 3 });
-		x.boxes.set({ magic: true });
-		const epoch = filterReset.epoch;
-		x.opts.removeAllFilters();
-		expect(x.bar.filter.level).toBe(999);
-		expect(x.bar.filter.class).toBe(0);
-		expect(x.boxes.controls.magic).toBe(false);
-		expect(filterReset.epoch).toBe(epoch + 1);
-	});
-
-	it('Settings opens the settings dialog', () => {
-		const x = setup();
-		x.opts.openSettings();
-		expect(x.opts.settingsOpen).toBe(true);
 	});
 });

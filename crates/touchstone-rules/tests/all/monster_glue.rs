@@ -208,6 +208,7 @@ pub(crate) fn world_from(family: &str) -> World {
                 in_game: true,
                 obtained_from: None,
                 references: None,
+                description: None,
             }
         })
         .collect();

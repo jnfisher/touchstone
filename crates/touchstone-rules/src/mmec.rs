@@ -21,12 +21,8 @@ use touchstone_vb6 as vb;
 
 use crate::character::{AttackType, Character};
 
-/// An Item Manager row: `item|qty` in `IM_CARRIED` / `IM_STASH`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ItemStack {
-    pub item: i32,
-    pub qty: i32,
-}
+// the saved lists are the Item Manager's; a file only carries them
+pub use crate::item_manager::ItemStack;
 
 /// A key touchstone does not model, kept in file order.
 #[derive(Debug, Clone, PartialEq, Eq)]

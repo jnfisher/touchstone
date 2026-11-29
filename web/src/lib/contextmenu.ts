@@ -6,17 +6,11 @@
 /** MME's list names, by the menu each opens. */
 export type MenuList =
 	| 'weapons'
-	| 'weaponCompare'
 	| 'armour'
-	| 'armourCompare'
 	| 'spells'
-	| 'spellCompare'
 	| 'spellBook'
 	| 'monsters'
-	| 'monsterCompare'
 	| 'monsterDetail'
-	| 'monsterCompareLoc'
-	| 'shopDetail'
 	| 'otherItems'
 	| 'shops'
 	| 'classes'
@@ -26,25 +20,16 @@ export type MenuList =
 	| 'spellLoc'
 	| 'shopLoc'
 	| 'mapLoc'
-	| 'weaponCompareLoc'
-	| 'armourCompareLoc'
-	| 'spellCompareLoc'
 	| 'otherItemLoc';
 
 /** The `lv...` name MME gives each list (`CopyLVLinetoClipboard` reads it). */
 export const LV_NAME: Record<MenuList, string> = {
 	weapons: 'lvWeapons',
-	weaponCompare: 'lvWeaponCompare',
 	armour: 'lvArmour',
-	armourCompare: 'lvArmourCompare',
 	spells: 'lvSpells',
-	spellCompare: 'lvSpellCompare',
 	spellBook: 'lvSpellBook',
 	monsters: 'lvMonsters',
-	monsterCompare: 'lvMonsterCompare',
 	monsterDetail: 'lvMonsterDetail',
-	monsterCompareLoc: 'lvMonsterCompareLoc',
-	shopDetail: 'lvShopDetail',
 	otherItems: 'lvOtherItems',
 	shops: 'lvShops',
 	classes: 'lvClasses',
@@ -54,16 +39,13 @@ export const LV_NAME: Record<MenuList, string> = {
 	spellLoc: 'lvSpellLoc',
 	shopLoc: 'lvShopLoc',
 	mapLoc: 'lvMapLoc',
-	weaponCompareLoc: 'lvWeaponCompareLoc',
-	armourCompareLoc: 'lvArmourCompareLoc',
-	spellCompareLoc: 'lvSpellCompareLoc',
 	otherItemLoc: 'lvOtherItemLoc'
 };
 
 export type MenuKind = 'items' | 'spells' | 'aux';
 
-const ITEMS_LISTS: readonly MenuList[] = ['weapons', 'weaponCompare', 'armour', 'armourCompare'];
-const SPELL_LISTS: readonly MenuList[] = ['spells', 'spellCompare', 'spellBook'];
+const ITEMS_LISTS: readonly MenuList[] = ['weapons', 'armour'];
+const SPELL_LISTS: readonly MenuList[] = ['spells', 'spellBook'];
 
 /** Which of MME's three menus a list opens (`lvWeapons_MouseUp` and the others). */
 export function menuKind(list: MenuList): MenuKind {
@@ -114,23 +96,13 @@ export interface MenuContext {
 	chestsEnabled?: boolean;
 }
 
-export const NO_CHEST_HERE = 'MME does nothing for a row of the chest list.';
-
-const REMOVE_ONLY: readonly MenuList[] = [
-	'weaponCompare',
-	'armourCompare',
-	'spellCompare',
-	'monsterCompare'
-];
+export const NO_CHEST_HERE = 'There is nothing to copy for a row of the chest list.';
 
 function itemsMenu(list: MenuList): MenuItem[] {
-	const weapon = list === 'weapons' || list === 'weaponCompare';
+	const weapon = list === 'weapons';
 	const out: MenuItem[] = [
 		{ id: 'equip', label: 'Equip / Unequip Item' },
-		{
-			id: 'saveList',
-			label: (REMOVE_ONLY as readonly string[]).includes(list) ? 'Remove From Save List' : 'Add/Remove Save List'
-		},
+		{ id: 'saveList', label: 'Pin or unpin for compare' },
 		{ id: 'copyNames', label: 'Copy Name(s) to Clipboard' },
 		{ id: 'copyDetails', label: 'Copy Details to Clipboard' }
 	];
@@ -140,10 +112,7 @@ function itemsMenu(list: MenuList): MenuItem[] {
 
 function spellsMenu(list: MenuList): MenuItem[] {
 	return [
-		{
-			id: 'saveList',
-			label: list === 'spellCompare' ? 'Remove from Save List' : 'Add/Remove Save List'
-		},
+		{ id: 'saveList', label: 'Pin or unpin for compare' },
 		{ id: 'copyDetails', label: 'Copy Details to Clipboard' },
 		{ id: 'copyNames', label: 'Copy Name(s) to Clipboard' },
 		{ id: 'whatCasts', label: 'What casts this spell?' },
@@ -159,10 +128,7 @@ const LOC_LISTS: readonly MenuList[] = [
 	'weaponLoc',
 	'armourLoc',
 	'spellLoc',
-	'shopLoc',
-	'weaponCompareLoc',
-	'armourCompareLoc',
-	'spellCompareLoc'
+	'shopLoc'
 ];
 
 function auxMenu(c: MenuContext): MenuItem[] {
@@ -170,10 +136,8 @@ function auxMenu(c: MenuContext): MenuItem[] {
 	const detail = 'Copy Details to Clipboard';
 	switch (list) {
 		case 'monsters':
-		case 'monsterCompare':
-		case 'monsterDetail':
-		case 'monsterCompareLoc': {
-			const rowList = list === 'monsters' || list === 'monsterCompare';
+		case 'monsterDetail': {
+			const rowList = list === 'monsters';
 			const lair = c.lairStats ? "LAIR Stats" : 'Stats';
 			const out: MenuItem[] = [
 				{ id: 'copyDetail', label: detail },
@@ -181,12 +145,7 @@ function auxMenu(c: MenuContext): MenuItem[] {
 				{ id: 'lookUpMonster', label: 'Where/How is this Monster Summoned?' },
 				{
 					id: 'monsterList',
-					label:
-						list === 'monsters'
-							? 'Add/Remove on Save List'
-							: list === 'monsterCompare'
-								? 'Remove from Save List'
-								: 'Add to Monster List'
+					label: list === 'monsters' ? 'Pin or unpin for compare' : 'Pin for compare'
 				}
 			];
 			if (!rowList) {

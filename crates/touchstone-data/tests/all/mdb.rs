@@ -582,6 +582,14 @@ fn lookups_use_record_numbers() {
     assert!(world.get_item(i32::MAX).is_none());
 }
 
+// MME's Items table has no description column (docs/model.md).
+#[test]
+fn mdb_items_have_no_description() {
+    let world = mdb::load(stock_path()).expect("load stock database");
+    assert!(!world.items.is_empty());
+    assert!(world.items.iter().all(|i| i.description.is_none()));
+}
+
 #[test]
 fn missing_file_is_an_error() {
     let dir = tempfile::tempdir().unwrap();

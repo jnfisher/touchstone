@@ -48,7 +48,7 @@ pub fn start(cfg: &Config) -> anyhow::Result<Started> {
             };
             let loaded = Loaded::build_with(world, info, None, 1, &rules)?;
             Ok(Started {
-                state: AppState::with_data_dir(loaded, cfg.data_dir.clone()),
+                state: AppState::with_dirs(loaded, cfg.data_dir.clone(), cfg.art_dir()),
                 live: None,
             })
         }
@@ -70,7 +70,7 @@ pub fn start(cfg: &Config) -> anyhow::Result<Started> {
                 info,
                 rules,
             });
-            let state = AppState::with_data_dir(loaded, cfg.data_dir.clone());
+            let state = AppState::with_dirs(loaded, cfg.data_dir.clone(), cfg.art_dir());
             state.set_live(live.clone());
             Ok(Started {
                 state,

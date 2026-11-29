@@ -270,7 +270,10 @@ nothing outside `web/src/lib/components/detail/` except the docs paragraph.
      One more case reads `view.ts` and `links.ts` as text (`?raw`) and fails when either
      matches `/import\.meta\.glob|from\s+['"][^'"]*(kinds\/|registry)/` (the cycle step 1
      describes; a comment may still name the files).
-7. **Docs.** `docs/design.md`, under "Web UI": a paragraph "Detail views" naming the directory,
+7. **Docs.** `docs/design.md`, under "Web UI": replace the one-line `**Detail views.**`
+   paragraph U-010b left ("Not written yet (U-030a).") and touch no other paragraph of the
+   section (the kind views have paragraphs of their own, written by U-031 and U-032). It
+   is a paragraph naming the directory,
    the order of the anatomy, the rule that a kind adds `kinds/<kind>.ts` (`KindLogic`) and
    `kinds/<kind>.svelte` (its sections) and nothing else, and that `registry.ts` alone loads
    the kinds while `view.ts` stays free of them.
@@ -315,4 +318,5 @@ Decisions
 - `git diff --name-only "$BASE" -- web/src ':!web/src/lib/components/detail'` prints nothing,
   where `BASE` is the commit this branch started from (`BASE=$(git rev-parse HEAD)` before the
   first edit; `main` is behind the merged cards, so do not compare with it).
+- `grep -c "Not written yet (U-030a)" docs/design.md` prints `0`.
 - `tools/guard.sh` passes.

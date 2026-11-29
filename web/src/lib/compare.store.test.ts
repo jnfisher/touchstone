@@ -1,46 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { newCharacter, type CharacterClient, type CharacterDoc } from './character';
-import { createCharacterStore } from './character.svelte';
+import { describe, expect, it } from 'vitest';
+import { emptyLists, MAX_PINS } from './compare';
 import { createCompareStore } from './compare.svelte';
-import { emptyLists, type Classified, type ExtraEntry } from './compare';
 
-function fakeClient() {
-	const files = new Map<string, CharacterDoc>();
-	const client = {
-		evaluate: vi.fn().mockResolvedValue({}),
-		blessSpells: vi.fn().mockResolvedValue([]),
-		list: vi.fn(async () => [...files.keys()].map((name) => ({ name, race: null, class: null, level: 1 }))),
-		get: vi.fn(async (n: string) => structuredClone(files.get(n)!)),
-		put: vi.fn(async (n: string, d: CharacterDoc) => {
-			files.set(n, structuredClone({ ...d, name: n }));
-			return d;
-		}),
-		remove: vi.fn(async (n: string) => void files.delete(n))
-	};
-	return { client: client as unknown as CharacterClient, files };
+function fakeStorage() {
+	const m = new Map<string, string>();
+	return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
 }
-
-/** The document's `extra` Compare entries laid out as MME's SaveCharacter writes its [Compare] section, to pin names, order and values at once. */
-function compareSection(doc: CharacterDoc): string {
-	const rows = (doc.extra ?? []).filter((e) => e.section === 'Compare');
-	return rows.length ? '[Compare]\r\n' + rows.map((e) => `${e.key}=${e.value}\r\n`).join('') : '';
-}
-
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
-
-const classify = (kinds: Record<number, Classified['kind']>) => ({
-	classify: vi.fn(async (items: number[]) =>
-		items.map((n) => ({ number: n, kind: kinds[n] ?? 'missing', worn: false }) as Classified)
-	)
-});
 
 describe('compare store', () => {
-	it('keeps the lists in the character and saves them with it', async () => {
-		const { client, files } = fakeClient();
-		const chars = createCharacterStore(client);
-		const cmp = createCompareStore(chars, classify({}));
-		chars.edit((d) => (d.name = 'Tester'));
+	it('keeps the pins in the browser', () => {
+		const s = fakeStorage();
+		const cmp = createCompareStore(s);
 		cmp.toggle('weapons', 310);
 		cmp.toggle('weapons', 311);
 		cmp.toggle('monsters', 7);
@@ -48,23 +18,18 @@ describe('compare store', () => {
 		expect(cmp.lists).toEqual({ ...emptyLists(), weapons: [311], monsters: [7] });
 		expect(cmp.count('weapons')).toBe(1);
 		expect(cmp.has('monsters', 7)).toBe(true);
-		await chars.flush();
-		const saved = files.get('Tester')!;
-		const entry = (key: string) => saved.extra!.find((e: ExtraEntry) => e.section === 'Compare' && e.key === key)?.value;
-		expect(entry('WeaponCompare')).toBe('311,');
-		expect(entry('MonsterCompare')).toBe('7,');
-		expect(compareSection(saved)).toBe(
-			'[Compare]\r\nWeaponCompare=311,\r\nArmourCompare=\r\nSpellCompare=\r\nMonsterCompare=7,\r\n'
-		);
+		expect(cmp.total).toBe(2);
+		expect(createCompareStore(s).lists).toEqual({ ...emptyLists(), weapons: [311], monsters: [7] });
 	});
 
-	it('removes the selected entry and clears one list or all four', () => {
-		const chars = createCharacterStore(fakeClient().client);
-		const cmp = createCompareStore(chars, classify({}));
+	it('unpins one, clears a kind or everything', () => {
+		const cmp = createCompareStore(fakeStorage());
 		for (const n of [1, 2, 3]) cmp.toggle('spells', n);
 		cmp.toggle('armour', 9);
-		cmp.removeAt('spells', 1);
+		cmp.remove('spells', 2);
 		expect(cmp.lists.spells).toEqual([1, 3]);
+		cmp.remove('spells', 3);
+		expect(cmp.lists.spells).toEqual([1]);
 		cmp.clear('spells');
 		expect(cmp.lists).toEqual({ ...emptyLists(), armour: [9] });
 		cmp.toggle('monsters', 4);
@@ -72,57 +37,35 @@ describe('compare store', () => {
 		expect(cmp.lists).toEqual(emptyLists());
 	});
 
-	it('adds everything equipped to the weapon and armour lists', async () => {
-		const chars = createCharacterStore(fakeClient().client);
-		const stub = classify({ 10: 'armour', 11: 'armour', 20: 'weapon', 30: 'other' });
-		const cmp = createCompareStore(chars, stub);
-		chars.edit((d) => {
-			d.equipped = d.equipped.map((_, i) => ({ 0: 10, 3: 20, 5: 30, 6: 11, 7: 11 })[i] ?? 0);
-		});
-		await cmp.addEquipped();
-		// 11 is in two slots (two rings): CompareAddItem toggles, so the second one takes the first off again
+	it('reports a full kind', () => {
+		const cmp = createCompareStore(fakeStorage());
+		for (let n = 1; n <= MAX_PINS; n++) expect(cmp.toggle('weapons', n)).toBe('pinned');
+		expect(cmp.toggle('weapons', 99)).toBe('full');
+		expect(cmp.count('weapons')).toBe(MAX_PINS);
+		expect(cmp.toggle('weapons', 1)).toBe('unpinned');
+	});
+
+	it('makes a pin the first', () => {
+		const cmp = createCompareStore(fakeStorage());
+		for (const n of [1, 2, 3]) cmp.toggle('monsters', n);
+		cmp.makeFirst('monsters', 3);
+		expect(cmp.lists.monsters).toEqual([3, 1, 2]);
+	});
+
+	it('pins what is worn', () => {
+		const cmp = createCompareStore(fakeStorage());
+		const items = new Map([
+			[10, { item_type: 0 }],
+			[20, { item_type: 1 }]
+		]);
+		expect(cmp.pinEquipped([10, 0, 20], items)).toEqual([]);
+		cmp.pinEquipped([10, 0, 20], items);
 		expect(cmp.lists).toEqual({ ...emptyLists(), weapons: [20], armour: [10] });
-		// the same record in two slots is asked about once
-		expect(stub.classify).toHaveBeenCalledWith([10, 20, 30, 11]);
 	});
 
-	it('loads a stored character with its lists and carries them through the next save', async () => {
-		// the [Compare] entries as MME's SaveCharacter writes them (comma-terminated lists), beside an entry the page does not own
-		const { client, files } = fakeClient();
-		const chars = createCharacterStore(client);
-		const cmp = createCompareStore(chars, classify({}));
-		files.set('Kept', {
-			...newCharacter(),
-			name: 'Kept',
-			extra: [
-				{ section: 'MonsterFilter', key: 'HP', value: '123' },
-				{ section: 'Compare', key: 'WeaponCompare', value: '310,311,' },
-				{ section: 'Compare', key: 'ArmourCompare', value: '101,205,' },
-				{ section: 'Compare', key: 'SpellCompare', value: '' },
-				{ section: 'Compare', key: 'MonsterCompare', value: '' }
-			]
-		});
-		await chars.load('Kept');
-		expect(cmp.lists).toEqual({ weapons: [310, 311], armour: [101, 205], spells: [], monsters: [] });
-
-		cmp.toggle('weapons', 48);
-		cmp.removeAt('armour', 0);
-		await chars.flush();
-		const saved = files.get('Kept')!;
-		// the entries the page does not own are kept, in place
-		expect(saved.extra![0]).toEqual({ section: 'MonsterFilter', key: 'HP', value: '123' });
-		expect(compareSection(saved)).toBe(
-			'[Compare]\r\nWeaponCompare=310,311,48,\r\nArmourCompare=205,\r\nSpellCompare=\r\nMonsterCompare=\r\n'
-		);
-		// opening it again reads the same lists back
-		await chars.load('Kept');
-		expect(cmp.lists).toEqual({ weapons: [310, 311, 48], armour: [205], spells: [], monsters: [] });
-	});
-
-	it('tells which sub-tab is showing', () => {
-		const cmp = createCompareStore(createCharacterStore(fakeClient().client), classify({}));
-		expect(cmp.active).toBe('weapons');
-		cmp.setActive('monsters');
-		expect(cmp.active).toBe('monsters');
+	it('works without storage', () => {
+		const cmp = createCompareStore(undefined);
+		cmp.toggle('armour', 5);
+		expect(cmp.has('armour', 5)).toBe(true);
 	});
 });

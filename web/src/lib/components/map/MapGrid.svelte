@@ -7,16 +7,13 @@
 	let {
 		grid,
 		size,
-		showBlocks = false,
-		maxHeight = '70vh',
+		maxHeight = '70dvh',
 		onHover,
 		onPick,
 		onContext
 	}: {
 		grid: MapResponse;
 		size: MapSize;
-		/** `cmdMapShowUnused`: outline every block of the grid, used or not. */
-		showBlocks?: boolean;
 		/** CSS length the drawing may not grow past; it keeps its shape and is centred in the box. */
 		maxHeight?: string;
 		onHover?: (cell: MapCell | undefined, at: { x: number; y: number }) => void;
@@ -27,9 +24,6 @@
 
 	const P = 10;
 	const byCell = $derived(new Map(grid.cells.map((c) => [c.cell, c])));
-	const blocks = $derived(
-		showBlocks ? Array.from({ length: grid.cols * grid.rows }, (_, i) => ({ x: i % grid.cols, y: Math.floor(i / grid.cols) })) : []
-	);
 	const lines = $derived(
 		grid.segments.flatMap((s) => {
 			const c = byCell.get(s.cell);
@@ -69,7 +63,7 @@
 </script>
 
 <!-- the keyboard walks from the surrounding map element; pointer handling here is the mouse half of the same controls -->
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions, a11y_no_noninteractive_element_interactions -->
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions, a11y_no_noninteractive_element_interactions (the map element around this svg takes the keys for the same moves) -->
 <svg
 	viewBox="0 0 {grid.cols * P} {grid.rows * P}"
 	class="bg-card block h-auto w-full rounded-md border"
@@ -88,9 +82,6 @@
 		onContext?.(cellOf(e), numberAt(e), e);
 	}}
 >
-	{#each blocks as b (b.y * 1000 + b.x)}
-		<rect x={b.x * P + 1} y={b.y * P + 1} width={P - 2} height={P - 2} fill="none" stroke="var(--map-block)" stroke-width="0.4" data-testid="map-block" />
-	{/each}
 	{#each lines as l, i (i)}
 		<line x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke="var(--map-line-{l.kind})" stroke-width="0.8" stroke-linecap="round" data-testid="map-segment" data-kind={l.kind} />
 	{/each}

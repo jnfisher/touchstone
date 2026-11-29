@@ -24,7 +24,6 @@ touches:
   - web/src/lib/components/MonsterFilters.svelte      # deleted
   - web/src/lib/components/SpellFilters.svelte        # deleted
   - web/src/lib/components/DamageQuestion.svelte      # deleted
-  - web/scripts/
   - docs/differences.md
 ---
 
@@ -216,9 +215,9 @@ theme tokens. Labels are words: no "Rgn", "Dmg", "BS", "Calc.", no 9999, no "abi
     (U-010a: they leave out the tests and `controls-legacy.ts`, which goes on naming the three
     deleted files; do not edit that list): no source contains `MonsterFilters`, `SpellFilters`,
     `DamageQuestion`, `damage-q-`, `data-testid="mf-more"` or `data-testid="sf-`.
-11. **`web/scripts/`**: `grep -rnE "mf-|sf-|spell-calc-combat|spell-vs-mr|spell-anti-magic|damage-q" web/scripts`;
-    replace any use with the new ids (`filter-add`, `filter-field-<id>`, `mf-party-open`). When
-    this card was written no script used one, so this step is the grep.
+11. **`web/scripts/`**: no script uses one of the removed ids (`grep -rnE
+    "mf-|sf-|spell-calc-combat|spell-vs-mr|spell-anti-magic|damage-q" web/scripts` printed
+    nothing when this card was reviewed), so no script is edited.
 12. **`docs/differences.md`**: under "Monster damage actions (P4-30)", one bullet: the page no
     longer asks MME's "calculate the monster damage first?" question; where MME would ask, the
     page calculates and shows the progress, and a Cancel or a calculation that cannot run counts
@@ -306,6 +305,8 @@ before this one.
   `grep -c "calculateFirst" web/src/lib/components/ExplorerView.svelte` at least `2`, and
   `grep -nE "let question|answer\(" web/src/lib/components/ExplorerView.svelte` prints nothing.
 - `grep -c "snippet child" web/src/lib/components/MonsterParty.svelte` prints at least `1`.
-- `git diff --stat "$BASE" -- bin crates fixtures` is empty and
-  `git status --porcelain -- bin crates fixtures` prints nothing.
+- `git diff --stat "$BASE" -- bin crates fixtures web/scripts` is empty and
+  `git status --porcelain -- bin crates fixtures web/scripts` prints nothing.
+- `grep -rnE "mf-(regen|hp|exp|damage|magic|reset|more|extras|x-)|sf-|spell-calc-combat|spell-vs-mr|spell-anti-magic" web/scripts`
+  prints nothing.
 - `tools/guard.sh` passes.

@@ -13,9 +13,13 @@ const fn yes() -> bool {
 /// The switches of a request, flattened into its body.
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct Allow {
-    /// Keep items above the character's level (to plan ahead).
+    /// Keep items at any level above the character's own (to plan ahead without a limit).
     #[serde(default)]
     pub ignore_level: bool,
+    /// Keep items that need up to this many levels above the character's own. Only the
+    /// minimum-level rule moves; 0 leaves every answer as it was.
+    #[serde(default)]
+    pub level_ahead: i32,
     #[serde(default)]
     pub ignore_alignment: bool,
     /// Limited items are the realm's rare ones; on by default, as a best-of list wants them.
@@ -95,8 +99,9 @@ pub fn offered(
         return Some(Verdict::default());
     }
     // a level above the character's own only ever lifts the minimum-level rule
-    let level = if allow.ignore_level {
-        who.level.max(level_req(item))
+    let req = level_req(item);
+    let level = if allow.ignore_level || req <= who.level.saturating_add(allow.level_ahead) {
+        who.level.max(req)
     } else {
         who.level
     };

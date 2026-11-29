@@ -148,8 +148,10 @@ pub struct Settings {
     pub auto_load_last_char: bool,
     /// `HideRecordNumbers` (`bHideRecordNumbers`): names print without their "(n)" record numbers.
     pub hide_record_numbers: bool,
-    /// `JumpToCompare` (Options > Jump to Equip/Lists on Add): adding to a compare list opens the Compare tab.
-    pub jump_to_compare: bool,
+    /// Retired in U-034a. Still read, so a `settings.json` written before then (and a page
+    /// loaded before the upgrade) is not refused; never written back.
+    #[serde(default, skip_serializing, rename = "jump_to_compare")]
+    pub retired_jump_to_compare: Option<serde_json::Value>,
     /// `ShopsFirstInRefs` (Options > Show shops first in item references).
     pub shops_first: bool,
     /// Edited map presets; an index with no entry keeps MME's default (`LoadPresets`).
@@ -164,8 +166,7 @@ impl Default for Settings {
             retired_waypoint_interval: None,
             auto_load_last_char: true,
             hide_record_numbers: false,
-            // LoadSettings reads a missing key as 0.
-            jump_to_compare: false,
+            retired_jump_to_compare: None,
             shops_first: false,
             map_presets: Vec::new(),
         }
@@ -180,6 +181,7 @@ impl Settings {
             .monster_sim_rounds
             .clamp(SIM_ROUNDS_MIN, SIM_ROUNDS_MAX);
         self.retired_waypoint_interval = None;
+        self.retired_jump_to_compare = None;
         self.exp_per_hour.global = self.exp_per_hour.global.normalized();
         // one entry per preset button, the last one sent winning, as `presets_with` reads them
         let mut kept: Vec<MapPresetDto> = Vec::new();

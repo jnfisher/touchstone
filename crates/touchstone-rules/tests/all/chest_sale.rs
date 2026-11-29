@@ -45,6 +45,7 @@ fn item(number: i32, name: &str, item_type: i32, price: i32, currency: i32, from
         in_game: true,
         obtained_from: (!from.is_empty()).then(|| from.to_string()),
         references: None,
+        description: None,
     }
 }
 
