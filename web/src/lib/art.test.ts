@@ -17,6 +17,7 @@ const raw = import.meta.glob<string>(
     "/src/lib/components/ItemArt.svelte",
     "/src/lib/components/detail/DetailView.svelte",
     "/src/lib/components/ItemHover.svelte",
+    "/src/lib/components/character/SlotGrid.svelte",
   ],
   { query: "?raw", import: "default", eager: true },
 );
@@ -182,5 +183,13 @@ describe("wiring", () => {
   it("the detail view and the popover show ItemArt", () => {
     expect(src("DetailView.svelte")).toContain("<ItemArt");
     expect(src("ItemHover.svelte")).toContain("<ItemArt");
+  });
+
+  it("the slot grid shows art for every slot", () => {
+    const text = src("SlotGrid.svelte");
+    expect(text).toContain("<ItemArt");
+    expect(text).toContain("slotKind(");
+    expect(text).toContain('data-slot="slot-art"');
+    expect(text).toContain('size="sm"');
   });
 });

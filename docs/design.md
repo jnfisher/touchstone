@@ -502,5 +502,6 @@ In the web, `GET /api/art/index` is read once per page load into the art store (
 answers 404 leaves the index empty. `ItemArt.svelte` shows the image only for an item the index lists (the one place a
 path is built is `art.ts`), and otherwise a lucide glyph chosen by the item's type, weapon type or worn slot, so
 layouts do not shift when art arrives; an image that fails to load falls back to the glyph. It sits in the header of
-an item's detail view (panel and page) and in the item popover. After new images are copied in, reloading the page
+an item's detail view (panel and page), in the item popover and in each tile of the character sheet's slot grid (the
+worn item's image, else the glyph of the slot). After new images are copied in, reloading the page
 shows them.

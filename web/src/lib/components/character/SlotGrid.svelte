@@ -4,6 +4,8 @@
 	import { SLOT_ORDER } from '$lib/sheet';
 	import { Button } from '$lib/components/ui/button';
 	import * as Popover from '$lib/components/ui/popover';
+	import ItemArt from '$lib/components/ItemArt.svelte';
+	import { slotKind } from '$lib/art';
 	import SlotCandidates from './SlotCandidates.svelte';
 
 	let {
@@ -48,7 +50,7 @@
 						data-flagged={flagged}
 						class="h-auto w-full justify-start gap-2 px-2 py-1.5 text-left {flagged ? FLAGGED : ''}"
 					>
-						<span data-slot="slot-art" aria-hidden="true" class="bg-muted size-9 shrink-0 rounded-md"></span>
+						<span data-slot="slot-art" class="shrink-0"><ItemArt number={item} kind={slotKind(index)} size="sm" /></span>
 						<span class="flex min-w-0 flex-col">
 							<span class="text-muted-foreground text-[11px]">{EQUIP_SLOTS[index].label}</span>
 							{#if item}
