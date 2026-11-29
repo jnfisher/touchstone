@@ -5,6 +5,7 @@
 	import { api, type Item, type Monster } from '$lib/api';
 	import { monsterChoices, type MonsterChoice } from '$lib/calc';
 	import { evalRequest } from '$lib/character';
+	import { getActiveCharacter, getSandboxStore, type ActiveChoice } from '$lib/character.svelte';
 	import { itemSlug } from '$lib/detail';
 	import { recordPath } from '$lib/recordurl';
 	import type { SectionSlug } from '$lib/sections';
@@ -25,6 +26,7 @@
 		orderedSlots,
 		otherText,
 		otherWays,
+		planEquipped,
 		shopList,
 		signed,
 		skipItem,
@@ -69,8 +71,25 @@
 	const monsterList = $derived<MonsterChoice[]>(monsterChoices(monsters));
 
 	// U-040c embeds the planner in the character sheet, where the sheet supplies the page header.
-	let { embedded = false }: { embedded?: boolean } = $props();
-	const current = useCurrentCharacter();
+	// `who` names the sheet's character; `onwear` offers "Wear" buttons and receives the worn set to write.
+	let {
+		embedded = false,
+		who,
+		onwear,
+		wearLabel = 'Wear this set'
+	}: { embedded?: boolean; who?: ActiveChoice; onwear?: (equipped: number[]) => void; wearLabel?: string } = $props();
+	// who is read once: the sheet keys this component by character
+	// svelte-ignore state_referenced_locally
+	const current = useCurrentCharacter(who?.kind === 'sandbox' ? { store: getSandboxStore() } : undefined);
+	const active = getActiveCharacter();
+	// A realm character that is not the active one is planned through the planner's own borrowed copy, so opening a
+	// sheet never changes the active character.
+	$effect(() => {
+		if (who?.kind !== 'realm') return;
+		if (who.id !== active.realmId) {
+			if (current.override !== who.id) void current.useAnother(who.id);
+		} else if (current.override !== undefined) current.clearOverride();
+	});
 	const charBody = $derived(evalRequest($state.snapshot(current.doc), $state.snapshot(current.options)));
 
 	const calc = live(
@@ -90,6 +109,10 @@
 	const others = $derived(plan ? otherWays(plan) : []);
 	const changedStats = $derived(plan ? plan.stats.filter((s) => s.before !== s.after) : []);
 
+	// The plan scored exactly this set, so the slots are written as they are.
+	function wear(only?: number) {
+		if (plan) onwear?.(planEquipped($state.snapshot(current.doc.equipped), plan, only));
+	}
 	function pickMonster() {
 		const m = monsters.find((x) => x.number === form.monster);
 		if (m) form.target = targetFromMonster(m);
@@ -143,7 +166,11 @@
 		<div class="{cardCls} text-sm" data-testid="gear-no-character">
 			<p class="font-medium">No character is loaded.</p>
 			<p class="text-muted-foreground mt-1">
-				Pick one in the top bar, or give the Sandbox a class and race, and the gear that suits it best is planned here.
+				{#if who}
+					Pick a class and race, and the gear that suits this character best is planned here.
+				{:else}
+					Pick one in the top bar, or give the Sandbox a class and race, and the gear that suits it best is planned here.
+				{/if}
 			</p>
 		</div>
 	{:else}
@@ -240,6 +267,9 @@
 							bind:value={() => order, (v) => (order = v as SlotOrder)}
 						/>
 					</label>
+					{#if onwear}
+						<Button size="sm" disabled={changes.length === 0} onclick={() => wear()} data-testid="gear-wear-all">{wearLabel}</Button>
+					{/if}
 					<Button size="sm" disabled={changes.length === 0} onclick={() => (showPlan = true)} data-testid="gear-where">Where to get it</Button>
 				</div>
 			</div>
@@ -301,6 +331,17 @@
 										{#if s.changed}
 											<span class="flex items-start justify-between gap-2">
 												<span class="text-foreground">{@render itemCell(s.suggested, plan.level)}</span>
+												{#if onwear}
+													<Button
+														variant="outline"
+														size="sm"
+														class="h-auto shrink-0 px-1.5 py-0.5 text-xs"
+														data-testid="gear-wear-{s.slot}"
+														onclick={(e) => (e.stopPropagation(), wear(s.slot))}
+													>
+														Wear
+													</Button>
+												{/if}
 												{#if s.suggested}
 													{@const pick = s.suggested}
 													<Button
@@ -423,7 +464,7 @@
 {#if embedded}
 	<!-- Embedded in the character sheet: no frame header, the sheet already names the page. -->
 	<div class="flex min-h-0 flex-col gap-2" data-testid="calc-gear-plan">
-		<ToolCharacter {current} ready={charBody !== undefined} prefix="gear" />
+		{#if !who}<ToolCharacter {current} ready={charBody !== undefined} prefix="gear" />{/if}
 		{@render body()}
 	</div>
 {:else}

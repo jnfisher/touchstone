@@ -198,9 +198,10 @@ export function createCurrentCharacter(deps: CurrentDeps) {
 	};
 }
 
-export function useCurrentCharacter() {
+/** `opts.store` reads that store (a sheet's own character) in place of the active character's. */
+export function useCurrentCharacter(opts?: { store?: CharacterStore }) {
 	const active = getActiveCharacter();
-	const store = active.store;
+	const store = opts?.store ?? active.store;
 	const realm = getRealmStore();
 	let classes = $state.raw<ClassRec[]>([]);
 	let races = $state.raw<Race[]>([]);
@@ -221,7 +222,7 @@ export function useCurrentCharacter() {
 
 	const cur = createCurrentCharacter({
 		store,
-		activeRealmId: () => active.realmId,
+		activeRealmId: () => (opts?.store ? undefined : active.realmId),
 		realm,
 		classes: () => classes,
 		races: () => races

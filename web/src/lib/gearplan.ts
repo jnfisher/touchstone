@@ -215,6 +215,19 @@ export function changedSlots(plan: GearPlanResult): PlanSlot[] {
 	return plan.slots.filter((s) => s.changed);
 }
 
+/**
+ * The worn items with the plan applied: every changed slot (or just `only`) takes the suggestion, or is emptied
+ * when the suggestion is to wear nothing. The plan scored exactly this set, so slots are written as they are.
+ */
+export function planEquipped(equipped: readonly number[], plan: Pick<GearPlanResult, 'slots'>, only?: number): number[] {
+	const out = Array.from({ length: Math.max(20, equipped.length) }, (_, i) => equipped[i] ?? 0);
+	for (const s of plan.slots) {
+		if (!s.changed || (only !== undefined && s.slot !== only)) continue;
+		out[s.slot] = s.suggested?.number ?? 0;
+	}
+	return out;
+}
+
 /** "5% (about 20 kills)", "0.3% (about 364 kills)". */
 export function chanceText(s: Pick<Source, 'pct' | 'kills'>): string {
 	if (s.pct === null) return '';

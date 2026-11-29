@@ -462,6 +462,13 @@ rest.
 A plan is a few hundred to a few thousand evaluations of about 50 microseconds each, on one core, in the same
 one-at-a-time queue as the Weapon Simulator.
 
+The planner is also a section of both character sheets ("Gear Planner", closed until opened), planning for that
+sheet's character; a realm character that is not the active one is planned through the planner's own borrowed copy,
+so opening a sheet never changes the active character. "Wear this set" (and "Wear" on one row) writes the Sandbox's
+slots; on a realm character, "Try this set in the Sandbox" copies the character to the Sandbox wearing the set. It
+replaces MME's Find Best, Next Best, Hold and Exclude, whose endpoint is gone (the rules module and its fixture
+test remain).
+
 ## Item popover
 
 Resting the pointer on an item's name shows a card with the item's own numbers (from the items table the page

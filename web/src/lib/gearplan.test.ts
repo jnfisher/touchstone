@@ -14,6 +14,7 @@ import {
 	orderedSlots,
 	otherText,
 	otherWays,
+	planEquipped,
 	shopList,
 	signed,
 	skipItem,
@@ -246,5 +247,23 @@ describe('client', () => {
 	it('reports the server reason', async () => {
 		const fetchFn = vi.fn(async () => new Response('a limit is out of range', { status: 400 }));
 		await expect(createGearPlanClient(fetchFn as typeof fetch).run(gearPlanRequest(form(), {}))).rejects.toThrow('a limit is out of range');
+	});
+});
+
+describe('wearing a plan', () => {
+	const p = plan([
+		slot(0, 'Head', { changed: true, current: item(1), suggested: item(10) }),
+		slot(2, 'Neck', { changed: true, current: item(2), suggested: null }),
+		slot(4, 'Torso', { current: item(3), suggested: item(3) })
+	]);
+
+	it('wears the suggested set, or one slot of it', () => {
+		const worn = [1, 0, 2, 0, 3];
+		expect(planEquipped(worn, p)).toEqual([10, 0, 0, 0, 3, ...Array(15).fill(0)]);
+		expect(planEquipped(worn, p, 2)).toEqual([1, 0, 0, 0, 3, ...Array(15).fill(0)]);
+		expect(planEquipped(worn, p, 0)[0]).toBe(10);
+		// a short list is padded to 20 and the input is left alone
+		expect(planEquipped(worn, p)).toHaveLength(20);
+		expect(worn).toEqual([1, 0, 2, 0, 3]);
 	});
 });

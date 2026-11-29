@@ -164,6 +164,9 @@ Removed in U-003d; `touchstone_rules::item_manager` and its fixture stay.
 
 ## Find Best (P4-18)
 
+Since U-040c the web UI and the endpoint are gone; the rules module and its fixture test remain, and the Gear
+Planner on the character sheet is what the sheet offers instead. The notes below describe the module.
+
 - MME's equipment combos are `Sorted`, and a tie in Find Best (same score, same encumbrance ratio) goes to the
   first entry in that order. The server orders each slot's list by the lower-cased text "Name (number)", which
   approximates the Windows sort (it differs on punctuation and accents); the oracle's combos keep table order,

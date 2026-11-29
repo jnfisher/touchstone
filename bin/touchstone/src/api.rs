@@ -103,7 +103,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/api/character/equip", post(equip::equip_route))
         .route("/api/character/equip-state", post(equip::equip_state_route))
-        .route("/api/character/find-best", post(equip::find_best_route))
         .route("/api/reachability/status", get(reach::status_route))
         .route("/api/reachability/compute", post(reach::compute_route))
         .route("/api/reachability/route", post(route::route_route))

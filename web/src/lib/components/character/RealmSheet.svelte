@@ -12,6 +12,7 @@
 	import { sheetTiles, wornSlots } from '$lib/sheet';
 	import DerivedPanel from './DerivedPanel.svelte';
 	import SheetHeader from './SheetHeader.svelte';
+	import SheetPlanner from './SheetPlanner.svelte';
 	import SheetSection from './SheetSection.svelte';
 	import SlotGrid from './SlotGrid.svelte';
 
@@ -23,6 +24,7 @@
 		onCopy
 	}: { detail: RealmDetail; input: CharacterDoc | undefined; isActive: boolean; onActive: () => void; onCopy: () => void } = $props();
 
+	let plannerOpen = $state(false);
 	const id = $derived(detail.identity);
 	const groups = $derived(sheetGroups(detail.comparison));
 	const stored = $derived(storedOnly(detail.game));
@@ -62,6 +64,10 @@
 
 	<SheetSection title="Gear" testid="sheet-worn">
 		<SlotGrid slots={wornSlots(detail)} doc={input} editable={false} />
+	</SheetSection>
+
+	<SheetSection title="Gear Planner" testid="sheet-planner" collapsible bind:open={plannerOpen}>
+		<SheetPlanner who={{ kind: 'realm', id: detail.id }} {input} />
 	</SheetSection>
 
 	<SheetSection title="About" testid="sheet-about">

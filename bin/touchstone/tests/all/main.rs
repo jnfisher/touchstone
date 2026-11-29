@@ -10,7 +10,6 @@ mod common;
 mod detail;
 mod equip;
 mod evaluate;
-mod find_best;
 mod gear_plan;
 mod list_filters;
 mod map;

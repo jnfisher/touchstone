@@ -12,12 +12,15 @@
 	import QuestPanel from './QuestPanel.svelte';
 	import SandboxGear from './SandboxGear.svelte';
 	import SheetHeader from './SheetHeader.svelte';
+	import SheetPlanner from './SheetPlanner.svelte';
 	import SheetSection from './SheetSection.svelte';
 	import StatsPanel from './StatsPanel.svelte';
 	import VitalsPanel from './VitalsPanel.svelte';
 
 	let { store, classes, races, items }: { store: CharacterStore; classes: ClassRec[]; races: Race[]; items: Item[] } = $props();
 
+	// closed at first: a plan is a server search, and most visits do not want one
+	let plannerOpen = $state(false);
 	const active = getActiveCharacter();
 	const doc = $derived(store.doc);
 	const line = $derived.by(() => {
@@ -77,6 +80,10 @@
 			<SheetSection title="Quests" testid="sheet-quests"><QuestPanel {store} /></SheetSection>
 		</div>
 	</div>
+
+	<SheetSection title="Gear Planner" testid="sheet-planner" collapsible bind:open={plannerOpen}>
+		<SheetPlanner who={{ kind: 'sandbox' }} />
+	</SheetSection>
 
 	<SheetSection title="All numbers" testid="sheet-derived" collapsible open={false}><DerivedPanel ev={store.evaluated} /></SheetSection>
 </div>

@@ -56,6 +56,19 @@ describe('current character of a calculator', () => {
 		expect(cur.source.kind).toContain(roster.find((r) => r.id === 3)!.class_name);
 	});
 
+	it('reads a given store instead of the active character', async () => {
+		const s = setup();
+		await s.realm.load();
+		s.sandbox.edit((d) => (d.name = 'Mine'));
+		s.active.select({ kind: 'realm', id: 3 });
+		await vi.advanceTimersByTimeAsync(0);
+		// the path useCurrentCharacter({ store }) takes
+		const cur = createCurrentCharacter({ store: s.sandbox, activeRealmId: () => undefined, realm: s.realm, client: s.client });
+		expect(s.active.realmId).toBe(3);
+		expect(cur.name).toBe('Mine');
+		expect(cur.source.realmId).toBeUndefined();
+	});
+
 	it('can borrow another realm character for itself only, and go back', async () => {
 		const s = setup();
 		await s.realm.load();
