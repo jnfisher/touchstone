@@ -3,7 +3,7 @@
 	import type { CharacterStore } from '$lib/character.svelte';
 	import { api } from '$lib/api';
 	import { capNote, capOf, parseStat, statCapsClient, type StatCaps } from '$lib/statcaps';
-	import { headingCls, inputCls } from '../calc/styles';
+	import { inputCls } from '../calc/styles';
 
 	let { store }: { store: CharacterStore } = $props();
 	const doc = $derived(store.doc);
@@ -48,7 +48,6 @@
 </script>
 
 <div>
-	<h3 class={headingCls}>Stats</h3>
 	<div class="grid {caps?.soft_caps ? 'grid-cols-[6rem_5rem_1fr_3rem_9rem]' : 'grid-cols-[6rem_5rem_1fr_3rem]'} items-center gap-x-2 gap-y-1.5 text-sm">
 		<span></span><span class="text-muted-foreground text-xs">Base</span>
 		<span class="text-muted-foreground text-xs">With bless and gear</span>

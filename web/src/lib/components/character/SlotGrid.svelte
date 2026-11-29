@@ -35,7 +35,8 @@
 	}
 </script>
 
-<div data-testid="slot-grid" class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+<!-- Columns follow the sheet's own width, not the window's: beside the Characters list the sheet has half of it. -->
+<div data-testid="slot-grid" class="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2">
 	{#each SLOT_ORDER as index (index)}
 		{@const item = slots[index]?.item ?? 0}
 		{@const flagged = flags?.[index] ?? false}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { CharacterStore } from '$lib/character.svelte';
-	import { headingCls, inputCls, labelCls } from '../calc/styles';
+	import { inputCls, labelCls } from '../calc/styles';
 
 	let { store }: { store: CharacterStore } = $props();
 	const ev = $derived(store.evaluated);
@@ -10,7 +10,6 @@
 </script>
 
 <div>
-	<h3 class={headingCls}>Vitals</h3>
 	{#if ev}
 		<div class="grid grid-cols-2 gap-2 text-sm" data-testid="char-vitals">
 			<div class={tile}>

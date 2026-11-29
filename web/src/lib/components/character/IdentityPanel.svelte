@@ -2,14 +2,13 @@
 	import type { ClassRec, Race } from '$lib/api';
 	import { ALIGNMENTS, boxNumber } from '$lib/character';
 	import type { CharacterStore } from '$lib/character.svelte';
-	import { headingCls, inputCls, labelCls } from '../calc/styles';
+	import { inputCls, labelCls } from '../calc/styles';
 
 	let { store, classes, races }: { store: CharacterStore; classes: ClassRec[]; races: Race[] } = $props();
 	const doc = $derived(store.doc);
 </script>
 
 <div>
-	<h3 class={headingCls}>Character</h3>
 	<div class="grid grid-cols-2 gap-3">
 		<label class="col-span-2 flex flex-col gap-1">
 			<span class={labelCls}>Name</span>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { questOptionLabels, QUESTS } from '$lib/character';
 	import type { CharacterStore } from '$lib/character.svelte';
-	import { headingCls, inputCls } from '../calc/styles';
+	import { inputCls } from '../calc/styles';
 
 	let { store }: { store: CharacterStore } = $props();
 	const doc = $derived(store.doc);
@@ -10,7 +10,6 @@
 </script>
 
 <div>
-	<h3 class={headingCls}>Quests</h3>
 	<div class="flex flex-col gap-1.5 text-sm">
 		{#each stock as q (q.index)}
 			<div class="flex flex-wrap items-center gap-2">

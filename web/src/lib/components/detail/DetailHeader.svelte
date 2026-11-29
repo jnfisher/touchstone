@@ -18,8 +18,9 @@
 	} = $props();
 </script>
 
-<!-- The name stays in view while the rest scrolls. -->
-<header data-testid="detail-header" class="bg-card sticky top-0 z-10 flex items-start gap-3 border-b px-3 py-2">
+<!-- The name stays in view while the rest scrolls. With art beside it the header is some 100 px tall (176 on a
+     page), too much to pin, so it scrolls away with the art. -->
+<header data-testid="detail-header" class="bg-card flex items-start gap-3 border-b px-3 py-2 {media ? '' : 'sticky top-0 z-10'}">
 	{@render media?.()}
 	<div class="min-w-0 flex-1">
 		<div class="flex min-w-0 items-baseline gap-2">

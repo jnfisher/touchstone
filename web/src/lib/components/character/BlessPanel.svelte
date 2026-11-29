@@ -3,7 +3,7 @@
 	// `SpellIsUsable`, which is not a plain predicate), refetched when class, level or alignment change.
 	import { BLESS_SLOT_COUNT, characterClient, type BlessChoice } from '$lib/character';
 	import type { CharacterStore } from '$lib/character.svelte';
-	import { headingCls, inputCls, labelCls } from '../calc/styles';
+	import { inputCls, labelCls } from '../calc/styles';
 
 	let { store }: { store: CharacterStore } = $props();
 	const doc = $derived(store.doc);
@@ -39,8 +39,7 @@
 </script>
 
 <div>
-	<div class="mb-2 flex items-center justify-between">
-		<h3 class="{headingCls} !mb-0">Bless</h3>
+	<div class="mb-2 flex items-center justify-end">
 		<label class="flex items-center gap-1.5 text-xs">
 			<input type="checkbox" bind:checked={all} data-testid="char-bless-all" />
 			Show every bless spell

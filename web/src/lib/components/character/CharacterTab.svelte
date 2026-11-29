@@ -35,6 +35,11 @@
 
 	let { shown }: { shown?: ActiveChoice } = $props();
 
+	// The list opens no wider than its first columns (name, kind, race, class, level); the realm's further
+	// columns scroll, and the sheet, which is the page's subject, gets the rest. The divider still drags.
+	const LIST_MAX = 440;
+	let listWidth = $state<number>();
+
 	const realm = getRealmStore();
 	const active = getActiveCharacter();
 	const sandbox = getSandboxStore();
@@ -168,7 +173,7 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col" data-testid="character-tab">
-	<SplitPane storageKey="touchstone.split.characters">
+	<SplitPane storageKey="touchstone.split.characters" autoWidth={listWidth === undefined ? undefined : Math.min(listWidth, LIST_MAX)}>
 		{#snippet left()}
 			<div class="flex h-full min-h-0 flex-col gap-2">
 				<FilterBar
@@ -197,6 +202,7 @@
 						{selectedId}
 						storageKey="characters"
 						onSelect={(r: CharacterRow) => void pick(r)}
+						onWidth={(w) => (listWidth = w)}
 					/>
 				</div>
 				{#if noRealm}
