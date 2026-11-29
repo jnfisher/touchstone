@@ -12,7 +12,7 @@
 	import { filterReset } from '$lib/explorer-state.svelte';
 	import { sortsOf, type SortSpec } from '$lib/urlstate';
 	import { getViewStore } from '$lib/view.svelte';
-	import { findNext, fitWidth, isRightAligned, loadWidths, saveWidths, toTsv, type Measure, type Widths } from './helpers';
+	import { clampWidth, findNext, fitWidth, isRightAligned, loadWidths, saveWidths, toTsv, type Measure, type Widths } from './helpers';
 	import { PADS, gridThemeParams } from './theme';
 
 	ModuleRegistry.registerModules([AllCommunityModule]);
@@ -121,12 +121,14 @@
 		api.forEachNode((n) => nodes.push(n));
 		const widths = api.getAllDisplayedColumns().map((col) => {
 			const key = col.getColId();
-			if (saved[key]) return { key, newWidth: saved[key] };
+			// one width outside a column's limits and the grid applies none of them
+			const within = (w: number) => clampWidth(w, col.getMinWidth(), col.getMaxWidth());
+			if (saved[key]) return { key, newWidth: within(saved[key]) };
 			const def = col.getColDef();
 			const header = def.headerName ?? key;
 			const values = nodes.map((n) => String(api!.getCellValue({ rowNode: n, colKey: key, useFormatter: true }) ?? ''));
 			const measure = isRightAligned(def.type) ? mono : text;
-			return { key, newWidth: fitWidth(header, values, measure, PADS[density], head) };
+			return { key, newWidth: within(fitWidth(header, values, measure, PADS[density], head)) };
 		});
 		api.setColumnWidths(widths, true, 'api');
 		sizedIds = widths.map((w) => w.key).join('|');

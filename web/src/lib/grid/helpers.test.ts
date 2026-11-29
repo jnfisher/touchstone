@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  clampWidth,
   MIN_WIDTH,
   findNext,
   fitWidth,
@@ -47,6 +48,20 @@ describe("fitWidth", () => {
     expect(fitWidth("Lair Name", ["abc"], measure, PADS.compact, narrow)).toBe(
       81,
     );
+  });
+});
+
+describe("clampWidth", () => {
+  it("keeps a fitted width inside the column's limits", () => {
+    // AG Grid applies no width of a batch when one is under a column's minWidth: a narrow header
+    // ("AC") over empty cells fits to less than the vs worn column's 64 px minimum.
+    expect(clampWidth(55, 64, null)).toBe(64);
+    expect(clampWidth(500, 40, 420)).toBe(420);
+    expect(clampWidth(100, 40, 420)).toBe(100);
+    expect(clampWidth(100, null, undefined)).toBe(100);
+  });
+  it("lets the minimum win when the limits cross", () => {
+    expect(clampWidth(10, 80, 60)).toBe(80);
   });
 });
 
