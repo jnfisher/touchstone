@@ -24,9 +24,10 @@
 	<table class="w-full border-collapse text-sm" data-testid="compare-table">
 		<thead>
 			<tr>
-				<th class="bg-card sticky left-0 z-10 p-2 text-left"><span class="sr-only">Value</span></th>
+				<th scope="col" class="bg-card sticky left-0 z-10 border-b p-2 text-left"><span class="sr-only">Value</span></th>
 				{#each table.columns as col, i (col.number)}
 					<th
+						scope="col"
 						class="min-w-36 border-b p-2 text-left align-top font-normal"
 						data-testid="compare-column"
 						data-number={col.number}

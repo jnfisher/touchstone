@@ -327,9 +327,9 @@ deep in its code: `damage`, `scripting`, `lair` and `reach`.
 page or the right-click menu. Pins are record numbers per kind (twelve at most), kept in this
 browser under `touchstone.pins` rather than in a character file, so they also work with a realm
 character; the Compare tab shows their rows from `options.numbers`.
-`/compare?kind=` shows the pins of a kind side by side from `POST /api/evaluate/{kind}` with `options.numbers`;
-`sidebyside.ts` transposes the rows, shows differences against the first column and marks the best value where the
-direction is known.
+`/compare?kind=` shows the pins of a kind side by side from `POST /api/evaluate/{kind}` with
+`options.numbers`; `sidebyside.ts` transposes the rows, shows differences against the first column
+and marks the best value where the direction is known.
 
 **Characters.** Not written yet (U-040a).
 

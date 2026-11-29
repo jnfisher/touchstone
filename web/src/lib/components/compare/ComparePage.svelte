@@ -4,7 +4,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Switch } from '$lib/components/ui/switch';
-	import { COMPARE_KINDS, COMPARE_LABEL } from '$lib/compare';
+	import { COMPARE_KINDS, COMPARE_LABEL, type CompareKind } from '$lib/compare';
 	import { getCompareStore } from '$lib/compare.svelte';
 	import { getCharacterStore, openLastCharacter } from '$lib/character.svelte';
 	import { evaluateBody, evaluateClient, type EvalTable } from '$lib/evaluate';
@@ -33,8 +33,10 @@
 	const pins = $derived(cmp.lists[kind]);
 	let diffOnly = $state(false);
 
-	let evaluated = $state.raw<{ kind: string; pins: number[]; table: EvalTable }>();
-	let error = $state<string>();
+	// Both carry their kind: the page outlives a change of kind, and an answer or a failure of the kind
+	// left behind says nothing about the one now shown.
+	let evaluated = $state.raw<{ kind: CompareKind; table: EvalTable }>();
+	let failed = $state.raw<{ kind: CompareKind; message: string }>();
 
 	$effect(() => {
 		const k = kind;
@@ -43,7 +45,7 @@
 		if (k === 'monsters') void damage.version;
 		if (numbers.length === 0) {
 			evaluated = undefined;
-			error = undefined;
+			failed = undefined;
 			return;
 		}
 		const body = evaluateBody(
@@ -61,14 +63,16 @@
 			async () => {
 				try {
 					const t = await evaluateClient.evaluate(k, body, ctl.signal);
-					error = undefined;
-					evaluated = { kind: k, pins: numbers, table: t };
+					// a newer request has taken this one's place
+					if (ctl.signal.aborted) return;
+					failed = undefined;
+					evaluated = { kind: k, table: t };
 				} catch (e) {
-					if (!ctl.signal.aborted) error = e instanceof Error ? e.message : String(e);
+					if (!ctl.signal.aborted) failed = { kind: k, message: e instanceof Error ? e.message : String(e) };
 				}
 			},
-			// the first answer is asked for at once, later ones wait for the typing to pause
-			untrack(() => evaluated) ? 300 : 0
+			// a kind's first answer is asked for at once, later ones wait for the changes to pause
+			untrack(() => evaluated)?.kind === k ? 300 : 0
 		);
 		return () => {
 			clearTimeout(timer);
@@ -79,6 +83,7 @@
 	// An answer for another kind would flash while the new one loads.
 	const table = $derived(evaluated && evaluated.kind === kind ? evaluated.table : undefined);
 	const side = $derived(table ? sideBySide(kind, pins, table) : undefined);
+	const error = $derived(failed && failed.kind === kind ? failed.message : undefined);
 
 	function unpinThese() {
 		if (confirm(`Unpin all ${pins.length} ${COMPARE_LABEL[kind].toLowerCase()}?`)) cmp.clear(kind);
