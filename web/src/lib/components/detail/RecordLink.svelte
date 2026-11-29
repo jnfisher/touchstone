@@ -3,6 +3,7 @@
 	import type { RefTarget } from '$lib/detail';
 	import { Button } from '$lib/components/ui/button';
 	import { targetHref } from './links';
+	import { INLINE_LINK_CLASS } from './view';
 
 	let {
 		target,
@@ -25,7 +26,7 @@
 {:else if target && onLink}
 	<Button
 		variant="link"
-		class="h-auto p-0 text-left font-[inherit] whitespace-normal"
+		class={INLINE_LINK_CLASS}
 		data-testid="pane-link"
 		data-item={item}
 		onclick={() => onLink(target)}

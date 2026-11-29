@@ -47,6 +47,14 @@ describe('detail sources', () => {
 		expect(offenders(/\b(text|bg|border)-(red|green|blue|yellow|purple|pink|orange|gray|slate|zinc|neutral)-\d/)).toEqual([]);
 	});
 
+	it('give no element a fixed text colour and a tone', () => {
+		// Two colour classes on one element are settled by their order in the stylesheet, not in the
+		// attribute: there `text-muted-foreground` comes after `text-destructive` and `text-info` and wins.
+		const fixed = String.raw`\btext-(?:muted-foreground|foreground|primary|info|positive|destructive|warning|violet)\b`;
+		const tone = String.raw`\{toneClass\([^}]*\)\}`;
+		expect(offenders(new RegExp(`class="(?:[^"]*${fixed}[^"]*${tone}|[^"]*${tone}[^"]*${fixed})`))).toEqual([]);
+	});
+
 	it('have every part', () => {
 		const missing = PARTS.filter((p) => !(`${DIR}${p}.svelte` in raw));
 		expect(missing).toEqual([]);

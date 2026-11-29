@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { buttonVariants } from '$lib/components/ui/button';
 import type { PaneLine, RefRow, Requirement, Tone } from '$lib/detail';
 import { SAMPLE_MONSTER_PANE, SAMPLE_WEAPON_PANE } from '$lib/detail.samples';
+import { cn } from '$lib/utils';
 import {
+	INLINE_LINK_CLASS,
 	SOURCE_ORDER,
 	badgeVariant,
 	chanceText,
@@ -22,6 +25,15 @@ describe('groupSources', () => {
 		expect(order).toEqual([...order].sort((a, b) => a - b));
 		expect(groups.map((g) => g.rows.map((r) => r.index))).toEqual([[0, 1], [2], [3]]);
 		expect(groups[1].rows[0].source.label).toBe('Example Smithy (9/1)');
+	});
+
+	it('orders the groups whatever order the rows come in', () => {
+		// the sample's rows already come in SOURCE_ORDER, so turn them round
+		const reversed = [...SAMPLE_WEAPON_PANE.sources].reverse();
+		const groups = groupSources(reversed);
+		expect(groups.map((g) => g.group)).toEqual(['monsters', 'shops', 'rooms']);
+		expect(groups.map((g) => g.rows.map((r) => r.index))).toEqual([[2, 3], [1], [0]]);
+		for (const g of groups) for (const r of g.rows) expect(reversed[r.index]).toBe(r.source);
 	});
 
 	it('is empty for no sources', () => {
@@ -77,6 +89,15 @@ describe('tones', () => {
 	it.each(cases)('%s', (tone, cls, variant) => {
 		expect(toneClass(tone)).toBe(cls);
 		expect(badgeVariant(tone)).toBe(variant);
+	});
+});
+
+describe('INLINE_LINK_CLASS', () => {
+	it('leaves a link button none of its own box, size or weight', () => {
+		const classes = cn(buttonVariants({ variant: 'link' }), INLINE_LINK_CLASS).split(' ');
+		expect(classes).toContain('text-info');
+		for (const own of ['h-8', 'px-2.5', 'border', 'text-sm', 'font-medium', 'whitespace-nowrap'])
+			expect(classes, own).not.toContain(own);
 	});
 });
 

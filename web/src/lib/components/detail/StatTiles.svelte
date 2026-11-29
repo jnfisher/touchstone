@@ -10,7 +10,7 @@
 			<div data-testid="tile-{t.id}" class="bg-muted rounded-md px-2.5 py-1.5" title={t.hint}>
 				<div class="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">{t.label}</div>
 				<div class="num text-left text-base font-medium {toneClass(t.tone)}">
-					{t.value}{#if t.unit}<span class="text-muted-foreground text-xs"> {t.unit}</span>{/if}
+					{t.value}{#if t.unit}<span class="text-muted-foreground ml-1 text-xs">{t.unit}</span>{/if}
 				</div>
 				{#if t.sub}
 					<div class="text-muted-foreground text-xs">{t.sub}</div>

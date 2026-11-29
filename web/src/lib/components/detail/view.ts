@@ -170,6 +170,14 @@ export function toneClass(tone: Tone | undefined): string {
 	return tone ? TONE_CLASS[tone] : '';
 }
 
+/**
+ * For a link-styled `Button` that sits in a line of text: the button's own height, padding, border,
+ * size and weight would make the line taller and the words larger and heavier than their neighbours,
+ * so it takes them from the text around it (which also lets a bold cell stay bold).
+ */
+export const INLINE_LINK_CLASS =
+	'h-auto border-0 p-0 text-left text-[length:inherit] font-[weight:inherit] whitespace-normal';
+
 export type ToneBadgeVariant = 'default' | 'outline' | 'positive' | 'destructive' | 'info' | 'warning';
 
 export function badgeVariant(tone: Tone | undefined): ToneBadgeVariant {

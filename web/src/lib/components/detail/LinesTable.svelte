@@ -4,12 +4,11 @@
 	import { Button } from '$lib/components/ui/button';
 	import DetailSection from './DetailSection.svelte';
 	import RecordLink from './RecordLink.svelte';
-	import { LINE_SECTION_TITLE, groupLines, toneClass, type DetailContext } from './view';
+	import { INLINE_LINK_CLASS, LINE_SECTION_TITLE, groupLines, toneClass, type DetailContext } from './view';
 
 	let { lines, ctx }: { lines: PaneLine[]; ctx: DetailContext } = $props();
 
 	const groups = $derived(groupLines(lines));
-	const LINK_BUTTON = 'h-auto p-0 text-left font-[inherit] whitespace-normal';
 </script>
 
 <!-- The monster pane: MME's lvMonsterDetail line by line, with its tones and bold kept. -->
@@ -20,7 +19,7 @@
 				{#each g.rows as { line: l, index } (index)}
 					{@const route = routeLine(l.kind)}
 					<dt
-						class="text-muted-foreground whitespace-nowrap {l.bold ? 'font-semibold' : ''} {toneClass(l.tone)}"
+						class="whitespace-nowrap {l.bold ? 'font-semibold' : ''} {toneClass(l.tone) || 'text-muted-foreground'}"
 						oncontextmenu={() => ctx.onMenu?.({ part: 'line', index })}
 					>
 						{l.label}
@@ -31,12 +30,12 @@
 							<div class={cls}>
 								{#if j === 0 && ctx.onReachCompute && isReachCompute(l.kind)}
 									{@const compute = ctx.onReachCompute}
-									<Button variant="link" class="{LINK_BUTTON} {cls}" data-testid="pane-reach-compute" onclick={() => compute()}>
+									<Button variant="link" class="{INLINE_LINK_CLASS} {cls}" data-testid="pane-reach-compute" onclick={() => compute()}>
 										{c.text}
 									</Button>
 								{:else if j === 0 && ctx.onRoute && route}
 									{@const open = ctx.onRoute}
-									<Button variant="link" class="{LINK_BUTTON} {cls}" data-testid="pane-route" onclick={() => open(route.alt)}>
+									<Button variant="link" class="{INLINE_LINK_CLASS} {cls}" data-testid="pane-route" onclick={() => open(route.alt)}>
 										{c.text}
 									</Button>
 								{:else if j === 0 && l.target}

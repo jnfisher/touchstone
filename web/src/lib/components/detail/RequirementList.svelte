@@ -9,7 +9,8 @@
 </script>
 
 <ul data-testid="requirements" class="flex flex-col gap-0.5">
-	{#each requirements as r (r.id)}
+	<!-- Keyed by position: an item with two alignment abilities has two rows of id `alignment`. -->
+	{#each requirements as r, i (i)}
 		{@const state = metState(r)}
 		<li data-met={state} class="flex items-center gap-1.5">
 			{#if state === 'met'}
