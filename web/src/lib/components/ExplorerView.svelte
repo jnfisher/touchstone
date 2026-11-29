@@ -200,15 +200,26 @@
 	// so without it each refresh would put the list back in its default order.
 	let listSorts = $state.raw<SortSpec[]>([]);
 	const sorts = $derived(list ? listSorts : parseSorts(sortText));
+	// Counts the header sorts the address could not take, so the columns are applied again (see `sorted`).
+	let resort = $state(0);
 	const evalDefs = $derived.by(() => {
+		void resort;
 		if (!payload) return [];
 		// a column the list does not have (an old link, a column an option took away) sorts nothing
 		const known = sorts.filter((s) => payload.columns.some((c) => c.id === s.col));
 		return evalColDefs(payload.columns, known.length ? known : explorer.defaultSort);
 	});
 	function sorted(s: SortSpec[]) {
-		if (list) listSorts = s;
-		else query.set({ [PARAM.sort]: formatSorts(s, explorer.defaultSort) });
+		if (list) {
+			listSorts = s;
+			return;
+		}
+		const text = formatSorts(s, explorer.defaultSort);
+		// The address is what a reload brings back. A sort it cannot say (a fourth column) leaves it as it
+		// was, and nothing would then put the grid back to what it says: the list would show one order now
+		// and another after a reload.
+		if ((text ?? '') === sortText) resort++;
+		query.set({ [PARAM.sort]: text });
 	}
 	$effect(() => {
 		const tab = computedTab;
