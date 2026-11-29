@@ -331,7 +331,19 @@ character; the Compare tab shows their rows from `options.numbers`.
 `options.numbers`; `sidebyside.ts` transposes the rows, shows differences against the first column
 and marks the best value where the direction is known.
 
-**Characters.** Not written yet (U-040a).
+**Characters.** A realm character and the Sandbox show one sheet layout
+(`web/src/lib/components/character/`): `SheetHeader` (name, a line of race, class and level, a
+Sandbox or Realm badge, "Make active" and the sheet's own actions), the six stat tiles of
+`sheetTiles` (quoted from the evaluated sheet's `stats` and `encum`), then `SheetSection`s with the
+gear first and "All numbers" (every derived stat) collapsed at the end. The gear is `SlotGrid`, a
+tile for each of the twenty slots in `SLOT_ORDER` (weapon and off-hand first), red where
+`equip-state` flags the slot. A tile opens `SlotCandidates`: `POST /api/evaluate/armour` with the
+slot's `armour.slot` key (or `/api/evaluate/weapons` for the weapon slot) and `vs_worn`, always for
+that character at the equip call's minimum item level, whatever the lists' "Usable by" pill says.
+Each row shows its differences from what the server compared it with, and the popover names that
+item, since for a paired slot it may be the other ring or wrist. In the Sandbox "Wear" posts
+`/api/character/equip` with the slot; a realm sheet has the same popover without it, built from the
+character's mapped input (`GET /api/realm/characters/{id}/input`).
 
 **Tools.** The five tools (Weapon Simulator, Gear Planner, Hit Calculator, Exp Calculator, Monster
 Attack Simulator) are `/tools`, a hub with a sentence on each, and `/tools/<slug>`.

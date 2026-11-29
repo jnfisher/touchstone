@@ -98,6 +98,7 @@
 					{:else if realm.detail}
 						<RealmSheet
 							detail={realm.detail}
+							input={realm.input}
 							isActive={active.realmId === realm.detail.id}
 							onActive={() => active.select({ kind: 'realm', id: realm.detail!.id })}
 							onCopy={() => void copy(realm.detail!.id)}

@@ -1,24 +1,30 @@
 <script lang="ts">
-	// A realm character's sheet: identity, then touchstone's calculation beside the game's stored values (a
-	// difference is highlighted, with the cause on hover), the derived numbers, gear, pack, spells and abilities.
-	// Items, spells and the location link to their records.
+	// A realm character's sheet, laid out like the Sandbox's: header, tiles, the gear on the slot grid, then
+	// touchstone's calculation beside the game's stored values (a difference is highlighted, with the cause on
+	// hover), pack, spells, abilities and the derived numbers. Items, spells and the location link to their records.
 	import { goto } from '$app/navigation';
 	import { pathForTarget } from '$lib/follow';
 	import { recordPath, roomPath } from '$lib/recordurl';
-	import { coinText, fullName, lastOnText, sheetGroups, storedOnly, unexplained, wornLines, type RealmDetail } from '$lib/realm';
-	import { headingCls } from '../calc/styles';
+	import type { CharacterDoc } from '$lib/character';
+	import { StatTiles } from '$lib/components/detail';
+	import { Button } from '$lib/components/ui/button';
+	import { coinText, fullName, lastOnText, sheetGroups, storedOnly, unexplained, type RealmDetail } from '$lib/realm';
+	import { sheetTiles, wornSlots } from '$lib/sheet';
 	import DerivedPanel from './DerivedPanel.svelte';
+	import SheetHeader from './SheetHeader.svelte';
+	import SheetSection from './SheetSection.svelte';
+	import SlotGrid from './SlotGrid.svelte';
 
 	let {
 		detail,
+		input,
 		isActive,
 		onActive,
 		onCopy
-	}: { detail: RealmDetail; isActive: boolean; onActive: () => void; onCopy: () => void } = $props();
+	}: { detail: RealmDetail; input: CharacterDoc | undefined; isActive: boolean; onActive: () => void; onCopy: () => void } = $props();
 
 	const id = $derived(detail.identity);
 	const groups = $derived(sheetGroups(detail.comparison));
-	const worn = $derived(wornLines(detail));
 	const stored = $derived(storedOnly(detail.game));
 	const odd = $derived(unexplained(detail.comparison));
 
@@ -33,38 +39,41 @@
 		void goto(roomPath(id.map, id.room));
 	}
 
-	const card = 'bg-card text-card-foreground rounded-lg border p-3';
-	const link = 'hover:underline text-left';
+	// a record link inside running text: the link button without its control height and padding
+	const link = 'h-auto justify-start p-0 text-left font-normal whitespace-normal';
+	const sub = 'text-muted-foreground mt-3 mb-1 text-[11px] font-medium tracking-wide uppercase';
 </script>
 
 <div class="h-full space-y-3 overflow-auto pr-1" data-testid="realm-sheet">
-	<div class={card}>
-		<div class="flex flex-wrap items-start gap-2">
-			<div class="min-w-0">
-				<div class="text-base font-semibold" data-testid="sheet-name">{fullName(id)}</div>
-				<div class="text-muted-foreground text-sm">{id.title ? `${id.title}, ` : ''}{id.race_name} {id.class_name}, level {id.level}</div>
-			</div>
-			<div class="ml-auto flex gap-2">
-				<button
-					type="button"
-					class="h-8 rounded-md px-3 text-sm {isActive ? 'bg-secondary text-secondary-foreground' : 'bg-primary text-primary-foreground'}"
-					disabled={isActive}
-					data-testid="make-active"
-					onclick={onActive}>{isActive ? 'Active character' : 'Make active'}</button
-				>
-				<button type="button" class="border-input hover:bg-accent h-8 rounded-md border px-3 text-sm" data-testid="copy-to-sandbox" onclick={onCopy}>Copy to sandbox</button>
-			</div>
-		</div>
-		<dl class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-6 gap-y-1 text-sm">
+	<SheetHeader
+		name={fullName(id)}
+		line="{id.title ? `${id.title}, ` : ''}{id.race_name} {id.class_name}, level {id.level}"
+		kind="realm"
+		active={isActive}
+		{onActive}
+	>
+		{#snippet actions()}
+			<Button variant="outline" size="sm" data-testid="copy-to-sandbox" onclick={onCopy}>Copy to sandbox</Button>
+		{/snippet}
+	</SheetHeader>
+
+	{#if detail.sheet}<StatTiles tiles={sheetTiles(detail.sheet)} />{/if}
+
+	<SheetSection title="Gear" testid="sheet-worn">
+		<SlotGrid slots={wornSlots(detail)} doc={input} editable={false} />
+	</SheetSection>
+
+	<SheetSection title="About" testid="sheet-about">
+		<dl class="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-6 gap-y-1 text-sm">
 			{#each [['Exp', id.exp.toLocaleString('en-US')], ['Alignment', id.alignment_name], ['Gang', id.gang || 'none'], ['Lives', String(id.lives)], ['Last on', lastOnText(id)], ['Unspent / total CP', `${id.unspent_cp} / ${id.total_cp}`], ['Coins', coinText(id.coins)], ['Attack the calculators assume', 'Normal attack (wielded weapon)']] as [k, v] (k)}
 				<div class="flex justify-between gap-2 border-b py-0.5"><dt class="text-muted-foreground">{k}</dt><dd class="tabular-nums">{v}</dd></div>
 			{/each}
 			<div class="flex justify-between gap-2 border-b py-0.5">
 				<dt class="text-muted-foreground">Location</dt>
-				<dd><button type="button" class="{link} text-info tabular-nums" data-testid="sheet-location" title="Open in the Rooms tab" onclick={openRoom}>{id.map}/{id.room}</button></dd>
+				<dd><Button variant="link" class="{link} tabular-nums" data-testid="sheet-location" title="Open in the Rooms tab" onclick={openRoom}>{id.map}/{id.room}</Button></dd>
 			</div>
 		</dl>
-	</div>
+	</SheetSection>
 
 	{#if detail.unmapped.length}
 		<div class="border-warning bg-warning/10 rounded-lg border p-3 text-sm" data-testid="sheet-unmapped">
@@ -81,13 +90,12 @@
 	{#if detail.sheet_error}
 		<p class="text-destructive text-sm" data-testid="sheet-error">No sheet: {detail.sheet_error}</p>
 	{:else}
-		<div class={card}>
-			<div class="mb-2 flex flex-wrap items-baseline gap-2">
-				<h3 class={headingCls + ' mb-0'}>Touchstone beside the game</h3>
+		<SheetSection title="Touchstone beside the game" testid="sheet-compare">
+			{#snippet actions()}
 				<span class="text-muted-foreground text-xs" data-testid="differs-summary">
 					{detail.differs === 0 ? 'No differences' : `${detail.differs} differ${detail.differs === 1 ? 's' : ''}`}{odd ? `, ${odd} with no known cause` : ''}
 				</span>
-			</div>
+			{/snippet}
 			<div class="grid items-start gap-x-6 gap-y-3 xl:grid-cols-2">
 				{#each groups as g (g.title)}
 					<table class="w-full text-sm" data-testid="sheet-{g.title.toLowerCase().replace(/ /g, '-')}">
@@ -114,55 +122,45 @@
 					{#each stored as s, i (s.label)}{i ? ', ' : ' '}{s.label} {s.value}{/each}.
 				</p>
 			{/if}
-		</div>
-		<div class={card}><DerivedPanel ev={detail.sheet ?? undefined} /></div>
+		</SheetSection>
 	{/if}
 
 	<div class="grid items-start gap-3 xl:grid-cols-2">
-		<div class={card} data-testid="sheet-worn">
-			<h3 class={headingCls}>Worn ({worn.length})</h3>
-			{#each worn as w (w.slot + w.item)}
-				<div class="flex justify-between gap-2 border-b py-0.5 text-sm">
-					<span class="text-muted-foreground">{w.slot}</span>
-					<button type="button" class={link} data-item={w.item} onclick={() => void openItem(w.item)}>{w.name}</button>
-				</div>
-			{:else}
-				<p class="text-muted-foreground text-sm">Nothing worn.</p>
-			{/each}
-		</div>
-		<div class={card} data-testid="sheet-inventory">
-			<h3 class={headingCls}>Inventory ({detail.inventory.length})</h3>
+		<SheetSection title="Inventory" testid="sheet-inventory" count={detail.inventory.length}>
 			{#each detail.inventory as it (it.slot)}
 				<div class="flex justify-between gap-2 border-b py-0.5 text-sm">
-					<button type="button" class={link} data-item={it.item} onclick={() => void openItem(it.item)}>{it.name}</button>
+					<Button variant="link" class={link} data-item={it.item} onclick={() => void openItem(it.item)}>{it.name}</Button>
 					<span class="text-muted-foreground tabular-nums">{it.readied ? 'readied ' : ''}{it.uses >= 0 ? `${it.uses} uses` : ''}</span>
 				</div>
 			{:else}
 				<p class="text-muted-foreground text-sm">Empty.</p>
 			{/each}
-		</div>
-		<div class={card} data-testid="sheet-spellbook">
-			<h3 class={headingCls}>Spellbook ({detail.spellbook.length})</h3>
+		</SheetSection>
+		<SheetSection title="Spellbook" testid="sheet-spellbook" count={detail.spellbook.length}>
 			<div class="flex flex-wrap gap-x-3 gap-y-0.5 text-sm">
-				{#each detail.spellbook as s (s.spell)}<button type="button" class={link} onclick={() => openSpell(s.spell)}>{s.name}</button>{:else}<span class="text-muted-foreground">No spells learned.</span>{/each}
+				{#each detail.spellbook as s (s.spell)}<Button variant="link" class={link} onclick={() => openSpell(s.spell)}>{s.name}</Button>{:else}<span class="text-muted-foreground">No spells learned.</span>{/each}
 			</div>
-		</div>
-		<div class={card} data-testid="sheet-active">
-			<h3 class={headingCls}>Active spells ({detail.active_spells.length})</h3>
+		</SheetSection>
+		<SheetSection title="Active spells and abilities" testid="sheet-active">
+			<h4 class="text-muted-foreground mb-1 text-[11px] font-medium tracking-wide uppercase">Active spells ({detail.active_spells.length})</h4>
 			{#each detail.active_spells as s (s.slot)}
 				<div class="flex justify-between gap-2 border-b py-0.5 text-sm">
-					<button type="button" class={link} onclick={() => openSpell(s.spell)}>{s.name}</button>
+					<Button variant="link" class={link} onclick={() => openSpell(s.spell)}>{s.name}</Button>
 					<span class="text-muted-foreground tabular-nums">{s.rounds} rounds{s.bless_slot === null || s.bless_slot === undefined ? ', no bless slot' : ''}</span>
 				</div>
 			{:else}
 				<p class="text-muted-foreground text-sm">None running.</p>
 			{/each}
-			<h3 class="{headingCls} mt-3">Abilities ({detail.abilities.length})</h3>
+			<h4 class={sub}>Abilities ({detail.abilities.length})</h4>
 			{#each detail.abilities as a (a.ability)}
 				<div class="flex justify-between gap-2 border-b py-0.5 text-sm"><span>{a.name}</span><span class="text-muted-foreground tabular-nums">{a.value}</span></div>
 			{:else}
 				<p class="text-muted-foreground text-sm">None.</p>
 			{/each}
-		</div>
+		</SheetSection>
 	</div>
+
+	{#if !detail.sheet_error}
+		<SheetSection title="All numbers" testid="sheet-derived" collapsible open={false}><DerivedPanel ev={detail.sheet ?? undefined} /></SheetSection>
+	{/if}
 </div>

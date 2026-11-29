@@ -1,20 +1,13 @@
 <script lang="ts">
-	// The Sandbox: MME's Char tab as a what-if editor. The saved-character bar on top, then the panels. It edits its
+	// The Sandbox: MME's Char tab as a what-if editor. The saved-character bar on top, then the sheet. It edits its
 	// own character; the header's active character decides whether the rest of the app reads it.
 	import { api, type ClassRec, type Item, type Race } from '$lib/api';
 	import { getSandboxStore, getActiveCharacter, openLastCharacter, rememberLastCharacter } from '$lib/character.svelte';
-	import { cardCls } from '../calc/styles';
 	import { Button } from '$lib/components/ui/button';
 	import { getOptionsStore } from '$lib/options.svelte';
 	import CombatDialog from './CombatDialog.svelte';
 	import { combatPrefill } from '$lib/handoff.svelte';
-	import BlessPanel from './BlessPanel.svelte';
-	import DerivedPanel from './DerivedPanel.svelte';
-	import EquipPanel from './EquipPanel.svelte';
-	import IdentityPanel from './IdentityPanel.svelte';
-	import QuestPanel from './QuestPanel.svelte';
-	import StatsPanel from './StatsPanel.svelte';
-	import VitalsPanel from './VitalsPanel.svelte';
+	import SandboxSheet from './SandboxSheet.svelte';
 
 	const store = getSandboxStore();
 	const active = getActiveCharacter();
@@ -78,17 +71,6 @@
 </script>
 
 <div data-testid="sandbox-view">
-	{#if active.choice.kind === 'realm'}
-		<p class="bg-muted text-muted-foreground mb-3 flex flex-wrap items-center gap-2 rounded-md border px-3 py-1.5 text-sm" data-testid="sandbox-inactive">
-			The active character is a realm character, so the rest of the app is not reading this sandbox.
-			<button
-				type="button"
-				class="bg-secondary text-secondary-foreground h-7 rounded-md px-2 text-xs"
-				onclick={() => active.select({ kind: 'sandbox' })}
-				data-testid="sandbox-make-active">Make the sandbox active</button
-			>
-		</p>
-	{/if}
 	<div class="mb-3 flex flex-wrap items-center gap-2">
 		<select
 			bind:value={picked}
@@ -152,19 +134,7 @@
 	{#if store.saveError}<p class="text-destructive mb-2 text-sm" data-testid="char-save-error">{store.saveError}</p>{/if}
 	{#if store.evalError}<p class="text-destructive mb-2 text-sm" data-testid="char-eval-error">{store.evalError}</p>{/if}
 
-	<div class="grid items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-		<section class={cardCls} aria-label="Identity and stats">
-			<IdentityPanel {store} {classes} {races} />
-			<div class="mt-4"><StatsPanel {store} /></div>
-		</section>
-		<section class={cardCls} aria-label="Vitals"><VitalsPanel {store} /></section>
-		<section class="{cardCls} flex flex-col gap-5" aria-label="Bless and quests">
-			<BlessPanel {store} />
-			<QuestPanel {store} />
-		</section>
-	</div>
-	<section class="{cardCls} mt-4" aria-label="Equipment"><EquipPanel {store} {items} /></section>
-	<section class="{cardCls} mt-4" aria-label="Derived stats"><DerivedPanel ev={store.evaluated} /></section>
+	<SandboxSheet {store} {classes} {races} {items} />
 </div>
 
 {#if combat}

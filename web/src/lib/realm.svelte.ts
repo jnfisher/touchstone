@@ -1,6 +1,7 @@
 // The Characters tab's realm state: the roster, the selected character's sheet, and which of the tab's two
 // views is open. `refresh()` is called whenever the server reloads its live database (the info load number
 // changes), so the list and the open sheet follow it. A request overtaken by a newer one is dropped.
+import type { CharacterDoc } from './character';
 import { realmClient, type RealmClient, type RealmDetail, type RealmList } from './realm';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -11,6 +12,8 @@ export function createRealmStore(client: RealmClient = realmClient) {
 	let selected = $state<number>();
 	let detail = $state.raw<RealmDetail>();
 	let detailError = $state<string>();
+	// The selected character as the editor takes it: the sheet's slot candidates are asked for it.
+	let input = $state.raw<CharacterDoc>();
 	let view = $state<'realm' | 'sandbox'>('realm');
 	let listTicket = 0;
 	let detailTicket = 0;
@@ -20,17 +23,19 @@ export function createRealmStore(client: RealmClient = realmClient) {
 		const mine = ++detailTicket;
 		if (selected === undefined) {
 			detail = undefined;
+			input = undefined;
 			return;
 		}
-		try {
-			const d = await client.detail(selected);
-			if (mine !== detailTicket) return;
-			detail = d;
+		const [d, i] = await Promise.allSettled([client.detail(selected), client.input(selected)]);
+		if (mine !== detailTicket) return;
+		// without the input the sheet still shows; only the slot candidates need it
+		input = i.status === 'fulfilled' ? i.value : undefined;
+		if (d.status === 'fulfilled') {
+			detail = d.value;
 			detailError = undefined;
-		} catch (e) {
-			if (mine !== detailTicket) return;
+		} else {
 			detail = undefined;
-			detailError = message(e);
+			detailError = message(d.reason);
 		}
 	}
 
@@ -70,6 +75,9 @@ export function createRealmStore(client: RealmClient = realmClient) {
 		get detailError() {
 			return detailError;
 		},
+		get input() {
+			return input;
+		},
 		get view() {
 			return view;
 		},
@@ -91,6 +99,7 @@ export function createRealmStore(client: RealmClient = realmClient) {
 		async select(id: number | undefined) {
 			selected = id;
 			detail = undefined;
+			input = undefined;
 			detailError = undefined;
 			await loadDetail();
 		}
