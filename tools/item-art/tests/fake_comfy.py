@@ -55,6 +55,8 @@ class FakeComfy(_Server):
         self.pending_marker = None  # text in a prompt -> pending forever
         self.lose_next = 0  # forget this many newly queued prompts
         self.png = False  # /view answers PNG even with preview=webp
+        self.cut_views = 0  # this many /view answers promise more bytes than they send
+        self.garbage_stats = False  # /system_stats answers 200 with a body that is not JSON
         self.unknown_classes = set()
         self.choices = {}  # class -> {input: [choices]}
         self.polls_to_finish = 2
@@ -81,6 +83,8 @@ class _ComfyHandler(_Quiet):
         f = self._fake()
         url = urllib.parse.urlparse(self.path)
         f.requests.append(("GET", url.path, url.query))
+        if url.path == "/system_stats" and f.garbage_stats:
+            return self._send(200, b"<html>starting</html>", "text/html")
         if url.path == "/system_stats":
             return self._send(200, {"system": {"comfyui_version": "9.9.9", "pytorch_version": "0.0+fake"},
                                     "devices": [{"name": "fake gpu", "type": "cuda", "vram_total": 2**34}]})
@@ -130,6 +134,15 @@ class _ComfyHandler(_Quiet):
                     if isinstance(pre, str) and name.startswith(pre + "_"):
                         seed = _seed(p["graph"])
             payload = f"seed={seed};file={name}".encode()
+            if f.cut_views > 0:
+                f.cut_views -= 1
+                self.send_response(200)
+                self.send_header("Content-Type", "image/webp")
+                self.send_header("Content-Length", "1000")
+                self.end_headers()
+                self.wfile.write(b"RIFF")
+                self.close_connection = True
+                return None
             if "preview" in q and not f.png:
                 return self._send(200, b"RIFF" + len(payload).to_bytes(4, "little") + b"WEBP" + payload, "image/webp")
             return self._send(200, b"\x89PNG\r\n\x1a\n" + payload, "image/png")

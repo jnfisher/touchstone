@@ -8,6 +8,12 @@ touches:
   - tools/item-art/
   - tools/guard.sh
   - docs/item-art-handoff.md
+  - art/items/                         # amendment below: the finished WebP files
+  - .github/workflows/release.yml      # the archive ships art/
+  - packaging/README.txt
+  - docs/ui-overhaul.md
+  - docs/design.md
+  - docs/install-pi.md
 ---
 
 ## Goal
@@ -15,7 +21,8 @@ touches:
 runs ComfyUI. It reads the items of a realm (from a touchstone server or straight from a live
 database file), builds one prompt per distinct item description in one house style, queues each
 on ComfyUI's HTTP API, and writes `<out>/items/<number>.webp` plus a manifest, so that a rerun
-only does what is new or changed. Its tests run against a fake ComfyUI built on `http.server`:
+only does what is new or changed, and `<out>/masters/<lead>.png` when the template saves a
+full-size image. Its tests run against a fake ComfyUI built on `http.server`:
 no GPU, no network. Implements "Item art (phase 8)" of `docs/ui-overhaul.md` (decision 5); it
 closes no review finding.
 
@@ -63,12 +70,18 @@ arrays) is a different format that `/prompt` rejects. Resubmitting an identical 
 from ComfyUI's cache without a new run.
 
 ## Do
+Amended 2026-11-29 (John's decision, made while the card was built): the finished 384 px WebP
+files are committed as `art/items/<number>.webp` and shipped in the release archive; installs
+copy them into `<data_dir>/art`. Masters, the manifest and database copies are still never
+committed. Step 13, the Decisions and "Done when" below say so.
+
 Constraints that bite here: Python standard library only (`urllib`, `json`, `sqlite3`, `hashlib`,
 `argparse`, `http.server` in tests); the tool and its tests run with `python3 -I`. The tool talks
 only to the two addresses it is given. It never interrupts ComfyUI, never clears its queue or
 history (the one thing it may remove is its own prompt that waited too long, step 9), and never
-deletes a file. The game database is opened read-only. No image, manifest,
-database or database copy is committed; test data is invented (CLAUDE.md rules 1 to 3).
+deletes a file. The game database is opened read-only. No manifest, master,
+database or database copy is committed (the finished WebP files are, see the amendment); test
+data is invented (CLAUDE.md rules 1 to 3).
 
 1. **Layout.** `tools/item-art/__init__.py` and `tools/item-art/tests/__init__.py` (both empty),
    `item_art.py`, `style.json`, `workflow.json`, `README.md`, `tests/test_item_art.py`,
@@ -198,6 +211,7 @@ database or database copy is committed; test data is invented (CLAUDE.md rules 1
    | `${PROMPT}`, `${NEGATIVE}` | the prompts | string |
    | `${SEED}` | lead item number plus `--seed-offset` | int |
    | `${PREFIX}` | `touchstone-art/<lead number>` | string |
+   | `${MASTER}` | `touchstone-art/masters/<lead number>` (optional: the full-size save) | string |
    | `${WIDTH}`, `${HEIGHT}`, `${SIZE}` | the options | int |
    | any other `${KEY}` | `--set KEY=VALUE` | int when VALUE is all digits, float when it parses as one, else string |
 
@@ -399,9 +413,9 @@ database or database copy is committed; test data is invented (CLAUDE.md rules 1
       `workflow.json` loads through `load_workflow`, contains `${PROMPT}` and `${SEED}`, has an
       `ImageScale` node whose `width` and `height` are `${SIZE}`, and no placeholder other than
       the built-in ones and ones written in capitals.
-13. **`tools/guard.sh`.** Add `webp` to the list of forbidden tracked extensions and to the
-    file's first comment ("or generated item art"). No `.webp` file is tracked today; tests
-    build their image bytes in memory.
+13. **`tools/guard.sh`.** It fails on a tracked `.webp` anywhere but `art/items/<number>.webp`,
+    and on anything else under `art/`, and says so in its first comment. Tests build their image
+    bytes in memory.
 14. **Docs.** `tools/item-art/README.md`: what the tool does, the two sources, the option
     table, the placeholder table, how to make a template (Export (API), then the placeholders),
     the sample-then-batch routine (`--sample 12`, look at `contact.html`, change `style.json` or
@@ -410,7 +424,7 @@ database or database copy is committed; test data is invented (CLAUDE.md rules 1
     without a seed offset sends the same graph again, which ComfyUI may answer from its cache
     with no new image), the exit
     codes, that ComfyUI keeps its own copy of every image under its output directory
-    (`touchstone-art/`, small because the graph scales before it saves) which the tool never
+    (`touchstone-art/`: the 384 px save and the 1024 px master) which the tool never
     deletes, and that the output goes to the touchstone server's `art_dir` as `items/<n>.webp`
     (A-003a, `docs/install-pi.md`). `docs/item-art-handoff.md`: in "Step 3", add to the list
     that signs and scrolls are skipped by default (`--skip-types`), that identical descriptions
@@ -419,7 +433,8 @@ database or database copy is committed; test data is invented (CLAUDE.md rules 1
     `tasks/A-001b-item-descriptions.md` and `tasks/A-003a-item-art-serve.md` (A-001 and A-003
     were split); in "Step 4", item 1, add the check that follows a sample run:
     `python3 -I -c "import sys,glob; fs=glob.glob(sys.argv[1]+'/items/*.webp'); print(len(fs)); sys.exit(not (fs and all(open(f,'rb').read(12)[8:]==b'WEBP' for f in fs)))" <out>`
-    prints the number of images and exits 0. Change nothing else in the run book.
+    prints the number of images and exits 0. Also its ground rules, step 6 and step 7, to match the
+    amendment.
 
 Decisions
 - Items are grouped before `--only` and `--sample` narrow the run. Grouping after would give a
@@ -438,8 +453,8 @@ Decisions
   single failed item never does.
 - The per-image timeout does not count time spent waiting behind other people's prompts, and a
   running prompt is never interrupted: the queue may be shared.
-- `--out` defaults outside the repository and a path inside it is refused; `guard.sh` forbids
-  tracked `.webp` as a second line of defence.
+- `--out` defaults outside the repository and a path inside it is refused; `guard.sh` allows
+  nothing under `art/` but `items/<number>.webp`, and no `.webp` elsewhere.
 - The default template is taken from the approved samples when they are at hand; the core
   checkpoint graph is the stand-in, because this card was written without access to that
   machine.
@@ -461,7 +476,11 @@ Decisions
 - `grep -nE "/interrupt|/free|\"clear\"" tools/item-art/item_art.py` prints nothing (the tool
   never interrupts ComfyUI, unloads its models or clears a queue or history).
 - `grep -c "webp" tools/guard.sh` prints at least 1, `tools/guard.sh` passes, and
-  `git ls-files | grep -ciE '\.(webp|sqlite|db)$'` prints `0`.
+  `git ls-files | grep -iE '(^art/|\.(webp|sqlite|db)$)' | grep -cvE '^art/items/[0-9]+\.webp$'`
+  prints `0`.
+- `python3 -I -m unittest discover -s tools/item-art -p 'test_*.py'` covers the review's cases
+  (no proxy and no redirect, a blob column, an empty `--only`, a body cut short, an answer that
+  is not JSON).
 - `git diff --stat "$BASE" -- crates bin web fixtures` prints nothing
   (`BASE=$(git rev-parse HEAD)` before the first edit).
 - `cargo fmt --all --check` passes (CI runs the Rust job for a change under `tools/`; no Rust

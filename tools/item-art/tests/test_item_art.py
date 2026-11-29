@@ -3,9 +3,11 @@ import contextlib
 import io
 import json
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
@@ -80,6 +82,20 @@ class Items(Base):
         finally:
             ts.close()
         self.assertEqual(from_db[3].description, "A dented cap of hammered tin.")
+
+    def test_blob_columns_read_as_the_server_reads_them(self):
+        c = sqlite3.connect(self.db)
+        c.execute("UPDATE items SET desc0 = ? WHERE number = 6", (b"odd \xff text",))
+        c.commit()
+        c.close()
+        key = [i for i in ia.load_items_db(self.db) if i.number == 6][0]
+        self.assertEqual(key.description, "odd \ufffd text")
+
+    def test_an_empty_selection_selects_nothing(self):
+        for extra in (("--only", ""), ("--sample", "0")):
+            code, out, _ = run_main(self.args("--dry-run", *extra))
+            self.assertEqual(code, 0)
+            self.assertIn("groups 0, items 0", out)
 
     def test_touchstone_without_descriptions_is_refused(self):
         ts = fake_comfy.FakeTouchstone([{"number": 1, "name": "x", "item_type": 1}])
@@ -337,6 +353,38 @@ class Failures(Base):
         self.assertIn("unet_name", err)
         self.assertIn("other_model.safetensors", err)
         self.assertEqual(self.comfy.queued(), [])
+
+    def test_a_proxy_in_the_environment_is_not_used(self):
+        dead = {"http_proxy": "http://127.0.0.1:9", "HTTP_PROXY": "http://127.0.0.1:9", "no_proxy": "", "NO_PROXY": ""}
+        with mock.patch.dict(os.environ, dead):
+            code, _, _ = run_main(self.args())
+        self.assertEqual(code, 0)
+        self.assertTrue(self.comfy.queued())
+        # urllib caches its default opener, so the run above cannot tell on its own: the tool's opener
+        # must hold no proxy handler and must refuse a redirect.
+        import urllib.request
+        kinds = [type(h) for h in ia._OPENER.handlers]
+        self.assertNotIn(urllib.request.ProxyHandler, kinds)
+        self.assertIn(ia._NoRedirect, kinds)
+        self.assertNotIn(urllib.request.HTTPRedirectHandler, kinds)
+
+    def test_a_body_cut_short_is_asked_for_again(self):
+        self.comfy.cut_views = 1
+        code, _, _ = run_main(self.args("--comfy-wait", "5"))
+        self.assertEqual(code, 0)
+        self.assertEqual(self.comfy.cut_views, 0)
+        self.assertTrue(ia.is_webp(self.image(2)))
+
+    def test_an_answer_that_is_not_json_counts_as_down(self):
+        self.comfy.garbage_stats = True
+        code, _, err = run_main(self.args())
+        self.assertEqual(code, 3)
+        self.assertIn("unreachable", err)
+
+    def test_no_image_points_at_the_seed_offset(self):
+        with self.assertRaises(ia.ItemFailed) as e:
+            ia.collect(None, {"outputs": {}}, {}, None, None, None, None, None)
+        self.assertIn("--seed-offset", str(e.exception))
 
     def test_unreachable_comfy_is_exit_3(self):
         url = self.comfy.url

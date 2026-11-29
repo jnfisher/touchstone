@@ -15,6 +15,7 @@ import copy
 import dataclasses
 import hashlib
 import html
+import http.client
 import json
 import os
 import re
@@ -77,6 +78,16 @@ class Group:
     members: list
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None  # a 3xx then surfaces as an HTTP error, not as a request to another host
+
+
+# Only the addresses given: the default opener would follow http_proxy from the environment and any
+# redirect, and a prompt carries an item's description.
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+
+
 def join_description(lines):
     # The same rule as A-001b's loader, so --db and --touchstone give the same text.
     parts = [s.strip() for s in lines if s is not None]
@@ -86,7 +97,7 @@ def join_description(lines):
 
 def load_items_touchstone(url):
     try:
-        with urllib.request.urlopen(url.rstrip("/") + "/api/items", timeout=10) as r:
+        with _OPENER.open(url.rstrip("/") + "/api/items", timeout=10) as r:
             rows = json.load(r)
     except (urllib.error.URLError, OSError, ValueError) as e:
         raise UsageError(f"cannot read {url}/api/items: {e}")
@@ -103,6 +114,13 @@ def load_items_touchstone(url):
     return items
 
 
+def _text(v):
+    # The server's loader reads a blob as lossy UTF-8 and anything else that is not text as empty.
+    if isinstance(v, bytes):
+        return v.decode("utf-8", "replace")
+    return v if isinstance(v, str) else ""
+
+
 def load_items_db(path):
     p = os.path.abspath(path)
     if not os.path.isfile(p):
@@ -115,8 +133,8 @@ def load_items_db(path):
         c.close()
     except sqlite3.Error as e:
         raise UsageError(f"cannot read items from {path}: {e}")
-    return [Item(int(r[0]), r[1] or "", int(r[2] or 0), int(r[3] or 0), int(r[4] or 0), int(r[5] or 0),
-                 join_description(r[6:12])) for r in rows]
+    return [Item(int(r[0]), _text(r[1]), int(r[2] or 0), int(r[3] or 0), int(r[4] or 0), int(r[5] or 0),
+                 join_description([_text(v) for v in r[6:12]])) for r in rows]
 
 
 def select_items(items, include_all, skip_types):
@@ -279,16 +297,20 @@ class Comfy:
         req = urllib.request.Request(self.base + path, data=data,
                                      headers={"Content-Type": "application/json"} if data else {})
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            with _OPENER.open(req, timeout=self.timeout) as r:
                 out = r.read()
+            return out if raw else (json.loads(out) if out else {})
         except urllib.error.HTTPError as e:
-            body_text = e.read()
+            try:
+                body_text = e.read()
+            except (http.client.HTTPException, OSError):
+                body_text = b""
             if e.code == 400 and path == "/prompt":
                 raise Rejected(rejection_message(body_text))
             raise ComfyDown(f"HTTP {e.code} from {path}")
-        except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e:
-            raise ComfyDown(str(e))
-        return out if raw else (json.loads(out) if out else {})
+        except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as e:
+            # A body cut short or an answer that is not JSON is what a restart mid-transfer looks like.
+            raise ComfyDown(str(e) or type(e).__name__)
 
     def system_stats(self):
         return self._req("/system_stats")
@@ -443,7 +465,8 @@ def collect(comfy, h, graph, opts, converter, prefix, master, master_sink):
     ids = nodes_with_prefix(graph, prefix) if prefix is not None else []
     im = pick_image(h, ids) if ids else first_image(h)
     if im is None:
-        raise ItemFailed("no image in the history entry")
+        raise ItemFailed("no image in the history entry; an identical graph may have been answered "
+                         "from ComfyUI's cache, re-roll with --seed-offset")
     data = with_comfy(opts, comfy.view, im, opts.quality)
     if not is_webp(data):
         if converter is None:
@@ -656,7 +679,8 @@ def main(argv=None, converter="auto"):
 def run(opts, converter):
     out = Path(os.path.expanduser(opts.out)).resolve()
     if inside(out, REPO):
-        raise UsageError(f"--out {out} is inside the repository; images are never committed")
+        raise UsageError(f"--out {out} is inside the repository; the generator never writes there "
+                         "(copy a finished run's items/*.webp into art/items/ by hand)")
     sets = {}
     for kv in opts.set:
         if "=" not in kv:
@@ -674,9 +698,10 @@ def run(opts, converter):
     groups = group_items(selected)
     print(f"items {len(items)}, with a description {with_desc}, after the type cuts {len(selected)}, "
           f"groups {len(groups)}")
-    if opts.only:
+    # `is not None`: an empty --only list or --sample 0 selects nothing, not everything.
+    if opts.only is not None:
         groups = only_groups(groups, parse_numbers(opts.only))
-    if opts.sample:
+    if opts.sample is not None:
         groups = pick_sample(groups, opts.sample)
 
     def values(g):
@@ -792,7 +817,7 @@ def run(opts, converter):
               f"{int(left // 3600)}h{int(left % 3600 // 60):02d}m left", flush=True)
 
     save_manifest(out, manifest)
-    if opts.contact_sheet or opts.sample:
+    if opts.contact_sheet or opts.sample is not None:
         write_contact_sheet(out, groups, manifest, style)
     print(f"done {counts['done']}, copied {counts['copied']}, skipped {counts['skipped']}, "
           f"failed {counts['failed']}")

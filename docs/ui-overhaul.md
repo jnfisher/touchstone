@@ -235,7 +235,7 @@ rules modules stay.
   generator never writes into the repository: a finished run is copied in by hand, and the
   masters, manifest and database copies stay on the GPU machine. The server reads them from its
   `art_dir` (default `<data_dir>/art`) as `items/<number>.webp`, so deploying is
-  `rsync -a art/ <data_dir>/art/`; the server serves them and the UI shows them in the
+  `rsync -a --delete art/ <data_dir>/art/`; the server serves them and the UI shows them in the
   detail header, the item popover and the character's slot grid, with the slot or type glyph as
   the fallback.
 

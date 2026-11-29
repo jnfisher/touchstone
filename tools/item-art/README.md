@@ -113,7 +113,9 @@ The default is Z-Image Turbo (`cyberrealistic_zit_v10_fp8`, Qwen3 text encoder o
 3. Run the whole set detached, logging beside the output:
    `setsid nohup python3 -I tools/item-art/item_art.py --db ... --comfy ... --contact-sheet >> ~/touchstone-art/run.log 2>&1 < /dev/null &`
 4. If it stops, or to retry failures, run the same command again.
-5. Re-roll one image: `--only N --force --seed-offset 1` (it redoes N's whole group).
+5. Re-roll one image: `--only N --force --seed-offset 1` (it redoes N's whole group). `--force`
+   without a seed offset sends the same graph again, which ComfyUI may answer from its cache with
+   no new image; the item then fails with "no image in the history entry".
 
 ## Exit codes
 

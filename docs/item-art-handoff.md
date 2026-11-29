@@ -39,8 +39,9 @@ run until John says so.
   jobs behind whatever is there.
 - **Nothing leaves the machine or the LAN** while generating: no hosted image services, no
   uploading descriptions. The finished WebP files are the exception: they are committed (step 7).
-- **Never commit** the manifest, the masters, a database or a database copy (`tools/guard.sh` checks
-  file types; the output directory must be outside the repository or ignored).
+- **Never commit** the manifest, the masters, a database or a database copy (`tools/guard.sh` allows
+  nothing under `art/` but `items/<number>.webp`; the tool refuses an output directory inside the
+  repository).
 - **The game database is read-only to you.** Open it with `mode=ro`, and prefer a copy.
 - The tool is stdlib-only Python, run with `python3 -I`. Its tests need no GPU and no network.
 - Work on branch `agent/A-002-item-art-generator`, push it, and stop: no PR, no merge, no edit to
@@ -143,9 +144,9 @@ This is a product choice, so it is John's.
 
 - The run's output stays in `~/touchstone-art/` with the manifest and masters beside it.
 - Copy the finished WebP files into the repository as `art/items/<number>.webp` and commit them
-  (John, 2026-11-29); `tools/guard.sh` allows `.webp` only there.
+  (John, 2026-11-29); `tools/guard.sh` allows `.webp` only there, and nothing else under `art/`.
 - Once A-003a is deployed, copy them to the touchstone server's `art_dir` (`<data_dir>/art` by
-  default) with `rsync -a art/ <host>:<art_dir>/`.
+  default) with `rsync -a --delete art/ <host>:<art_dir>/`.
 
 ## Step 8: report
 
