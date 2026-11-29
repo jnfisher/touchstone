@@ -4,6 +4,7 @@ import {
   MIN_WIDTH,
   findNext,
   fitWidth,
+  keyOpensRow,
   isRightAligned,
   loadWidths,
   saveWidths,
@@ -110,5 +111,15 @@ describe("findNext", () => {
     expect(findNext(names, "z", 0)).toBe(-1);
     expect(findNext(names, "", 0)).toBe(-1);
     expect(findNext([], "a", 0)).toBe(-1);
+  });
+});
+
+describe("keyOpensRow", () => {
+  it("Enter and Space open the row on a phone only", () => {
+    expect(keyOpensRow("Enter", true)).toBe(true);
+    expect(keyOpensRow(" ", true)).toBe(true);
+    expect(keyOpensRow("a", true)).toBe(false);
+    expect(keyOpensRow("Enter", false)).toBe(false);
+    expect(keyOpensRow(" ", false)).toBe(false);
   });
 });

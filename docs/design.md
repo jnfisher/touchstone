@@ -386,11 +386,19 @@ clamped and the page shows what will be stored first.
 
 **Screen widths.** Three layouts, set in `web/src/lib/layout.ts` (`PHONE_BELOW`, `RAIL_FROM`,
 `SIDE_BY_SIDE_FROM`). Below 768 px (a phone) a list fills the screen, its detail opens as a bottom sheet
-when a row is tapped, and the grid pins the name column while the others scroll sideways. From 768 to
+when a row is tapped or Enter or Space is pressed on it, and the grid pins the name column while the others scroll sideways. From 768 to
 1099 px the detail sits under the list; from 1100 px the two sit side by side. The navigation rail starts
 at 1024 px; below it the bottom bar holds the five groups. `web/src/lib/phone.test.ts` keeps the rules
 that can be read from source (no fixed width wider than a phone, fixed grid tracks behind a breakpoint,
 dynamic viewport units, a sheet for every split, the safe area).
+
+**Accessibility.** Hints open after 400 ms on hover and at once on keyboard focus; `Hint` hands the trigger's
+handlers to the control as an attachment, so a site's own `onclick` does not replace them. A table that scrolls
+sideways sits in a `scroll-x` box (`app.css`), whose padding keeps a first-column focus ring from being clipped.
+Badge tints are mixed with `--card` rather than laid over the surface, so their text keeps 4.5:1 on any panel, and
+no text sits on `--input` or is dimmed with opacity. Dialogs, menus and hints animate on bits-ui's `data-state` in
+100 ms (none under reduced motion), and the confirmation dialog opens above any other overlay. `web/src/lib/a11y.test.ts`
+and `tokens.test.ts` hold these as source lints and contrast checks.
 
 **Browser check.** `tools/ui-check.sh` opens every page in dark and light at desktop and phone width and walks a few fixed flows; see "Browser check (manual)" in `docs/testing.md`.
 
@@ -450,7 +458,7 @@ keeps the best few by each plus the weapon in hand and any pinned ones, and roll
 (`touchstone_rules::weapon_sim`, seeded and deterministic). A row carries, for each attack, MME's damage a round, the
 simulated mean, spread (low, median, high, the share of rounds that deal nothing) and, when the target has hit points,
 the rounds to kill. The page has a view for regular rounds (ranked by the better of attack and bash) and one for
-backstab rounds, and shows the selected weapon's numbers above its item pane.
+backstab rounds (two pressed buttons over the one grid), and shows the selected weapon's numbers above its item pane.
 
 It is sized for a Raspberry Pi: scoring is a few hundred closed-form calls, the dice are integer arithmetic on one
 core, one request runs at a time, and the request's limits (50,000 rounds, 60 weapons an attack) bound the worst

@@ -27,7 +27,7 @@
 {#if attacks.length}
 	<!-- Five narrow columns and the effect on a line of its own: the panel beside a list is about 450 px wide,
 	     and a sixth column of spell text pushed Energy out of it. -->
-	<div class="overflow-x-auto">
+	<div class="scroll-x">
 		<table data-testid="monster-attacks" class="mb-2 w-full">
 			<thead>
 				<tr class="text-muted-foreground text-xs">
@@ -84,7 +84,7 @@
 
 {#if between.length}
 	<h5 class="text-muted-foreground mb-0.5 text-xs font-medium">Between rounds</h5>
-	<div class="overflow-x-auto">
+	<div class="scroll-x">
 	<table data-testid="monster-between-rounds" class="mb-2 w-full">
 		<thead>
 			<tr class="text-muted-foreground text-xs">

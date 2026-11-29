@@ -95,7 +95,7 @@
 				<div class="mb-2"><FactTable rows={head.map((r) => ({ ...r, numeric: true }))} /></div>
 			{/if}
 			{#if view.show.exp || view.show.hp || view.show.speed}
-				<div class="overflow-x-auto">
+				<div class="scroll-x">
 					<table class="w-full" data-testid="builder-table">
 						<thead>
 							<tr>

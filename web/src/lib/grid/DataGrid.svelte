@@ -14,7 +14,7 @@
 	import { sortsOf, type SortSpec } from '$lib/urlstate';
 	import { getViewStore } from '$lib/view.svelte';
 	import { copyHeader } from '$lib/wording';
-	import { clampWidth, findNext, fitWidth, isRightAligned, loadWidths, saveWidths, toTsv, type Measure, type Widths } from './helpers';
+	import { clampWidth, findNext, fitWidth, isRightAligned, keyOpensRow, loadWidths, saveWidths, toTsv, type Measure, type Widths } from './helpers';
 	import { PADS, gridThemeParams } from './theme';
 
 	ModuleRegistry.registerModules([AllCommunityModule]);
@@ -72,7 +72,7 @@
 		onRowContext?: (row: T, ids: string[]) => void;
 		/** A double-click on a row (the Spell Book opens the spell in its tab). */
 		onRowDoubleClick?: (row: T) => void;
-		/** A mouse click on a row, unlike a selection change not fired by the arrow keys (the Chests tab's link rows). */
+		/** A click or tap on a row, unlike a selection change not fired by the arrow keys (the Chests tab's link rows); on a phone also Enter or Space on the focused row. */
 		onRowClick?: (row: T) => void;
 		/** The user sorted by a header (not a sort the column definitions applied), as the sorted columns in order. */
 		onSort?: (sorts: SortSpec[]) => void;
@@ -203,6 +203,16 @@
 		const target = e.target as HTMLElement;
 		if (target.closest('input, textarea, select, .ag-popup')) return;
 		const cur = api?.getFocusedCell()?.rowIndex ?? 0;
+		if (keyOpensRow(e.key, phone) && target.closest('.ag-row')) {
+			const focused = api?.getFocusedCell();
+			const node = focused ? api?.getDisplayedRowAtIndex(focused.rowIndex) : undefined;
+			if (node?.data && !node.rowPinned) {
+				onRowClick?.(node.data);
+				e.preventDefault();
+				e.stopPropagation();
+			}
+			return;
+		}
 		if (e.key.length === 1 && e.key !== ' ') {
 			find += e.key;
 			clearTimeout(findTimer);

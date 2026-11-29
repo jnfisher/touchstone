@@ -63,11 +63,24 @@
 				title,
 				resolve: (a) => {
 					question = undefined;
+					refocus = true;
 					resolve(a);
 				}
 			};
 		});
 	}
+
+	// The question closes onto the control that started the paste, which is disabled while the paste runs, so
+	// focus fell to the page. Once the paste is done it lands on Apply, or on the text box when there is
+	// nothing to apply.
+	let refocus = $state(false);
+	let textBox = $state<HTMLTextAreaElement | null>(null);
+	let applyButton = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!refocus || question || busy) return;
+		refocus = false;
+		(applyButton && !applyButton.hasAttribute('disabled') ? applyButton : textBox)?.focus();
+	});
 	function close() {
 		question?.resolve(undefined);
 		onclose();
@@ -175,6 +188,7 @@
 					<code>powers</code> from the game (a macro such as <code>sp^Mi^Mstat^M</code> gets them all at once).
 				</p>
 				<Textarea
+					bind:ref={textBox}
 					bind:value={charText}
 					class="min-h-0 flex-1 resize-none p-2 font-mono text-xs"
 					spellcheck="false"
@@ -205,13 +219,13 @@
 					{#if changes.length === 0}
 						<p class="text-sm" data-testid="paste-nochanges">Nothing on the character changes.</p>
 					{:else}
-						<div class="overflow-x-auto">
+						<div class="scroll-x">
 						<table class="w-full text-sm" data-testid="paste-changes">
 							<tbody>
 								{#each changes as c (c.label)}
 									<tr class="border-b last:border-0">
 										<td class="text-muted-foreground py-1 pr-3">{c.label}</td>
-										<td class="py-1 pr-2 text-right tabular-nums line-through opacity-60">{c.before}</td>
+										<td class="py-1 pr-2 text-right tabular-nums text-muted-foreground line-through">{c.before}</td>
 										<td class="py-1 tabular-nums">{c.after}</td>
 									</tr>
 								{/each}
@@ -246,7 +260,7 @@
 		</div>
 		<footer class="flex justify-end gap-2 border-t p-3">
 			<Button variant="outline" onclick={close}>Cancel</Button>
-			<Button disabled={!result || stale || busy} onclick={apply} data-testid="paste-apply">Apply to character</Button>
+			<Button bind:ref={applyButton} disabled={!result || stale || busy} onclick={apply} data-testid="paste-apply">Apply to character</Button>
 		</footer>
 
 		{#if question}

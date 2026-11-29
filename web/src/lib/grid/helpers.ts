@@ -113,3 +113,12 @@ export function findNext(
   }
   return -1;
 }
+
+/**
+ * Whether a key on a focused row stands in for a tap on it. On a phone the detail opens in a sheet only when a
+ * row is tapped, so Enter and Space do the same there; at wider widths the detail follows the focused row and
+ * Enter keeps the grid's own meaning.
+ */
+export function keyOpensRow(key: string, phone: boolean): boolean {
+  return phone && (key === "Enter" || key === " ");
+}

@@ -12,7 +12,7 @@
 
 <section data-testid="pane-compare" class="mb-4">
 	<h4 class="text-muted-foreground mb-1 text-[11px] font-medium tracking-wide uppercase">vs {block.against.name}</h4>
-	<div class="overflow-x-auto">
+	<div class="scroll-x">
 	<table class="mb-2 w-full">
 		<thead>
 			<tr class="text-muted-foreground text-xs">

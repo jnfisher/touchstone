@@ -87,7 +87,7 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<Tooltip.Provider>
+<Tooltip.Provider delayDuration={Tooltip.HINT_DELAY_MS}>
 	<a
 		href="#main"
 		class="bg-background text-foreground sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:rounded-md focus:border focus:px-3 focus:py-1.5">Skip to content</a

@@ -111,7 +111,7 @@
 					{/if}
 				</div>
 				{#if stock.length > 0}
-					<div class="overflow-x-auto">
+					<div class="scroll-x">
 					<table class="w-full" data-testid="price-table">
 						<thead>
 							<tr class="text-muted-foreground text-xs">
@@ -153,7 +153,7 @@
 		{/if}
 		{#if training.length > 0}
 			<DetailSection title="Training">
-				<div class="overflow-x-auto">
+				<div class="scroll-x">
 				<table class="w-full" data-testid="shop-training">
 					<thead>
 						<tr class="text-muted-foreground text-xs">

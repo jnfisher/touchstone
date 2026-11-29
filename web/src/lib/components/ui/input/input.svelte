@@ -22,7 +22,7 @@
 	bind:this={ref}
 	data-slot="input"
 	class={cn(
-		"border-input bg-background placeholder:text-muted-foreground aria-invalid:border-destructive h-8 w-full min-w-0 rounded-md border px-2 text-sm outline-none dark:bg-input/30",
+		"border-input bg-background placeholder:text-muted-foreground aria-invalid:border-destructive h-8 w-full min-w-0 rounded-md border px-2 text-sm outline-none dark:bg-muted/50",
 		"focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3",
 		"disabled:cursor-not-allowed disabled:opacity-50",
 		numeric && "num",

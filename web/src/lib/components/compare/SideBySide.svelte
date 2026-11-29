@@ -20,7 +20,7 @@
 	} = $props();
 </script>
 
-<div class="overflow-x-auto">
+<div class="scroll-x">
 	<table class="w-full border-collapse text-sm" data-testid="compare-table">
 		<thead>
 			<tr>

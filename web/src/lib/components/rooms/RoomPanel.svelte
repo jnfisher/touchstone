@@ -60,7 +60,7 @@
 	<div>
 		<DetailSection title="Exits" count={info.exits.length}>
 			{#if info.exits.length}
-				<div class="overflow-x-auto">
+				<div class="scroll-x">
 				<table class="w-full text-left text-sm" data-testid="exits">
 					<tbody>
 						{#each info.exits as e (e.dir)}

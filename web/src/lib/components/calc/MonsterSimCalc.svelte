@@ -225,7 +225,7 @@
 						<div class="text-2xl font-semibold font-mono tabular-nums" data-testid="sim-split">{result.summary.avg_phys}/{result.summary.avg_spell}</div>
 					</div>
 				</div>
-				<div class="mt-5 overflow-x-auto">
+				<div class="mt-5"><div class="scroll-x">
 					<table class="w-full text-sm" data-testid="sim-table">
 						<thead>
 							<tr class="border-b">
@@ -254,7 +254,7 @@
 							{/each}
 						</tbody>
 					</table>
-				</div>
+				</div></div>
 			{:else if result.ran}
 				<p class="text-muted-foreground text-sm">This monster made no attacks against that defender.</p>
 			{:else}

@@ -14,7 +14,7 @@
 		<GenericBody {pane} {ctx} />
 	{:else}
 		<DetailSection title="Stats">
-			<div class="overflow-x-auto">
+			<div class="scroll-x">
 			<table class="w-full" data-testid="race-stats">
 				<thead>
 					<tr class="text-muted-foreground text-xs">

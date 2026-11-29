@@ -72,7 +72,7 @@
 			<DetailSection title="Attacks" testid="monster-attacks-section">
 				<AttackTable {attacks} {between} {oncounters} />
 				{#if damage.length}
-					<div class="overflow-x-auto">
+					<div class="scroll-x">
 					<table data-testid="monster-damage-in" class="w-full">
 						<thead>
 							<tr class="text-muted-foreground text-xs">
@@ -146,7 +146,7 @@
 
 		{#if m.drops.length}
 			<DetailSection title="Drops" count={m.drops.length}>
-				<div class="overflow-x-auto">
+				<div class="scroll-x">
 				<table data-testid="monster-drops" class="w-full">
 					<thead>
 						<tr class="text-muted-foreground text-xs">

@@ -179,6 +179,67 @@ describe('accessibility', () => {
 		expect(css).toContain('prefers-reduced-motion');
 	});
 
+	it('text is not dimmed with opacity', () => {
+		// Half opacity took the Hit Calculator's muted captions under 4.5:1; a disabled control says so itself, and
+		// faint text uses --muted-foreground, whose contrast tokens.test.ts checks.
+		const bad = markup.flatMap(([path, text]) =>
+			text
+				.split('\n')
+				.map((line, i) => ({ path, line: i + 1, hit: /(?:^|[\s"'{:])opacity-\d/.test(line) }))
+				.filter((l) => l.hit)
+				.map(where)
+		);
+		expect(bad).toEqual([]);
+	});
+
+	it('nothing is drawn on --input but the switch track', () => {
+		// --input is a control's edge at 3:1, mid-grey: as a fill under text (shadcn's dark:bg-input/30) it took
+		// the character sheet's 11 px muted labels under 4.5:1.
+		const bad = Object.entries(raw)
+			.flatMap(([path, text]) => [...text.matchAll(/\bbg-input\b(?:\/\d+)?/g)].map((m) => `${path}: ${m[0]}`))
+			.filter((hit) => hit !== `${UI}switch/switch.svelte: bg-input`);
+		expect(bad).toEqual([]);
+	});
+
+	it('a tab list holds tabs that control a panel', () => {
+		// The Weapon Simulator's "tab list" was two buttons that re-rank one grid: a pressed-button group says that.
+		const bad = markup
+			.filter(([, text]) => /role="tablist"/.test(text))
+			.filter(([, text]) => !/role="tab"(?!list)/.test(text) || !/aria-controls=/.test(text) || !/role="tabpanel"/.test(text))
+			.map(([path]) => path);
+		expect(bad).toEqual([]);
+	});
+
+	it('a sideways scroll box leaves room for focus rings', () => {
+		// overflow-x-auto clips a first-column link's ring; scroll-x (app.css) pads the box and takes the padding
+		// back. The filter bar pads its own rows, and the Gear Planner's slot table sits in a bordered card
+		// whose cells are padded.
+		const bad = allTags
+			.filter((t) => /class="[^"]*\boverflow-x-auto\b/.test(t.attrs))
+			.filter((t) => t.path !== '/src/lib/components/filter/FilterBar.svelte' && !/class="[^"]*\bborder\b/.test(t.attrs))
+			.map(where);
+		expect(bad, 'use the scroll-x class').toEqual([]);
+	});
+
+	it('overlay animations follow bits-ui\'s data-state and stay short', () => {
+		// bits-ui marks open and closed with data-state; Tailwind's data-open: and data-closed: look for attributes
+		// it never sets, so those animations never ran.
+		const stale = Object.entries(raw)
+			.filter(([, text]) => /\bdata-(open|closed):/.test(text))
+			.map(([path]) => path);
+		expect(stale).toEqual([]);
+		const animated = Object.entries(raw).filter(([path]) => /\/ui\/(dialog|dropdown-menu|tooltip)\//.test(path) && /animate-(in|out)/.test(raw[path]));
+		expect(animated.length).toBeGreaterThanOrEqual(4);
+		const slow = animated
+			.filter(([, text]) => [...text.matchAll(/\bduration-(\d+)/g)].some((m) => Number(m[1]) > 150) || !/\bduration-\d+/.test(text))
+			.map(([path]) => path);
+		expect(slow, 'each animated overlay sets a duration of 150 ms or less').toEqual([]);
+	});
+
+	it('a confirmation opens above any other dialog', () => {
+		expect(raw['/src/lib/components/state/ConfirmDialog.svelte']).toMatch(/<Dialog\.Content\s+top\b/);
+	});
+
 	it('no legacy controls left', () => {
 		expect(LEGACY_CONTROL_FILES).toHaveLength(0);
 	});

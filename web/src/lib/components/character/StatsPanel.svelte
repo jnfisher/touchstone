@@ -48,9 +48,7 @@
 </script>
 
 <div>
-	<!-- A scrolling box clips what is drawn outside it: the padding (taken back by the margin) is the room
-		the last row's focus ring needs. -->
-	<div class="-mb-1 overflow-x-auto pb-1">
+	<div class="scroll-x">
 	<div class="grid {caps?.soft_caps ? 'grid-cols-[6rem_5rem_1fr_3rem_9rem]' : 'grid-cols-[6rem_5rem_1fr_3rem]'} items-center gap-x-2 gap-y-1.5 text-sm">
 		<span></span><span class="text-muted-foreground text-xs">Base</span>
 		<span class="text-muted-foreground text-xs">With bless and gear</span>

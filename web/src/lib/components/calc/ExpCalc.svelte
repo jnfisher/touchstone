@@ -92,7 +92,13 @@
 			{#if result.error_text}
 				<ErrorState inline error={result.error_text} class="mb-2" />
 			{/if}
-			<div class="max-h-[34rem] overflow-auto rounded-md border">
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrollable region must take focus to scroll by keyboard) -->
+			<div
+				class="max-h-[34rem] overflow-auto rounded-md border outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+				role="region"
+				aria-label="Experience by level"
+				tabindex="0"
+			>
 				<table class="w-full" data-testid="exp-rows">
 					<thead>
 						<tr>

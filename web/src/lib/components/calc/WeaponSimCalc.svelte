@@ -323,12 +323,13 @@
 		</section>
 
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-			<div class="flex" role="tablist" aria-label="Rounds to rank by">
-				<Button role="tab" variant={view === 'regular' ? 'secondary' : 'ghost'} size="sm" aria-selected={view === 'regular'} data-testid="wsim-view-regular" onclick={() => show('regular')}>
+			<!-- both buttons re-rank the one grid below, so this is a pressed-button group, not a tab list -->
+			<div class="flex" role="group" aria-label="Rounds to rank by">
+				<Button variant={view === 'regular' ? 'secondary' : 'ghost'} size="sm" aria-pressed={view === 'regular'} data-testid="wsim-view-regular" onclick={() => show('regular')}>
 					Regular rounds
 				</Button>
 				{#if result && !result.can_backstab}
-					<!-- the tab is disabled, and a disabled button takes no pointer events or focus: the reason sits on a wrapper -->
+					<!-- the button is disabled, and a disabled button takes no pointer events or focus: the reason sits on a wrapper -->
 					<Hint text="This character's class and race cannot backstab">
 						{#snippet children(props)}
 							<span {...props} class="rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">{@render backstabTab()}</span>
@@ -414,7 +415,7 @@
 											<Button variant="link" class={INLINE_LINK_CLASS} data-testid="wsim-open-weapon" onclick={() => openInWeapons(r.number)}>Open in Weapons</Button>
 										</p>
 										<h3 class={headingCls}>Simulated damage a round</h3>
-										<div class="overflow-x-auto">
+										<div class="scroll-x">
 										<table class="w-full border-collapse text-[13px]">
 											<thead>
 												<tr class="border-b">
@@ -476,10 +477,9 @@
 
 {#snippet backstabTab()}
 	<Button
-		role="tab"
 		variant={view === 'backstab' ? 'secondary' : 'ghost'}
 		size="sm"
-		aria-selected={view === 'backstab'}
+		aria-pressed={view === 'backstab'}
 		disabled={result !== undefined && !result.can_backstab}
 		data-testid="wsim-view-backstab"
 		onclick={() => show('backstab')}

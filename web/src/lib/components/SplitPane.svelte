@@ -140,9 +140,6 @@
 						class="hover:bg-ring focus-visible:bg-ring bg-border mx-1 w-1 shrink-0 cursor-col-resize rounded transition-colors"
 						class:bg-ring={dragging}
 						onpointerdown={(e) => {
-							// this handler replaces the hint's own, which closes it on a press: without the call the
-							// bubble would ride along with the handle for the whole drag
-							(props.onpointerdown as ((e: PointerEvent) => void) | undefined)?.(e);
 							dragging = true;
 							e.preventDefault();
 						}}

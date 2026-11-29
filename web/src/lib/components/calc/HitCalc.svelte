@@ -182,7 +182,7 @@
 )}
 	<RadioGroup value={current} onValueChange={(v) => pick(v as T)} aria-label={label} class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
 		{#each options as o (o.value)}
-			<label class="flex items-center gap-1.5 {disabled(o.value) ? 'opacity-50' : ''}">
+			<label class="flex items-center gap-1.5 {disabled(o.value) ? 'text-muted-foreground' : ''}">
 				<RadioGroupItem value={o.value} disabled={disabled(o.value)} data-testid="hit-{name}-{o.value}" />
 				<span class={current === o.value ? 'font-semibold' : ''}>{o.label}</span>
 			</label>
@@ -223,8 +223,10 @@
 
 			<div class="flex flex-col gap-2">
 				{#each HIT_BOXES as b (b.index)}
-					<div class="flex flex-col gap-1" class:opacity-50={!boxEnabled(b.index)}>
-						<span class={labelCls}>{boxLabel(b.index, b.label)}</span>
+					<!-- a disabled box says so through its controls and aria-disabled; dimming the caption with opacity would
+					     take it under 4.5:1 -->
+					<div class="flex flex-col gap-1" role="group" aria-labelledby="hit-box-{b.index}-caption" aria-disabled={!boxEnabled(b.index)}>
+						<span id="hit-box-{b.index}-caption" class={labelCls}>{boxLabel(b.index, b.label)}</span>
 						<div class="flex items-center gap-1">
 							<Button
 								variant="outline"
@@ -240,6 +242,7 @@
 								inputmode="decimal"
 								autocomplete="off"
 								bind:value={form.text[b.index]}
+								aria-label={boxLabel(b.index, b.label)}
 								oninput={typed}
 								disabled={!boxEnabled(b.index)}
 								data-testid="hit-box-{b.index}"
@@ -257,7 +260,7 @@
 				{/each}
 			</div>
 			<div class="flex gap-5 text-sm">
-				<label class="flex items-center gap-1.5 {en && !en.shadow ? 'opacity-50' : ''}">
+				<label class="flex items-center gap-1.5 {en && !en.shadow ? 'text-muted-foreground' : ''}">
 					<Checkbox
 						checked={form.shadow}
 						onCheckedChange={(v) => ((form.shadow = v), typed())}
@@ -266,7 +269,7 @@
 					/>
 					Shadow
 				</label>
-				<label class="flex items-center gap-1.5 {en && !en.see_hidden ? 'opacity-50' : ''}">
+				<label class="flex items-center gap-1.5 {en && !en.see_hidden ? 'text-muted-foreground' : ''}">
 					<Checkbox
 						checked={form.seeHidden}
 						onCheckedChange={(v) => ((form.seeHidden = v), typed())}

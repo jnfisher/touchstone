@@ -6,9 +6,9 @@ type NodeFs = { readFileSync(path: URL, encoding: 'utf8'): string };
 const { process } = globalThis as unknown as {
 	process: { getBuiltinModule(id: 'node:fs'): NodeFs };
 };
-const css = process
-	.getBuiltinModule('node:fs')
-	.readFileSync(new URL('../app.css', import.meta.url), 'utf8');
+const fs = process.getBuiltinModule('node:fs');
+const css = fs.readFileSync(new URL('../app.css', import.meta.url), 'utf8');
+const badge = fs.readFileSync(new URL('./components/ui/badge/badge.svelte', import.meta.url), 'utf8');
 
 type Rgb = [number, number, number];
 type ThemeName = 'dark' | 'light';
@@ -40,11 +40,16 @@ function oklch(value: string): { l: number; c: number; h: number } {
 	return { l: Number(m[1]), c: Number(m[2]), h: Number(m[3]) };
 }
 
-/** OKLCH to linear sRGB (Ottosson's OKLab matrices), clipped to the gamut. */
-function linear(value: string): Rgb {
+type Lab = [number, number, number];
+
+function oklab(value: string): Lab {
 	const { l, c, h } = oklch(value);
-	const a = c * Math.cos((h * Math.PI) / 180);
-	const b = c * Math.sin((h * Math.PI) / 180);
+	return [l, c * Math.cos((h * Math.PI) / 180), c * Math.sin((h * Math.PI) / 180)];
+}
+
+/** OKLCH to linear sRGB (Ottosson's OKLab matrices), clipped to the gamut. */
+function linear(value: string | Lab): Rgb {
+	const [l, a, b] = typeof value === 'string' ? oklab(value) : value;
 	const lp = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
 	const mp = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
 	const sp = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
@@ -67,12 +72,12 @@ function hex8(hex: string): Rgb {
 }
 
 /** WCAG 2 relative luminance. */
-function luminance(value: string): number {
+function luminance(value: string | Lab): number {
 	const [r, g, b] = linear(value);
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function contrast(fg: string, bg: string): number {
+function contrast(fg: string | Lab, bg: string | Lab): number {
 	const [hi, lo] = [luminance(fg), luminance(bg)].sort((x, y) => y - x);
 	return (hi + 0.05) / (lo + 0.05);
 }
@@ -212,6 +217,29 @@ describe('theme tokens', () => {
 				const ratio = contrast(token(theme, fg), token(theme, bg));
 				// docs/ui-overhaul.md: "checks text contrast of at least 4.5:1 in both themes" (WCAG AA, body text).
 				if (ratio < 4.5) low.push(`${theme} ${fg} on ${bg}: ${ratio.toFixed(2)}`);
+			}
+		}
+		expect(low).toEqual([]);
+	});
+
+	it('badge text on its tint is at least 4.5:1', () => {
+		// The badge's tint is `color-mix(in oklab, var(--x) N%, var(--card))`, one mix per theme, so it is the
+		// same colour on any surface; this reads the mixes from the component and checks the text on each.
+		const variants = [...badge.matchAll(/^\s*(\w+): "([^"]*)",?$/gm)].filter(([, , cls]) => cls.includes('color-mix'));
+		expect(variants.map(([, name]) => name)).toEqual(['streak', 'positive', 'destructive', 'info', 'warning']);
+		const low: string[] = [];
+		for (const [, name, cls] of variants) {
+			const text = /(?:^|\s)text-([\w-]+)/.exec(cls)?.[1];
+			expect(text, name).toBeDefined();
+			for (const theme of themeNames) {
+				const mix = new RegExp(`(?:^|\\s)${theme === 'dark' ? 'dark:' : ''}bg-\\[color-mix\\(in_oklab,var\\((--[\\w-]+)\\)_(\\d+)%,var\\((--[\\w-]+)\\)\\)\\]`).exec(cls);
+				expect(mix, `${name} ${theme}`).not.toBeNull();
+				const [, tint, pct, base] = mix!;
+				const w = Number(pct) / 100;
+				const [t, b] = [oklab(token(theme, tint)), oklab(token(theme, base))];
+				const bg = t.map((x, i) => x * w + b[i] * (1 - w)) as Lab;
+				const ratio = contrast(token(theme, `--${text}`), bg);
+				if (ratio < 4.5) low.push(`${theme} ${name}: --${text} on ${pct}% ${tint} in ${base}: ${ratio.toFixed(2)}`);
 			}
 		}
 		expect(low).toEqual([]);

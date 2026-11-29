@@ -26,7 +26,7 @@
 	data-slot="select-trigger"
 	data-size={size}
 	class={cn(
-		"border-input bg-background flex h-8 w-full min-w-0 items-center justify-between gap-1.5 rounded-md border px-2 text-sm whitespace-nowrap outline-none dark:bg-input/30",
+		"border-input bg-background flex h-8 w-full min-w-0 items-center justify-between gap-1.5 rounded-md border px-2 text-sm whitespace-nowrap outline-none dark:bg-muted/50",
 		"data-[size=sm]:h-7 data-[size=sm]:text-xs",
 		"aria-invalid:border-destructive",
 		"focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3",
