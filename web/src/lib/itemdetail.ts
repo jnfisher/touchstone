@@ -135,7 +135,14 @@ export function flagChips(it: ItemFacts): string[] {
 }
 
 export function usableNote(it: ItemFacts): { label: string; tone: Tone } | undefined {
-	if (it.usable === true) return { label: 'You can use this', tone: 'positive' };
+	if (it.usable === true) {
+		// MME's rule for "usable" (ItemIsUsableByChar) leaves strength out and reports it in a notice of its
+		// own, so the verdict can be yes beside an unmet strength row; the note then says both.
+		const weak = it.requirements.some((r) => r.id === 'strength' && r.met === false);
+		return weak
+			? { label: 'You can use this, but lack the strength', tone: 'warning' }
+			: { label: 'You can use this', tone: 'positive' };
+	}
 	if (it.usable === false) return { label: 'You cannot use this', tone: 'destructive' };
 	return undefined;
 }

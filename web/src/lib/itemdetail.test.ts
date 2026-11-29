@@ -133,9 +133,15 @@ describe('facts', () => {
 	});
 
 	it('says whether the character can use it', () => {
-		expect(usableNote(blade({ usable: true }))).toEqual({ label: 'You can use this', tone: 'positive' });
+		expect(usableNote(blade({ usable: true, requirements: [] }))).toEqual({ label: 'You can use this', tone: 'positive' });
 		expect(usableNote(blade({ usable: false }))).toEqual({ label: 'You cannot use this', tone: 'destructive' });
 		expect(usableNote(blade({ usable: null }))).toBeUndefined();
+		const weak: ItemFacts['requirements'][number] = { id: 'strength', label: 'Strength', need: '70', have: '50', met: false };
+		expect(usableNote(blade({ usable: true, requirements: [weak] }))).toEqual({
+			label: 'You can use this, but lack the strength',
+			tone: 'warning'
+		});
+		expect(usableNote(blade({ usable: true, requirements: [{ ...weak, have: '70', met: true }] }))?.tone).toBe('positive');
 	});
 });
 
