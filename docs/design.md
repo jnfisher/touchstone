@@ -302,7 +302,14 @@ body in `item/ItemDetail.svelte`, the words in `itemdetail.ts`) shows tiles with
 then whether the character can use it, its requirements marked met or unmet, the comparison with
 each worn item, the weapon damage table, abilities as chips, casts as a table, class, race and
 negate restrictions as chips, and its properties and flags, with Equip (Unequip when worn), Set as
-backstab weapon and, for a container, Chest contents as its actions.
+backstab weapon and, for a container, Chest contents as its actions. A spell
+(`kinds/spells.*`, `spell/SpellDetail.svelte`, `spelldetail.ts`) shows tiles with its level, mana,
+damage or heal and duration, whether the character can cast it, its facts as a table, classes and
+abilities as chips and the "At caster level" picker, with learn, combat spell, bless spell, what
+casts it and find counters as its actions. A shop (`kinds/shops.*`, `shop/ShopDetail.svelte`,
+`shopdetail.ts`) shows tiles and its stock with the buy and the sell price side by side at a Charm
+that starts at the character's and can be typed over, or a trainer's cost per level; the stock
+prices come from `GET /api/shops/{n}/prices`, so buy and sell show together.
 
 **Monster view.** Not written yet (U-032).
 

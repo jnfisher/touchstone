@@ -1,23 +1,26 @@
 <script lang="ts">
 	// Damage, heal, duration and effect text of a spell at a caster level (GetSpellMinDamage,
-	// GetSpellMaxDamage, GetSpellDuration, PullSpellEQ). Starts at the spell's required level.
+	// GetSpellMaxDamage, GetSpellDuration, PullSpellEQ).
 	import { untrack } from 'svelte';
 	import { api, type SpellEffect } from '$lib/api';
+	import { Input } from '$lib/components/ui/input';
+	import { durationText, rangeText, validLevel } from '$lib/spelldetail';
 
-	let { number, reqLevel }: { number: number; reqLevel: number } = $props();
+	let { number, start }: { number: number; start: number } = $props();
 
-	let level = $state<number | null>(untrack(() => reqLevel));
+	let level = $state<number | null>(untrack(() => start));
 	let data = $state.raw<SpellEffect>();
 	let error = $state<string>();
+	// Answers can arrive out of order while the level is being typed; only the last request counts.
 	let ticket = 0;
 
 	$effect(() => {
 		const n = number;
 		const l = level;
-		if (l === null || !Number.isInteger(l) || l < 0 || l > 32767) return;
+		if (!validLevel(l)) return;
 		const mine = ++ticket;
 		api
-			.spellEffect(n, l)
+			.spellEffect(n, l as number)
 			.then((d) => {
 				if (mine !== ticket) return;
 				data = d;
@@ -28,21 +31,19 @@
 				error = e instanceof Error ? e.message : String(e);
 			});
 	});
-
-	const range = (r: { min: number; max: number }) => (r.min === r.max ? String(r.min) : `${r.min} - ${r.max}`);
 </script>
 
-<section class="mt-4" data-testid="spell-effect">
-	<h3 class="text-muted-foreground mb-1 text-[11px] font-medium tracking-wide uppercase">At caster level</h3>
+<div data-testid="spell-effect">
 	<label class="mb-2 flex items-center gap-2">
 		<span>Level</span>
-		<input
+		<Input
+			numeric
 			type="number"
-			min="0"
-			max="32767"
+			min={0}
+			max={32767}
 			bind:value={level}
 			data-testid="spell-level"
-			class="bg-background border-input h-7 w-20 rounded-md border px-2 text-center tabular-nums"
+			class="w-20"
 		/>
 	</label>
 	{#if error}
@@ -51,24 +52,22 @@
 		<dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5" data-testid="spell-numbers">
 			{#if data.used_level !== data.level}
 				<dt class="text-muted-foreground whitespace-nowrap">Level used</dt>
-				<dd class="tabular-nums">{data.used_level} (required {data.req_level}{data.cap ? `, cap ${data.cap}` : ''})</dd>
+				<dd class="num text-left">{data.used_level} (required {data.req_level}{data.cap ? `, cap ${data.cap}` : ''})</dd>
 			{/if}
 			{#if data.damage}
 				<dt class="text-muted-foreground whitespace-nowrap">Damage / round</dt>
-				<dd class="tabular-nums" data-testid="spell-damage">{range(data.damage)}</dd>
+				<dd class="num text-left" data-testid="spell-damage">{rangeText(data.damage)}</dd>
 			{/if}
 			{#if data.heal}
 				<dt class="text-muted-foreground whitespace-nowrap">Heal / round</dt>
-				<dd class="tabular-nums">{range(data.heal)}</dd>
+				<dd class="num text-left">{rangeText(data.heal)}</dd>
 			{/if}
 			<dt class="text-muted-foreground whitespace-nowrap">Duration</dt>
-			<dd class="tabular-nums" data-testid="spell-duration">
-				{data.duration > 0 ? `${data.duration} rounds` : 'Instant'}
-			</dd>
+			<dd class="num text-left" data-testid="spell-duration">{durationText(data.duration)}</dd>
 			{#if data.effect}
 				<dt class="text-muted-foreground whitespace-nowrap">Effect</dt>
 				<dd class="break-words whitespace-pre-wrap" data-testid="spell-eq">{data.effect}</dd>
 			{/if}
 		</dl>
 	{/if}
-</section>
+</div>

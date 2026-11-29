@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onDestroy, onMount, untrack } from 'svelte';
-	import { api, type Shop, type Spell, type TableName, type TableTypes } from '$lib/api';
+	import { api, type TableName, type TableTypes } from '$lib/api';
 	import ClassRaceBuilder from '$lib/components/ClassRaceBuilder.svelte';
 	import { DetailView } from '$lib/components/detail';
 	import { clipLines, compareAction, copyAction, copyActionId, copyPaneText, openHrefFor, roomListOf } from '$lib/components/detail/host';
@@ -10,8 +10,6 @@
 	import MonsterStatus from '$lib/components/MonsterStatus.svelte';
 	import ProfileModelNotice from '$lib/components/ProfileModelNotice.svelte';
 	import ExpTable from '$lib/components/ExpTable.svelte';
-	import ShopControls from '$lib/components/ShopControls.svelte';
-	import SpellEffect from '$lib/components/SpellEffect.svelte';
 	import RowContextMenu from '$lib/components/RowContextMenu.svelte';
 	import SplitPane from '$lib/components/SplitPane.svelte';
 	import { buildMenu, type ActionId, type MenuList } from '$lib/contextmenu';
@@ -26,6 +24,7 @@
 	import { getGlobalFilterStore } from '$lib/globalfilter.svelte';
 	import { getMonsterFilterStore } from '$lib/monsters.svelte';
 	import { filterReset, roomsView, shopView } from '$lib/explorer-state.svelte';
+	import { characterCharm, effectiveCharm } from '$lib/shopdetail';
 	import { getDamageStore } from '$lib/monsterdamage.svelte';
 	import { damageWho, promptAction, promptId, type DamagePrompt } from '$lib/monsterdamage';
 	import { DEFAULT_CONTROLS } from '$lib/monsters';
@@ -344,6 +343,7 @@
 	// global filter. Shop prices follow the charm box; edits re-fetch after a short pause.
 	const kind = $derived(paneKind(slug));
 	const isShops = $derived(slug === 'shops');
+	const shopCharm = $derived(effectiveCharm(shopView.charm, characterCharm(store.evaluated)));
 	let pane = $state.raw<Pane>();
 	let paneError = $state<string>();
 	// whether the body last sent carried a character: the view marks requirements met or unmet only then
@@ -358,11 +358,8 @@
 			return;
 		}
 		if (k === 'monsters') void damage.version;
-		const showSell = isShops && shopView.selling;
-		const charm = isShops ? (shopView.buying || shopView.selling ? shopView.charm : 0) : undefined;
 		const body = paneBody($state.snapshot(store.doc), $state.snapshot(bar.filter), {
-			charm,
-			showSell,
+			charm: isShops ? shopCharm : undefined,
 			shopsFirst: k === 'items' && settings.current.shops_first,
 			options: k === 'monsters' ? { monsters: $state.snapshot(monsterBoxes.controls) } : undefined,
 			keepCharacter: k === 'monsters'
@@ -422,7 +419,7 @@
 			number: row.number,
 			columns: payload?.columns.map((c) => c.header),
 			cells,
-			shop: isShops ? { charm: shopView.buying || shopView.selling ? shopView.charm : 0, showSell: shopView.selling } : undefined,
+			shop: isShops ? { charm: shopCharm, showSell: false } : undefined,
 			lairStats: slug === 'monsters' && nmr >= 1.83 && monsterBoxes.controls.lair && val(cells[2]) === 0 && val(cells[12]) > 0
 		};
 	}
@@ -455,18 +452,6 @@
 				cells: [ln.label, ...ln.cells.map((c) => c.text)],
 				lines: p.lines && clipLines(p.lines),
 				line: ln.target ? { kind: ln.target.table === 'rooms' ? 'room' : ln.target.table.replace(/s$/, ''), number: ln.target.number, tag: ln.cells[0]?.tag } : undefined
-			};
-		} else {
-			const stock = (selected as Shop | undefined)?.stock?.filter((x) => x.item !== 0) ?? [];
-			const row = p.rows.filter((x) => x.kind === 'shop_line')[e.index];
-			const slot = stock[e.index];
-			if (!row) return;
-			ctx = {
-				...base,
-				list: 'shopDetail',
-				number: slot?.item ?? 0,
-				columns: ['#', 'Name', 'Max', 'Regen', 'Cost'],
-				cells: [String(slot?.item ?? ''), row.label, String(slot?.max ?? ''), '', row.value]
 			};
 		}
 	}
@@ -527,9 +512,6 @@
 	}
 	const facetCounts = $derived(
 		Object.fromEntries(Object.entries(spec?.facets ?? {}).map(([id, key]) => [id, payload?.facets?.[key]]))
-	);
-	const shopNote = $derived(
-		!isShops || !livePane?.charm_label ? '' : livePane.charm_label
 	);
 </script>
 
@@ -691,14 +673,7 @@
 							onRoute={slug === 'monsters' ? (alt) => void openRoute({ monster: Number(selectedId), alt }) : undefined}
 							onReachCompute={slug === 'monsters' ? () => void options.reachRow() : undefined}
 						>
-							{#snippet before()}
-								{#if isShops}<ShopControls note={shopNote} />{/if}
-							{/snippet}
-							{#if slug === 'spells'}
-								{#key selectedId}
-									<SpellEffect number={Number(explorer.rowId(selected))} reqLevel={(selected as Spell).req_level} />
-								{/key}
-							{:else if slug === 'races' || slug === 'classes'}
+							{#if slug === 'races' || slug === 'classes'}
 								<ClassRaceBuilder kind={slug === 'races' ? 'race' : 'class'} number={Number(explorer.rowId(selected))} />
 								<ExpTable kind={slug === 'races' ? 'race' : 'class'} number={Number(explorer.rowId(selected))} />
 							{/if}
