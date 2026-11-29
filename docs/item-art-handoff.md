@@ -13,7 +13,7 @@ beyond "Linux, ComfyUI running, RX 6800" is unverified: probe, do not assume.
 2. `docs/ui-overhaul.md`, section "Item art (phase 8)": where descriptions come from, the house
    style, where images are stored.
 3. `tasks/A-002-item-art-generator.md`: the card for the tool you will build.
-4. `tasks/A-001-item-descriptions.md` and `tasks/A-003-item-art-serve.md` for what is on either
+4. `tasks/A-001b-item-descriptions.md` and `tasks/A-003a-item-art-serve.md` for what is on either
    side of your work. You do not implement them.
 
 The A- cards were still being written when this file was committed, and may land an hour or more
@@ -98,13 +98,19 @@ points that matter for the run:
   `--workflow`, so the look can change without changing code;
 - a manifest makes the run resumable: only new or changed items are generated;
 - a failed item is recorded and skipped;
-- `--sample N` writes a contact-sheet HTML page; `--dry-run` prints prompts only.
+- `--sample N` writes a contact-sheet HTML page; `--dry-run` prints prompts only;
+- signs and scrolls are skipped by default (`--skip-types`, default `3,9`);
+- items with identical descriptions share one image, seeded by the lowest item number;
+- all prompt text lives in `tools/item-art/style.json`.
 
 ## Step 4: agree the look with John
 
 This is a product choice, so it is John's.
 
 1. Run `--sample 12` (a spread of weapons, armour slots, scrolls, potions, keys, containers).
+   Then check it:
+   `python3 -I -c "import sys,glob; fs=glob.glob(sys.argv[1]+'/items/*.webp'); print(len(fs)); sys.exit(not (fs and all(open(f,'rb').read(12)[8:]==b'WEBP' for f in fs)))" <out>`
+   prints the number of images and exits 0.
 2. Show John the contact sheet. Give him the time per image you measured.
 3. Change the style prefix, negative prompt, checkpoint, steps or size as he asks, and rerun the
    same 12 (same seeds) so sheets compare like for like.
@@ -126,7 +132,7 @@ This is a product choice, so it is John's.
 - the number of files equals the number of manifest entries marked done;
 - every file starts with a valid WebP header and is within sane size bounds;
 - list the smallest files (often blank or flat images) and regenerate those with a different seed
-  offset, recording the offset in the manifest;
+  offset, recording the offset in the manifest: `--only N --force --seed-offset 1`;
 - write contact-sheet pages for the whole set, grouped by kind, for John to skim if he wants to.
 
 ## Step 7: hand over
