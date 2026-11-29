@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 // Loaded before the registry, as the layout does: an import cycle would fail here.
 import {
+	castRows,
 	damageHeading,
 	damageRows,
 	flagChips,
@@ -86,6 +87,15 @@ describe('damage', () => {
 	it('heads the damage with the attack and level', () => {
 		expect(damageHeading(D)).toBe('Damage');
 		expect(damageHeading(dmg({ attack: { code: 4, label: 'Backstab' }, at_level: 30 }))).toBe('Backstab at level 30');
+	});
+});
+
+describe('casts', () => {
+	it('rows the casts, the chance blank when there is none', () => {
+		expect(castRows(BLADE)).toEqual([{ spell: { number: 9101, name: 'test spark' }, chance: '10%', effect: 'Damage 2 to 6' }]);
+		const always = blade({ casts: [{ spell: { number: 9102, name: 'test mend' }, effect: 'Heals 1 to 3', chance: null }] });
+		expect(castRows(always)).toEqual([{ spell: { number: 9102, name: 'test mend' }, chance: '', effect: 'Heals 1 to 3' }]);
+		expect(castRows(HELM)).toEqual([]);
 	});
 });
 
@@ -183,5 +193,15 @@ describe('registry', () => {
 			hideNumbers: false
 		};
 		expect(ids(logic.tiles!(SAMPLE_WEAPON_PANE, ctx))).toEqual(ids(itemTiles(BLADE)));
+		// nothing is worn by the character a fresh store starts with
+		const actions = logic.actions!(SAMPLE_WEAPON_PANE, ctx);
+		expect(actions.map((a) => [a.id, a.label, a.primary ?? false])).toEqual([
+			['equip', 'Equip', true],
+			['backstab', 'Set as backstab weapon', false]
+		]);
+		expect(actions.every((a) => typeof a.run === 'function')).toBe(true);
+		const { item: _, ...bare } = SAMPLE_WEAPON_PANE;
+		expect(logic.actions!(bare as Pane, ctx)).toEqual([]);
+		expect(logic.tiles!(bare as Pane, ctx)).toEqual([]);
 	});
 });

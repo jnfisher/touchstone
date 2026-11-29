@@ -1,7 +1,7 @@
 // The item view's words for the typed fields of an item pane (`pane.item`): tiles, tables, chips and
-// actions for the detail framework, and the popover's summary. Every number is a field of the
-// response, only formatted; nothing here reads MME's text. The item popover in the layout imports this
-// module, so it stays free of stores, components and the kind registry.
+// actions for the detail framework, and the popover's summary. Every number and text is a field of
+// the response, only formatted; nothing here parses the pane's text rows. The item popover in the
+// layout imports this module, so it stays free of stores, components and the kind registry.
 import type { ItemFacts, NamedRef, Pane, SourceGroup, Tone, WeaponDamage } from '$lib/detail';
 import { chanceText, compareVerdict, signed, type Tile } from '$lib/components/detail/view';
 

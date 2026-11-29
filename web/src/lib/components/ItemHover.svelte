@@ -1,7 +1,8 @@
 <script lang="ts">
 	// One popover for the whole app: resting the pointer on an item's name (anything marked `data-item`, or the
 	// name cell of a grid marked `data-item-rows`) shows the item's numbers, abilities and how it compares with
-	// what the active character wears, from the pane's typed fields. Mounted once in the layout; pages only mark their item names.
+	// what the active character wears, from the pane's typed fields. Mounted once in the layout; pages only mark
+	// their item names.
 	import { api, type Item } from '$lib/api';
 	import { evalRequest } from '$lib/character';
 	import { getCharacterStore } from '$lib/character.svelte';
