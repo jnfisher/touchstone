@@ -1,8 +1,13 @@
+import type { ColDef } from 'ag-grid-community';
 import { describe, expect, it, vi } from 'vitest';
 import { newCharacter } from './character';
 import { DEFAULT_FILTER } from './globalfilter';
 import {
 	cellClasses,
+	deltaClasses,
+	deltaText,
+	isWornRow,
+	VS_WORN_WORDS,
 	colorClass,
 	createEvaluateClient,
 	evaluateBody,
@@ -70,25 +75,28 @@ describe('request', () => {
 	});
 });
 
+const cols0 = (list: ReturnType<typeof toColDefs>) => list.filter((d): d is ColDef<EvalRow> => !('children' in d));
+
 describe('column mapping', () => {
 	const defs = toColDefs(columns, { col: 'name', dir: 'asc' });
+	const cols = defs.filter((d): d is ColDef<EvalRow> => !('children' in d));
 	const get = (i: number, field: 'valueGetter' | 'valueFormatter') =>
-		(defs[i][field] as (p: { data: EvalRow }) => unknown)({ data: row });
+		(cols[i][field] as (p: { data: EvalRow }) => unknown)({ data: row });
 
 	it('sorts by the sort key and shows the text', () => {
 		expect(get(2, 'valueGetter')).toBe(12.5);
 		expect(get(2, 'valueFormatter')).toBe('12');
 		expect(get(1, 'valueGetter')).toBe('Sword');
-		expect(defs[2].filter).toBe('agNumberColumnFilter');
-		expect(defs[1].sort).toBe('asc');
+		expect(cols[2].filter).toBe('agNumberColumnFilter');
+		expect(cols[1].sort).toBe('asc');
 	});
 	it('sorts text without regard to case, as MME does', () => {
-		const cmp = defs[1].comparator as (a: string, b: string) => number;
+		const cmp = cols[1].comparator as (a: string, b: string) => number;
 		expect(cmp('abe', 'Bob')).toBe(-1);
 		expect(cmp('Bob', 'bob')).toBe(0);
 	});
 	it('maps MME cell colours to theme classes', () => {
-		const cls = defs[1].cellClass as (p: { data: EvalRow }) => string[];
+		const cls = cols[1].cellClass as (p: { data: EvalRow }) => string[];
 		expect(cls({ data: row })).toEqual(['ts-cell-above']);
 		expect(colorClass(0x80)).toBe('ts-cell-below');
 		// a monster cell calculated against the character, and a row that fails the filter
@@ -102,21 +110,25 @@ describe('column mapping', () => {
 		expect(cellClasses(false, undefined, 'name')).toEqual([]);
 		// the alignment survives beside a cell colour
 		expect(cellClasses(true, 0x80, 'min')).toEqual(['ag-right-aligned-cell', 'ts-cell-below']);
-		const cls = defs[2].cellClass as (p: { data: EvalRow }) => string[];
+		const cls = cols[2].cellClass as (p: { data: EvalRow }) => string[];
 		expect(cls({ data: row })).toContain('ag-right-aligned-cell');
-		expect(defs[2].type).toBe('rightAligned');
+		expect(cols[2].type).toBe('rightAligned');
 	});
 	it('record numbers are muted and can be hidden', () => {
 		expect(cellClasses(true, undefined, 'num')).toContain('ts-cell-muted');
-		const cls = defs[0].cellClass as (p: { data: EvalRow }) => string[];
+		const cls = cols[0].cellClass as (p: { data: EvalRow }) => string[];
 		expect(cls({ data: row })).toEqual(['ag-right-aligned-cell', 'ts-cell-muted']);
-		expect(toColDefs(columns, undefined, { hideNumbers: true }).map((d) => d.hide)).toEqual([true, undefined, undefined]);
-		expect(toColDefs(columns).some((d) => 'hide' in d)).toBe(false);
-		expect(defs.some((d) => 'hide' in d)).toBe(false);
+		expect(cols0(toColDefs(columns, undefined, { hideNumbers: true })).map((d) => d.hide)).toEqual([
+			true,
+			undefined,
+			undefined
+		]);
+		expect(cols0(toColDefs(columns)).some((d) => 'hide' in d)).toBe(false);
+		expect(cols.some((d) => 'hide' in d)).toBe(false);
 	});
 	it("names every column's sort so applying the definitions twice gives the same sort", () => {
 		const by = (id: string, list: ReturnType<typeof toColDefs>) => {
-			const d = list.find((x) => x.colId === id);
+			const d = cols0(list).find((x) => x.colId === id);
 			return [d?.sort, d?.sortIndex];
 		};
 		const two = toColDefs(columns, [
@@ -130,14 +142,21 @@ describe('column mapping', () => {
 		// one spec is a list of one, and no spec leaves no column sorted
 		expect(by('name', defs)).toEqual(['asc', 0]);
 		expect(by('dmg', defs)).toEqual([null, null]);
-		expect(toColDefs(columns).map((d) => [d.sort, d.sortIndex])).toEqual([[null, null], [null, null], [null, null]]);
+		expect(cols0(toColDefs(columns)).map((d) => [d.sort, d.sortIndex])).toEqual([
+			[null, null],
+			[null, null],
+			[null, null]
+		]);
 	});
 });
 
 describe('client', () => {
 	it('posts the body and returns the table', async () => {
 		const fetchFn = vi.fn(async () => new Response(JSON.stringify({ columns, rows: [row] })));
-		const t = await createEvaluateClient(fetchFn as unknown as typeof fetch).evaluate('weapons', { global_filter: DEFAULT_FILTER, options: {} });
+		const t = await createEvaluateClient(fetchFn as unknown as typeof fetch).evaluate('weapons', {
+			global_filter: DEFAULT_FILTER,
+			options: {}
+		});
 		expect(t.rows).toHaveLength(1);
 		const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
 		expect(url).toBe('/api/evaluate/weapons');
@@ -145,13 +164,17 @@ describe('client', () => {
 	});
 	it('reports the server reason', async () => {
 		const fetchFn = vi.fn(async () => new Response('pick a class and race', { status: 422 }));
-		await expect(createEvaluateClient(fetchFn as unknown as typeof fetch).evaluate('spells', { global_filter: DEFAULT_FILTER, options: {} })).rejects.toMatchObject({
-			status: 422,
-			message: 'pick a class and race'
-		});
+		await expect(
+			createEvaluateClient(fetchFn as unknown as typeof fetch).evaluate('spells', {
+				global_filter: DEFAULT_FILTER,
+				options: {}
+			})
+		).rejects.toMatchObject({ status: 422, message: 'pick a class and race' });
 		expect(new EvaluateError(400, 'x').name).toBe('EvaluateError');
 	});
 });
+
+const ids = (list: ReturnType<typeof toColDefs>) => list.map((d) => ('children' in d ? d.groupId : d.colId));
 
 describe('levels ahead column', () => {
 	const later: EvalRow = { ...row, number: 8, unlock_level: 35 };
@@ -162,8 +185,8 @@ describe('levels ahead column', () => {
 		expect(unlockText(later)).toBe('at 35');
 		expect(unlockText(row)).toBe('');
 		const defs = toColDefs(columns, undefined, { table });
-		expect(defs.map((d) => d.colId)).toEqual(['num', 'name', 'unlock', 'dmg']);
-		const unlock = defs[2];
+		expect(ids(defs)).toEqual(['num', 'name', 'unlock', 'dmg']);
+		const unlock = defs[2] as ColDef<EvalRow>;
 		expect(unlock.headerName).toBe('Unlocks at');
 		expect(unlock.type).toBe('rightAligned');
 		expect((unlock.valueGetter as Getter)({ data: later })).toBe(35);
@@ -174,12 +197,16 @@ describe('levels ahead column', () => {
 		expect(render({ data: row })).toBe('');
 		expect(render({ data: later })).toBe('<span class="ts-badge">at 35</span>');
 		expect([unlock.sort, unlock.sortIndex]).toEqual([null, null]);
-		const sorted = toColDefs(columns, [{ col: 'unlock', dir: 'asc' }], { table }).find((d) => d.colId === 'unlock');
+		const sorted = toColDefs(columns, [{ col: 'unlock', dir: 'asc' }], { table }).find(
+			(d) => 'colId' in d && d.colId === 'unlock'
+		) as ColDef<EvalRow> | undefined;
 		expect([sorted?.sort, sorted?.sortIndex]).toEqual(['asc', 0]);
-		expect(toColDefs(columns, undefined, { table: { columns, rows: [row] } }).some((d) => d.colId === 'unlock')).toBe(
-			false
-		);
-		expect(toColDefs(columns).some((d) => d.colId === 'unlock')).toBe(false);
+		expect(
+			toColDefs(columns, undefined, { table: { columns, rows: [row] } }).some(
+				(d) => 'colId' in d && d.colId === 'unlock'
+			)
+		).toBe(false);
+		expect(toColDefs(columns).some((d) => 'colId' in d && d.colId === 'unlock')).toBe(false);
 	});
 
 	it('rows that unlock come first whichever way the column is sorted', () => {
@@ -190,9 +217,90 @@ describe('levels ahead column', () => {
 		// the column hands the grid's direction on (its comparator's fifth argument), or a descending sort
 		// would put the rows without a level on top
 		type Order = (a: unknown, b: unknown, nodeA: unknown, nodeB: unknown, descending: boolean) => number;
-		const order = toColDefs(columns, undefined, { table }).find((d) => d.colId === 'unlock')?.comparator as Order;
+		const unlockDef = toColDefs(columns, undefined, { table }).find(
+			(d) => 'colId' in d && d.colId === 'unlock'
+		) as ColDef<EvalRow>;
+		const order = unlockDef.comparator as Order;
 		expect(order(null, 35, undefined, undefined, true)).toBeLessThan(0);
 		expect(order(undefined, 35, undefined, undefined, false)).toBeGreaterThan(0);
 		expect(order(31, 35, undefined, undefined, true)).toBeLessThan(0);
+	});
+});
+
+describe('vs worn columns', () => {
+	const compared = [
+		{ id: 'ac', header: 'AC', of: 'ac', better: 'higher' as const },
+		{ id: 'enc', header: 'Enc', of: 'enc', better: 'lower' as const }
+	];
+	const withVs = (n: number, deltas: number[], worn = 99): EvalRow => ({
+		...row,
+		number: n,
+		vs_worn: { slot: 1, worn, deltas, upgrade: true }
+	});
+	const table: EvalTable = { columns, rows: [row], vs_worn: { columns: compared, worn: [] } };
+	type Fn = (p: { data?: EvalRow; valueFormatted?: string | null }) => unknown;
+
+	it('words a difference with its sign', () => {
+		expect(deltaText(0)).toBe('0');
+		expect(deltaText(1.5)).toBe('+1.5');
+		expect(deltaText(-20)).toBe('\u221220');
+		expect(deltaText(0.25)).toBe('+0.25');
+		expect(deltaText(3)).toBe('+3');
+	});
+
+	it('colours a difference by which way is better', () => {
+		const align = 'ag-right-aligned-cell';
+		expect(deltaClasses(2, 'higher')).toEqual([align, 'ts-cell-positive']);
+		expect(deltaClasses(0, 'higher')).toEqual([align, 'ts-cell-muted']);
+		expect(deltaClasses(-2, 'higher')).toEqual([align, 'ts-cell-negative']);
+		expect(deltaClasses(2, 'lower')).toEqual([align, 'ts-cell-negative']);
+		expect(deltaClasses(0, 'lower')).toEqual([align, 'ts-cell-muted']);
+		expect(deltaClasses(-2, 'lower')).toEqual([align, 'ts-cell-positive']);
+	});
+
+	it('adds the vs worn group after the name', () => {
+		const defs = toColDefs(columns, [{ col: 'vs_enc', dir: 'asc' }], { table });
+		expect(ids(defs)).toEqual(['num', 'name', 'vs_worn', 'dmg']);
+		const group = defs[2];
+		if (!('children' in group)) throw new Error('not a group');
+		expect(group.headerName).toBe('vs worn');
+		const kids = group.children as ColDef<EvalRow>[];
+		expect(kids.map((k) => k.colId)).toEqual(['vs_ac', 'vs_enc']);
+		expect(kids.map((k) => k.headerName)).toEqual([VS_WORN_WORDS.ac.label, VS_WORN_WORDS.enc.label]);
+		expect(kids[0].headerTooltip).toBe('Armour class, compared with what is worn in that slot');
+		expect([kids[1].sort, kids[1].sortIndex]).toEqual(['asc', 0]);
+		expect([kids[0].sort, kids[0].sortIndex]).toEqual([null, null]);
+		expect(kids[0].minWidth).toBe(64);
+
+		const better = withVs(8, [2, -1.5]);
+		const noVs = row;
+		const worn = withVs(99, [0, 0], 99);
+		const get = (k: ColDef<EvalRow>, f: 'valueGetter' | 'valueFormatter', r: EvalRow) => (k[f] as Fn)({ data: r });
+		expect(get(kids[0], 'valueGetter', better)).toBe(2);
+		expect(get(kids[1], 'valueFormatter', better)).toBe('\u22121.5');
+		expect(get(kids[0], 'valueGetter', noVs)).toBeNull();
+		expect(get(kids[0], 'valueFormatter', noVs)).toBe('');
+		expect(get(kids[0], 'valueFormatter', worn)).toBe('worn');
+		expect(get(kids[1], 'valueFormatter', worn)).toBe('');
+		expect(isWornRow(worn)).toBe(true);
+		expect(isWornRow(better)).toBe(false);
+		expect(isWornRow(noVs)).toBe(false);
+		expect((kids[0].cellRenderer as Fn)({ data: worn })).toBe('<span class="ts-badge">worn</span>');
+		expect((kids[0].cellRenderer as Fn)({ data: better, valueFormatted: '+2' })).toBe('+2');
+		expect((kids[1].cellClass as Fn)({ data: better })).toEqual(['ag-right-aligned-cell', 'ts-cell-positive']);
+		expect((kids[1].cellClass as Fn)({ data: noVs })).toEqual(['ag-right-aligned-cell']);
+		expect((kids[0].getQuickFilterText as Fn)({ data: better })).toBe('');
+	});
+
+	it('no group without the server comparison', () => {
+		const bare = { columns, rows: [row] };
+		expect(ids(toColDefs(columns, undefined, { table: bare }))).toEqual(
+			ids(toColDefs(columns, undefined, { table })).filter((i) => i !== 'vs_worn')
+		);
+		expect(ids(toColDefs(columns, undefined, { table: { ...bare, vs_worn: { columns: [], worn: [] } } }))).toEqual([
+			'num',
+			'name',
+			'dmg'
+		]);
 	});
 });

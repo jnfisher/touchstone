@@ -1,7 +1,7 @@
 // The explorer lists as the server builds them (`POST /api/evaluate/{tab}`): MME's own columns and
 // cells for the current character. Nothing is computed here; this module only shapes the request,
 // maps the payload to grid columns and turns MME's cell colours into theme classes.
-import type { ColDef } from 'ag-grid-community';
+import type { ColDef, ColGroupDef } from 'ag-grid-community';
 import type { CharacterDoc } from './character';
 import { characterReady, wireFilter, type GlobalFilter, type WireFilter } from './globalfilter';
 import type { MonsterControls } from './monsters';
@@ -89,7 +89,16 @@ export interface EvalOptions {
 	upgrades_only?: boolean;
 }
 
-export const EVAL_TABS: readonly EvalTab[] = ['weapons', 'armour', 'spells', 'monsters', 'items', 'races', 'classes', 'shops'];
+export const EVAL_TABS: readonly EvalTab[] = [
+	'weapons',
+	'armour',
+	'spells',
+	'monsters',
+	'items',
+	'races',
+	'classes',
+	'shops'
+];
 
 export function isEvalTab(s: string): s is EvalTab {
 	return (EVAL_TABS as readonly string[]).includes(s);
@@ -197,6 +206,73 @@ function unlockColumn(): ColDef<EvalRow> {
 	};
 }
 
+/** A change as the "vs worn" columns word it: signed, at most two decimals, a true minus sign. */
+export function deltaText(n: number): string {
+	if (n === 0) return '0';
+	const body = String(Math.round(Math.abs(n) * 100) / 100);
+	return `${n > 0 ? '+' : '\u2212'}${body}`;
+}
+
+/** Green for a change the better way, red for the other, muted for none; the alignment class is named for the reason `cellClasses` gives. */
+export function deltaClasses(n: number, better: 'higher' | 'lower'): string[] {
+	if (n === 0) return ['ag-right-aligned-cell', 'ts-cell-muted'];
+	const good = better === 'higher' ? n > 0 : n < 0;
+	return ['ag-right-aligned-cell', good ? 'ts-cell-positive' : 'ts-cell-negative'];
+}
+
+/** Header words for the comparison ids the server sends; an unlisted id keeps the server's header. */
+export const VS_WORN_WORDS: Record<string, { label: string; hint: string }> = {
+	ac: { label: 'AC', hint: 'Armour class' },
+	dr: { label: 'DR', hint: 'Damage resistance' },
+	enc: { label: 'Weight', hint: 'Weight carried (encumbrance)' },
+	acc: { label: 'Accuracy', hint: 'Accuracy' },
+	crits: { label: 'Crits', hint: 'Critical hit chance' },
+	dmg_rnd: { label: 'Damage/round', hint: 'Damage per round for this character' },
+	speed: { label: 'Speed', hint: 'Attack speed (lower is faster)' }
+};
+
+/** The row is the item the character wears in its slot. */
+export function isWornRow(row: EvalRow): boolean {
+	return row.vs_worn !== undefined && row.vs_worn.worn === row.number;
+}
+
+function vsWornGroup(
+	vs: NonNullable<EvalTable['vs_worn']>,
+	sorted: (def: ColDef<EvalRow>) => ColDef<EvalRow>
+): ColGroupDef<EvalRow> {
+	const children = vs.columns.map((c, k) => {
+		const words = Object.hasOwn(VS_WORN_WORDS, c.id) ? VS_WORN_WORDS[c.id] : undefined;
+		const delta = (row: EvalRow | undefined) => row?.vs_worn?.deltas[k] ?? null;
+		const def: ColDef<EvalRow> = {
+			colId: `vs_${c.id}`,
+			headerName: words?.label ?? c.header,
+			type: 'rightAligned',
+			filter: 'agNumberColumnFilter',
+			valueGetter: (p) => delta(p.data),
+			valueFormatter: (p) => {
+				if (!p.data) return '';
+				if (isWornRow(p.data)) return k === 0 ? 'worn' : '';
+				const d = delta(p.data);
+				return d === null ? '' : deltaText(d);
+			},
+			cellClass: (p) => {
+				const d = p.data && !isWornRow(p.data) ? delta(p.data) : null;
+				return d === null ? ['ag-right-aligned-cell'] : deltaClasses(d, c.better);
+			},
+			// the quick search matches MME's cells, not this page's additions
+			getQuickFilterText: () => ''
+		};
+		if (words) def.headerTooltip = `${words.hint}, compared with what is worn in that slot`;
+		if (k === 0) {
+			def.minWidth = 64;
+			def.cellRenderer = (p: { data?: EvalRow; valueFormatted?: string | null }) =>
+				p.data && isWornRow(p.data) ? '<span class="ts-badge">worn</span>' : (p.valueFormatted ?? '');
+		}
+		return sorted(def);
+	});
+	return { groupId: 'vs_worn', headerName: 'vs worn', children };
+}
+
 /**
  * Grid columns for a payload: sort and filter by `sort`, show `text`. Every column's sort is named, the
  * unsorted ones as none, so applying the definitions again leaves exactly the sort they name: the grid
@@ -206,7 +282,7 @@ export function toColDefs(
 	columns: EvalColumn[],
 	sort?: SortSpec | readonly SortSpec[],
 	opts: { hideNumbers?: boolean; table?: EvalTable } = {}
-): ColDef<EvalRow>[] {
+): (ColDef<EvalRow> | ColGroupDef<EvalRow>)[] {
 	const sorts: readonly SortSpec[] = sort === undefined ? [] : 'col' in sort ? [sort] : sort;
 	const sorted = (def: ColDef<EvalRow>) => {
 		const at = sorts.findIndex((s) => s.col === def.colId);
@@ -214,7 +290,7 @@ export function toColDefs(
 		def.sortIndex = at < 0 ? null : at;
 		return def;
 	};
-	const defs = columns.map((c, i) => {
+	const defs: (ColDef<EvalRow> | ColGroupDef<EvalRow>)[] = columns.map((c, i) => {
 		const def: ColDef<EvalRow> = {
 			colId: c.id,
 			headerName: c.header,
@@ -236,6 +312,12 @@ export function toColDefs(
 	if (opts.table?.rows.some((r) => r.unlock_level !== undefined)) {
 		const name = columns.findIndex((c) => c.id === 'name');
 		defs.splice(name + 1, 0, sorted(unlockColumn()));
+	}
+	const vs = opts.table?.vs_worn;
+	if (vs && vs.columns.length > 0) {
+		const after = defs.some((d) => 'colId' in d && d.colId === 'unlock') ? 'unlock' : 'name';
+		const at = defs.findIndex((d) => 'colId' in d && d.colId === after);
+		defs.splice(at + 1, 0, vsWornGroup(vs, sorted));
 	}
 	return defs;
 }

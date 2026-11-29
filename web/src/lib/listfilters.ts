@@ -122,6 +122,7 @@ function weaponDefs(ctx: SpecContext): FilterDef[] {
 		{ id: 'magic', param: 'magic', kind: 'number', label: 'Magic level at least', min: 0, max: 100 },
 		{ id: 'non_magic', param: 'nonmagic', kind: 'toggle', label: 'Non-magical only' },
 		{ id: 'backstab', param: 'bs', kind: 'toggle', label: 'Can backstab' },
+		UPGRADES,
 		{ id: 'min_damage', param: 'dmg', kind: 'number', label: 'Damage per round at least', min: 0, max: 99999 },
 		...abilityDefs(ctx),
 		{
@@ -175,6 +176,14 @@ function weaponDefs(ctx: SpecContext): FilterDef[] {
 	];
 }
 
+const UPGRADES: FilterDef = {
+	id: 'upgrades',
+	param: 'up',
+	kind: 'toggle',
+	label: 'Upgrades only',
+	hint: 'Only items better than what is worn in their slot. Needs a character in Usable by.'
+};
+
 function weaponOptions(values: FilterValues): EvalOptions {
 	const defs = weaponDefs({ abilities: [] });
 	const on = (id: string) => isActive(defs, values, id);
@@ -187,7 +196,8 @@ function weaponOptions(values: FilterValues): EvalOptions {
 	if (on('magic')) weapons.magic_level = values.magic as number;
 	if (on('non_magic')) weapons.non_magic = true;
 	if (on('backstab')) weapons.backstab_only = true;
-	const out: EvalOptions = { ...(Object.keys(weapons).length > 0 ? { weapons } : {}) };
+	const out: EvalOptions = { vs_worn: true, ...(Object.keys(weapons).length > 0 ? { weapons } : {}) };
+	if (on('upgrades')) out.upgrades_only = true;
 	if (on('combat')) {
 		out.calc_combat = true;
 		if (on('attack')) out.attack = Number(values.attack);
@@ -235,6 +245,7 @@ function armourDefs(ctx: SpecContext): FilterDef[] {
 		{ id: 'kind', param: 'kind', kind: 'select', label: 'Armour type', options: opts(kinds) },
 		{ id: 'no_limited', param: 'nolimit', kind: 'toggle', label: 'Hide limited items' },
 		{ id: 'non_magic', param: 'nonmagic', kind: 'toggle', label: 'Non-magical only' },
+		UPGRADES,
 		...abilityDefs(ctx)
 	];
 }
@@ -247,7 +258,12 @@ function armourOptions(values: FilterValues): EvalOptions {
 	if (on('kind')) armour.types = [values.kind as string];
 	if (on('no_limited')) armour.no_limit = true;
 	if (on('non_magic')) armour.non_magic = true;
-	return { ...(Object.keys(armour).length > 0 ? { armour } : {}), ...abilityOptions(defs, values) };
+	return {
+		vs_worn: true,
+		...(on('upgrades') ? { upgrades_only: true } : {}),
+		...(Object.keys(armour).length > 0 ? { armour } : {}),
+		...abilityOptions(defs, values)
+	};
 }
 
 export const LIST_FILTERS: Partial<Record<EvalTab, ListFilterSpec>> = {

@@ -259,7 +259,12 @@ its popover holds the old global filter (use the active character, or a class, r
 alignment of its own, and the least item level), which is still kept per browser and still sent by
 every list and pane, and "levels ahead", which is per link (`ahead=5`) and is sent as the global
 filter's `level_ahead` only while the character is mirrored. A row that is listed only because of
-levels ahead shows the level it unlocks at in a sortable "Unlocks at" column.
+levels ahead shows the level it unlocks at in a sortable "Unlocks at" column. Weapons and Armour also
+ask the server for "vs worn": while a character is in use it compares the cells of each row with those
+of the item worn in that slot, and the web shows the differences in a "vs worn" column group after
+the name (better in green, worse in red, the worn item itself badged), where "Upgrades only" keeps
+the rows the server calls better than what is worn. A finger item is compared with the first empty
+finger, else the first, and a wrist item with the first wrist.
 
 **Search.** Not written yet (U-022).
 
