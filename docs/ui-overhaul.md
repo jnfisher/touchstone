@@ -168,7 +168,13 @@ streak) plus the eye colour, so it reads at 16 px and in both themes.
   found, database unreachable), working (a calculation is running).
 - **Where:** favicon and wordmark always; empty, loading and error states; the search palette; the
   status popover. Never inside lists, tiles or tables.
-- Drawn as SVG by hand in `web/src/lib/components/brand/`; not generated art.
+- The mark, favicon and app icon are drawn as SVG by hand in `web/src/lib/components/brand/`.
+- Basil is painted: the four poses were generated on magi with Z-Image Turbo (as the item
+  art), keyed off a green background onto transparency and committed as
+  `web/src/lib/assets/basil/<pose>.webp` (256 px). `Basil` shows the painting from 32 px up and the
+  hand-drawn SVG below that, where a painting is mush (the search palette's 20 px icon). The
+  working pose nods instead of glinting its streak. The README banner (`docs/images/banner.jpg`)
+  is from the same model.
 
 ## Cut list
 
