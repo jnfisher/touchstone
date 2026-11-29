@@ -1,14 +1,18 @@
 <script lang="ts">
 	import { api, type ExpRow } from '$lib/api';
+	import { validMarkup } from '$lib/builder';
 	import { Input } from '$lib/components/ui/input';
 
 	let { race, class: cls }: { race: number; class: number } = $props();
 
-	let markup = $state(0);
+	// null while the box is empty
+	let markup = $state<number | null>(0);
 	let rows = $state.raw<ExpRow[]>([]);
 	let error = $state<string>();
 	// Answers can arrive out of order while the markup is typed; only the last request counts.
 	let ticket = 0;
+	// The pair the rows on show were asked for.
+	let shown: { race: number; class: number } | undefined;
 
 	$effect(() => {
 		const r = race;
@@ -20,11 +24,18 @@
 			error = undefined;
 			return;
 		}
+		// A box that is empty or half typed keeps the table it had (the server refuses such a markup),
+		// unless that table is another pair's.
+		if (!validMarkup(m)) {
+			if (shown && (shown.race !== r || shown.class !== c)) rows = [];
+			return;
+		}
 		api
 			.expTable({ race: r, class: c, from: 1, to: 255, markup: m })
 			.then((d) => {
 				if (mine !== ticket) return;
 				rows = d.rows;
+				shown = { race: r, class: c };
 				error = undefined;
 			})
 			.catch((e) => {

@@ -248,7 +248,9 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
   tab; the Rooms tab's own checkbox is gone. The monster-heal text of the character's combat setup still shows record
   numbers (it passes false; follow-up).
 - The Spells list's "remove filters" call (the Spell Book's) and the Kai auto-learn switch are not endpoint options.
-- The class/race builder's text is shrunk (8 to 12 px) to fit the detail pane instead of scrolling; the text is unchanged.
+- The class/race builder's text box is not shown (U-033b): the class and race views show its numbers as a table (exp, hit
+  points and swings at the four levels) and the exp chart and HP roll as facts. `GET /api/class-race-builder` still returns
+  MME's text, unchanged.
 
 ## Options menu and shell (P4-31)
 

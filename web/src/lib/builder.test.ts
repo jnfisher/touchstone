@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BuildStep, ClassRaceBuild } from './api';
-import { buildView, otherOptions, pairFor, spellbookNote } from './builder';
+import { buildView, otherOptions, pairFor, spellbookNote, validMarkup } from './builder';
 
 describe('builder helpers', () => {
 	it('pairs the selected row with the picked one', () => {
@@ -78,6 +78,12 @@ describe('builder helpers', () => {
 		expect(v.show).toEqual({ exp: false, hp: false, speed: false });
 		expect([v.expChart, v.hpRoll]).toEqual(['', '']);
 		expect(v.rows[0]).toEqual({ level: 1, exp: '', health: '', hp: '', weapon: '', agility: '', swings: '', damage: '' });
+	});
+
+	it('takes a whole markup of up to three digits', () => {
+		expect([0, 5, 999].every(validMarkup)).toBe(true);
+		// an emptied box, a half-typed fraction, a sign and a fourth digit
+		expect([null, 1.5, -1, 1000, Number.NaN].some(validMarkup)).toBe(false);
 	});
 
 	it('lists the named rows as options', () => {

@@ -21,6 +21,11 @@ export function pairFor(kind: 'race' | 'class', selected: number, picked: number
 	return kind === 'race' ? { race: selected, class: other } : { race: other, class: selected };
 }
 
+/** A trainer markup the exp request can carry: a whole percent of up to three digits. */
+export function validMarkup(m: number | null): m is number {
+	return m !== null && Number.isInteger(m) && m >= 0 && m <= 999;
+}
+
 export interface BuildRow {
 	level: number;
 	exp: string;

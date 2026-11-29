@@ -44,8 +44,8 @@ pub(crate) fn class(env: &AbilityEnv, c: &Class, listed: bool) -> ClassJson {
     ClassJson {
         // The Classes list's figures (AddClass2LV): the stored `MaxHits` is the width of the roll,
         // so a tile built from the raw columns would disagree with the list row beside it.
-        exp_pct: c.exp_table + 100,
-        combat: c.combat_lvl - 2,
+        exp_pct: c.exp_table.saturating_add(100),
+        combat: c.combat_lvl.saturating_sub(2),
         hp_min: get_class_min_hp(Some(c)),
         hp_max: get_class_max_hp(Some(c)),
         weapon: code_label(

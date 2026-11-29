@@ -251,12 +251,18 @@ fn builder_numbers_mirror_the_text() {
                 line.contains("HP @ LVL "),
                 "{id} row {x}"
             );
+            assert_eq!(s.hp_min.is_some(), s.health.is_some(), "{id} row {x}");
+            assert_eq!(s.hp_max.is_some(), s.health.is_some(), "{id} row {x}");
             if let (Some(health), Some(lo), Some(hi)) = (s.health, s.hp_min, s.hp_max) {
                 let want = format!("HP @ LVL {}/{} HEA: {}-{}", s.level, health, lo, hi);
                 assert!(line.contains(&want), "{id} row {x}: {line:?}");
                 hp_rows += 1;
             }
             assert_eq!(s.agility.is_some(), line.contains(" AGI: "), "{id} row {x}");
+            for part in [s.damage, s.weapon_speed, s.weapon_damage] {
+                assert_eq!(part.is_some(), s.agility.is_some(), "{id} row {x}");
+            }
+            assert_eq!(s.swings.is_some(), s.agility.is_some(), "{id} row {x}");
             if let (Some(agi), Some(swings), Some(damage), Some(speed), Some(wd)) = (
                 s.agility,
                 s.swings,

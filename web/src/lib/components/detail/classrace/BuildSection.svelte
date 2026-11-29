@@ -19,6 +19,10 @@
 	let ticket = 0;
 
 	const pair = $derived(pairFor(kind, number, picked === undefined ? undefined : Number(picked)));
+	// The pair is a new object whenever anything it reads is set again (the host's context is one);
+	// the requests follow the two numbers.
+	const cls = $derived(pair.class);
+	const race = $derived(pair.race);
 	const view = $derived(build ? buildView(build) : undefined);
 	const head = $derived(
 		view
@@ -47,7 +51,8 @@
 	});
 
 	$effect(() => {
-		const { class: c, race: r } = pair;
+		const c = cls;
+		const r = race;
 		if (picked === undefined) return;
 		const mine = ++ticket;
 		api
@@ -58,7 +63,10 @@
 				error = b.error ?? undefined;
 			})
 			.catch((e) => {
-				if (mine === ticket) error = e instanceof Error ? e.message : String(e);
+				if (mine !== ticket) return;
+				// the numbers on show are those of another pair than the picker now names
+				build = undefined;
+				error = e instanceof Error ? e.message : String(e);
 			});
 	});
 
@@ -105,7 +113,8 @@
 							</tr>
 						</thead>
 						<tbody>
-							{#each view.rows as r (r.level)}
+							<!-- By position: two steps can be the same level (a world whose average level is low). -->
+							{#each view.rows as r, i (i)}
 								<tr class="border-t">
 									<td class="num px-2 py-0.5 text-right">{r.level}</td>
 									{#if view.show.exp}<td class="num px-2 py-0.5 text-right">{r.exp}</td>{/if}
@@ -130,6 +139,6 @@
 		{/if}
 	</DetailSection>
 	<DetailSection title="Exp by level">
-		<ExpLevels race={pair.race} class={pair.class} />
+		<ExpLevels {race} class={cls} />
 	</DetailSection>
 </div>
