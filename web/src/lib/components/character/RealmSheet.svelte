@@ -87,7 +87,7 @@
 	{#if detail.unmapped.length}
 		<div class="border-warning bg-warning/10 rounded-lg border p-3 text-sm" data-testid="sheet-unmapped">
 			<div class="text-warning mb-1 font-medium">Unmapped ({detail.unmapped.length})</div>
-			<p class="text-muted-foreground mb-1 text-xs">These count in the game but have no place in MME's model, so touchstone's calculation leaves them out.</p>
+			<p class="text-muted-foreground mb-1 text-xs">These count in the game but have no place in touchstone's model, so its calculation leaves them out.</p>
 			<ul class="space-y-0.5">
 				{#each detail.unmapped as u, i (i)}
 					<li><span class="font-medium">{u.name}</span> <span class="text-muted-foreground">({u.kind}): {u.reason}</span></li>
@@ -129,7 +129,7 @@
 			</div>
 			{#if stored.length}
 				<p class="text-muted-foreground mt-3 text-xs">
-					Also stored by the game (no counterpart in MME):
+					Also stored by the game (touchstone has no counterpart):
 					{#each stored as s, i (s.label)}{i ? ', ' : ' '}{s.label} {s.value}{/each}.
 				</p>
 			{/if}

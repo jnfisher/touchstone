@@ -140,12 +140,12 @@
 	const en = $derived(form.enabled);
 	const monsterOff = $derived(en !== null && !en.monster_list);
 	const attackerOptions: { value: HitAttacker; label: string }[] = [
-		{ value: 'character', label: 'Current Char.' },
+		{ value: 'character', label: 'Current character' },
 		{ value: 'monster', label: 'Monster' },
 		{ value: 'manual', label: 'Manual' }
 	];
 	const defenderOptions: { value: HitDefender; label: string }[] = [
-		{ value: 'character', label: 'vs Char.' },
+		{ value: 'character', label: 'vs character' },
 		{ value: 'monster', label: 'vs Mob' },
 		{ value: 'player', label: 'vs Player' },
 		{ value: 'manual', label: 'Manual' }
@@ -286,9 +286,9 @@
 						<Field label="Dodge" bind:value={form.character.dodge} oninput={charEdited} disabled={locked} testid="hit-char-dodge" />
 						<Field label="Prot. Evil" bind:value={form.character.protEvil} oninput={charEdited} disabled={locked} testid="hit-char-prot-evil" />
 						<Field label="Stealth" bind:value={form.character.stealth} oninput={charEdited} disabled={locked} testid="hit-char-stealth" />
-						<Field label="BS Accuracy" bind:value={form.character.bsAccuracy} oninput={charEdited} disabled={locked} testid="hit-char-bs-accuracy" />
+						<Field label="Backstab accuracy" bind:value={form.character.bsAccuracy} oninput={charEdited} disabled={locked} testid="hit-char-bs-accuracy" />
 						<Field label="Agility" bind:value={form.character.agility} oninput={charEdited} disabled={locked} testid="hit-char-agility" />
-						<Field label="Shadow AC" bind:value={form.character.shadowAc} oninput={charEdited} disabled={locked} testid="hit-char-shadow-ac" hint="The AC a shadow form adds; taken off AC vs Char." />
+						<Field label="Shadow AC" bind:value={form.character.shadowAc} oninput={charEdited} disabled={locked} testid="hit-char-shadow-ac" hint="The AC a shadow form adds; taken off the character's AC" />
 					</div>
 					<label class="flex flex-col gap-1">
 						<span class={labelCls}>Class</span>
@@ -311,7 +311,7 @@
 								disabled={locked}
 							/>
 						</label>
-						<Field label="Accy adj." bind:value={form.character.accyAdj} oninput={charEdited} disabled={locked} testid="hit-char-accy-adj" />
+						<Field label="Accuracy adjustment" bind:value={form.character.accyAdj} oninput={charEdited} disabled={locked} testid="hit-char-accy-adj" />
 					</div>
 					<WeaponPicker
 						choices={bsWeapons}
@@ -360,8 +360,8 @@
 				</div>
 			</div>
 			<p class="text-muted-foreground mt-6 max-w-prose text-xs">
-				Each box and option works as in MME: picking Current Char., a monster or a player fills the boxes
-				in; Manual leaves them for you. A starred minimum means the defender's class changes it. The
+				Picking the current character, a monster or a player fills the boxes in; Manual leaves them for
+				you. A starred minimum means the defender's class changes it. The
 				character's numbers come from the Character tab while "Use current character" is on, and are typed in otherwise. Vile ward and
 				the evilness list are GreaterMUD-only and not shown.
 			</p>

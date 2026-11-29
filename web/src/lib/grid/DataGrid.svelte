@@ -13,6 +13,7 @@
 	import { isPhone } from '$lib/layout';
 	import { sortsOf, type SortSpec } from '$lib/urlstate';
 	import { getViewStore } from '$lib/view.svelte';
+	import { copyHeader } from '$lib/wording';
 	import { clampWidth, findNext, fitWidth, isRightAligned, loadWidths, saveWidths, toTsv, type Measure, type Widths } from './helpers';
 	import { PADS, gridThemeParams } from './theme';
 
@@ -169,7 +170,7 @@
 			cols.map((c) => String(api!.getCellValue({ rowNode: n, colKey: c.getColId(), useFormatter: true }) ?? ''))
 		);
 		if (!rows.length) return false;
-		const text = toTsv(cols.map((c) => c.getColDef().headerName ?? c.getColId()), rows);
+		const text = toTsv(cols.map((c) => copyHeader(c.getColDef()) || c.getColId()), rows);
 		void navigator.clipboard?.writeText(text).catch(() => {});
 		return true;
 	}

@@ -232,7 +232,7 @@
 				</div>
 			</div>
 			<div class="flex flex-wrap items-end gap-x-5 gap-y-2">
-				<label class="flex flex-col gap-1" title="How many of the best weapons by each attack are simulated; the rest are ruled out by MME's own damage figure">
+				<label class="flex flex-col gap-1" title="How many of the best weapons by each attack are simulated; the rest are ruled out by the averaged damage formula">
 					<span class={labelCls}>Shortlist</span>
 					<SimpleSelect
 						data-testid="wsim-candidates"
@@ -382,7 +382,7 @@
 												<tr class="border-b">
 													<th class="{th} text-left"></th>
 													<th class={th} title="Mean of the simulated rounds">Avg</th>
-													<th class={th} title="MME's damage a round for the same attack">MME</th>
+													<th class={th} title="The averaged damage formula for the same attack">Formula</th>
 													<th class={th} title="One round in ten deals this or less">Low</th>
 													<th class={th}>Median</th>
 													<th class={th} title="One round in ten deals this or more">High</th>

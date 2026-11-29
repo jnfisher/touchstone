@@ -25,7 +25,7 @@ import {
 const columns = [
 	{ id: 'num', header: '#', numeric: true },
 	{ id: 'name', header: 'Name', numeric: false },
-	{ id: 'dmg', header: 'Dmg/1st', numeric: true }
+	{ id: 'dmg_1st', header: 'Dmg/1st', numeric: true }
 ];
 const row: EvalRow = {
 	number: 7,
@@ -80,7 +80,7 @@ describe('request', () => {
 const cols0 = (list: ReturnType<typeof toColDefs>) => list.filter((d): d is ColDef<EvalRow> => !('children' in d));
 
 describe('column mapping', () => {
-	const defs = toColDefs(columns, { col: 'name', dir: 'asc' });
+	const defs = toColDefs('weapons', columns, { col: 'name', dir: 'asc' });
 	const cols = cols0(defs);
 	const get = (i: number, field: 'valueGetter' | 'valueFormatter') =>
 		(cols[i][field] as (p: { data: EvalRow }) => unknown)({ data: row });
@@ -91,6 +91,12 @@ describe('column mapping', () => {
 		expect(get(1, 'valueGetter')).toBe('Sword');
 		expect(cols[2].filter).toBe('agNumberColumnFilter');
 		expect(cols[1].sort).toBe('asc');
+	});
+	it('words the header and keeps MME\'s for copying', () => {
+		// fn columns of bin/touchstone/src/evaluate.rs: the weapon list's tagged "Dmg/1st" column
+		expect(cols[2].headerName).toBe('First round');
+		expect(cols[2].headerTooltip).toBe('Damage in the first round');
+		expect(cols[2].context).toEqual({ mmeHeader: 'Dmg/1st' });
 	});
 	it('sorts text without regard to case, as MME does', () => {
 		const cmp = cols[1].comparator as (a: string, b: string) => number;
@@ -120,8 +126,8 @@ describe('column mapping', () => {
 		expect(cellClasses(true, undefined, 'num')).toContain('ts-cell-muted');
 		const cls = cols[0].cellClass as (p: { data: EvalRow }) => string[];
 		expect(cls({ data: row })).toEqual(['ag-right-aligned-cell', 'ts-cell-muted']);
-		expect(cols0(toColDefs(columns, undefined, { hideNumbers: true })).map((d) => d.hide)).toEqual([true, undefined, undefined]);
-		expect(cols0(toColDefs(columns)).some((d) => 'hide' in d)).toBe(false);
+		expect(cols0(toColDefs('weapons', columns, undefined, { hideNumbers: true })).map((d) => d.hide)).toEqual([true, undefined, undefined]);
+		expect(cols0(toColDefs('weapons', columns)).some((d) => 'hide' in d)).toBe(false);
 		expect(cols.some((d) => 'hide' in d)).toBe(false);
 	});
 	it("names every column's sort so applying the definitions twice gives the same sort", () => {
@@ -129,18 +135,18 @@ describe('column mapping', () => {
 			const d = cols0(list).find((x) => x.colId === id);
 			return [d?.sort, d?.sortIndex];
 		};
-		const two = toColDefs(columns, [
-			{ col: 'dmg', dir: 'desc' },
+		const two = toColDefs('weapons', columns, [
+			{ col: 'dmg_1st', dir: 'desc' },
 			{ col: 'name', dir: 'asc' }
 		]);
-		expect(by('dmg', two)).toEqual(['desc', 0]);
+		expect(by('dmg_1st', two)).toEqual(['desc', 0]);
 		expect(by('name', two)).toEqual(['asc', 1]);
 		// null, not undefined: the grid keeps the sort of a column whose definition says nothing
 		expect(by('num', two)).toEqual([null, null]);
 		// one spec is a list of one, and no spec leaves no column sorted
 		expect(by('name', defs)).toEqual(['asc', 0]);
-		expect(by('dmg', defs)).toEqual([null, null]);
-		expect(cols0(toColDefs(columns)).map((d) => [d.sort, d.sortIndex])).toEqual([[null, null], [null, null], [null, null]]);
+		expect(by('dmg_1st', defs)).toEqual([null, null]);
+		expect(cols0(toColDefs('weapons', columns)).map((d) => [d.sort, d.sortIndex])).toEqual([[null, null], [null, null], [null, null]]);
 	});
 });
 
@@ -173,8 +179,8 @@ describe('levels ahead column', () => {
 	it('adds the Unlocks column after the name when a row unlocks later', () => {
 		expect(unlockText(later)).toBe('at 35');
 		expect(unlockText(row)).toBe('');
-		const defs = toColDefs(columns, undefined, { table });
-		expect(ids(defs)).toEqual(['num', 'name', 'unlock', 'dmg']);
+		const defs = toColDefs('weapons', columns, undefined, { table });
+		expect(ids(defs)).toEqual(['num', 'name', 'unlock', 'dmg_1st']);
 		const unlock = defs[2] as ColDef<EvalRow>;
 		expect(unlock.headerName).toBe('Unlocks at');
 		expect(unlock.type).toBe('rightAligned');
@@ -186,16 +192,16 @@ describe('levels ahead column', () => {
 		expect(render({ data: row })).toBe('');
 		expect(render({ data: later })).toBe('<span class="ts-badge">at 35</span>');
 		expect([unlock.sort, unlock.sortIndex]).toEqual([null, null]);
-		const sorted = toColDefs(columns, [{ col: 'unlock', dir: 'asc' }], { table }).find(
+		const sorted = toColDefs('weapons', columns, [{ col: 'unlock', dir: 'asc' }], { table }).find(
 			(d) => 'colId' in d && d.colId === 'unlock'
 		) as ColDef<EvalRow> | undefined;
 		expect([sorted?.sort, sorted?.sortIndex]).toEqual(['asc', 0]);
 		expect(
-			toColDefs(columns, undefined, { table: { columns, rows: [row] } }).some(
+			toColDefs('weapons', columns, undefined, { table: { columns, rows: [row] } }).some(
 				(d) => 'colId' in d && d.colId === 'unlock'
 			)
 		).toBe(false);
-		expect(toColDefs(columns).some((d) => 'colId' in d && d.colId === 'unlock')).toBe(false);
+		expect(toColDefs('weapons', columns).some((d) => 'colId' in d && d.colId === 'unlock')).toBe(false);
 	});
 
 	it('rows that unlock come first whichever way the column is sorted', () => {
@@ -206,7 +212,7 @@ describe('levels ahead column', () => {
 		// the column hands the grid's direction on (its comparator's fifth argument), or a descending sort
 		// would put the rows without a level on top
 		type Order = (a: unknown, b: unknown, nodeA: unknown, nodeB: unknown, descending: boolean) => number;
-		const unlockDef = toColDefs(columns, undefined, { table }).find(
+		const unlockDef = toColDefs('weapons', columns, undefined, { table }).find(
 			(d) => 'colId' in d && d.colId === 'unlock'
 		) as ColDef<EvalRow>;
 		const order = unlockDef.comparator as Order;
@@ -248,8 +254,8 @@ describe('vs worn columns', () => {
 	});
 
 	it('adds the vs worn group after the name', () => {
-		const defs = toColDefs(columns, [{ col: 'vs_enc', dir: 'asc' }], { table });
-		expect(ids(defs)).toEqual(['num', 'name', 'vs_worn', 'dmg']);
+		const defs = toColDefs('weapons', columns, [{ col: 'vs_enc', dir: 'asc' }], { table });
+		expect(ids(defs)).toEqual(['num', 'name', 'vs_worn', 'dmg_1st']);
 		const group = defs[2];
 		if (!('children' in group)) throw new Error('not a group');
 		expect(group.headerName).toBe('vs worn');
@@ -296,15 +302,15 @@ describe('vs worn columns', () => {
 
 	it('the group follows the Unlocks at column when levels ahead added one', () => {
 		const later: EvalRow = { ...row, number: 8, unlock_level: 35 };
-		const defs = toColDefs(columns, undefined, { table: { ...table, rows: [withVs(1, [2, -3]), later] } });
-		expect(ids(defs)).toEqual(['num', 'name', 'unlock', 'vs_worn', 'dmg']);
+		const defs = toColDefs('weapons', columns, undefined, { table: { ...table, rows: [withVs(1, [2, -3]), later] } });
+		expect(ids(defs)).toEqual(['num', 'name', 'unlock', 'vs_worn', 'dmg_1st']);
 	});
 
 	it('no group when no listed row has a worn item to stand against', () => {
 		// Armour for a character who wears nothing: the server names the compared columns, no row carries deltas
 		const bare: EvalTable = { ...table, rows: [row] };
 		expect(showsVsWorn(bare)).toBe(false);
-		expect(ids(toColDefs(columns, undefined, { table: bare }))).toEqual(['num', 'name', 'dmg']);
+		expect(ids(toColDefs('weapons', columns, undefined, { table: bare }))).toEqual(['num', 'name', 'dmg_1st']);
 		expect(hasSortColumn(bare, 'vs_ac')).toBe(false);
 		expect(showsVsWorn(table)).toBe(true);
 		expect(showsVsWorn(undefined)).toBe(false);
@@ -312,7 +318,7 @@ describe('vs worn columns', () => {
 
 	it("an id the page has no words for keeps the server's header and gets no hint", () => {
 		const odd = { id: 'toString', header: 'Odd', of: 'dmg', better: 'higher' as const };
-		const defs = toColDefs(columns, undefined, { table: { ...table, vs_worn: { columns: [odd], worn: [] } } });
+		const defs = toColDefs('weapons', columns, undefined, { table: { ...table, vs_worn: { columns: [odd], worn: [] } } });
 		const group = defs[2];
 		if (!('children' in group)) throw new Error('not a group');
 		const kid = group.children[0] as ColDef<EvalRow>;
@@ -322,13 +328,13 @@ describe('vs worn columns', () => {
 
 	it("no group without the server's comparison", () => {
 		const bare = { columns, rows: [row] };
-		expect(ids(toColDefs(columns, undefined, { table: bare }))).toEqual(
-			ids(toColDefs(columns, undefined, { table })).filter((i) => i !== 'vs_worn')
+		expect(ids(toColDefs('weapons', columns, undefined, { table: bare }))).toEqual(
+			ids(toColDefs('weapons', columns, undefined, { table })).filter((i) => i !== 'vs_worn')
 		);
-		expect(ids(toColDefs(columns, undefined, { table: { ...bare, vs_worn: { columns: [], worn: [] } } }))).toEqual([
+		expect(ids(toColDefs('weapons', columns, undefined, { table: { ...bare, vs_worn: { columns: [], worn: [] } } }))).toEqual([
 			'num',
 			'name',
-			'dmg'
+			'dmg_1st'
 		]);
 	});
 	it('a sort from the address holds on a vs worn column, and only while the list has it', () => {
@@ -342,7 +348,7 @@ describe('vs worn columns', () => {
 		// "Unlocks at" is there only when levels ahead listed a row
 		expect(hasSortColumn(table, 'unlock')).toBe(false);
 		expect(hasSortColumn({ columns, rows: [{ ...row, unlock_level: 35 }] }, 'unlock')).toBe(true);
-		const group = toColDefs(columns, [{ col: 'vs_ac', dir: 'desc' }], { table }).find((d) => 'children' in d);
+		const group = toColDefs('weapons', columns, [{ col: 'vs_ac', dir: 'desc' }], { table }).find((d) => 'children' in d);
 		const kids = (group && 'children' in group ? group.children : []) as ColDef<EvalRow>[];
 		expect(kids.find((c) => c.colId === 'vs_ac')?.sort).toBe('desc');
 	});

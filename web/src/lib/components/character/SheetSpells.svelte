@@ -99,7 +99,7 @@
 
 	// MME sorts by the level column (5th); the sheet always filters, so highest first
 	const defs = $derived(
-		table ? toColDefs(table.columns, { col: table.columns[4]?.id ?? '', dir: sortAscending ? 'asc' : 'desc' }) : []
+		table ? toColDefs('spells', table.columns, { col: table.columns[4]?.id ?? '', dir: sortAscending ? 'asc' : 'desc' }) : []
 	);
 
 	function rowMenu(r: EvalRow) {

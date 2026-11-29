@@ -78,10 +78,10 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 		},
 		/** The Calculate menu's items name who they calculate for. */
 		get charDamageLabel() {
-			return `Calc. Monster Dmg vs Char (${damageWho('char', chars.doc.name, [])})`;
+			return `Calculate monster damage vs character (${damageWho('char', chars.doc.name, [])})`;
 		},
 		get partyDamageLabel() {
-			return `Calc. Monster Dmg vs Party (${boxes.partyNames.length ? boxes.partyNames.join(', ') : 'party boxes'})`;
+			return `Calculate monster damage vs party (${boxes.partyNames.length ? boxes.partyNames.join(', ') : 'party boxes'})`;
 		},
 		refreshReach,
 

@@ -236,11 +236,11 @@
 	let resort = $state(0);
 	const evalDefs = $derived.by(() => {
 		void resort;
-		if (!payload) return [];
+		if (!payload || !computedTab) return [];
 		// a column the list does not have (an old link, a column an option took away) sorts nothing
 		const table = payload;
 		const known = sorts.filter((s) => hasSortColumn(table, s.col));
-		return evalColDefs(payload.columns, known.length ? known : explorer.defaultSort, {
+		return evalColDefs(computedTab, payload.columns, known.length ? known : explorer.defaultSort, {
 			hideNumbers: settings.current.hide_record_numbers,
 			table: payload
 		});

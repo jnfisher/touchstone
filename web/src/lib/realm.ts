@@ -238,13 +238,13 @@ export function lastOnText(c: Pick<RealmSummary, 'last_on' | 'last_on_iso'>): st
 
 /** The R-001 cause codes in words (docs/differences.md, "Realm characters"). */
 const CAUSES: Record<string, string> = {
-	'no-magic-class': 'The game stores no mana and a spellcasting base of -150 for a class with no magic; MME works both out from its formulas for every class.',
-	'kai-mana': 'The game gives a Kai class a mana of its level less one; MME treats a Kai like any caster.',
-	'no-stealth-skill': 'With no stealth skill from class or race the game stores 0; MME shows the ability total alone, armour penalties included.',
-	'no-picklocks-skill': 'The game gives picklocks only to a character with the ability and stores 0 otherwise; MME works a figure out for every class.',
+	'no-magic-class': 'The game stores no mana and a spellcasting base of -150 for a class with no magic; touchstone works both out from its formulas for every class.',
+	'kai-mana': 'The game gives a Kai class a mana of its level less one; touchstone treats a Kai like any caster.',
+	'no-stealth-skill': 'With no stealth skill from class or race the game stores 0; touchstone shows the ability total alone, armour penalties included.',
+	'no-picklocks-skill': 'The game gives picklocks only to a character with the ability and stores 0 otherwise; touchstone works a figure out for every class.',
 	'active-spell': 'A spell running on the character changed this stored value at the strength it was cast; touchstone takes the average cast.',
-	'unmapped-item': 'An item MME has no place for still counts in the game but is left out of touchstone\'s calculation.',
-	'coin-weight-capped': 'The game counts all the coins in the load; MME takes the weight of at most 999 of them.'
+	'unmapped-item': 'An item touchstone has no place for still counts in the game but is left out of touchstone\'s calculation.',
+	'coin-weight-capped': 'The game counts all the coins in the load; touchstone takes the weight of at most 999 of them.'
 };
 
 export const NO_CAUSE = 'No known cause for this difference.';
@@ -282,7 +282,7 @@ function shown(field: string, v: number): string {
 export function sheetRow(c: RealmComparison): SheetRow {
 	const mine = c.range ? `${c.range[0]}-${c.range[1]}` : c.touchstone === null ? 'n/a' : shown(c.field, c.touchstone);
 	const tip = c.differs
-		? `${causeText(c.cause)}${c.range ? ` The game's value is outside MME's range of ${c.range[0]} to ${c.range[1]}.` : ''}`
+		? `${causeText(c.cause)}${c.range ? ` The game's value is outside touchstone's range of ${c.range[0]} to ${c.range[1]}.` : ''}`
 		: `Agrees (${c.tolerance}).`;
 	return { field: c.field, label: c.label, touchstone: mine, game: shown(c.field, c.game), differs: c.differs, tip };
 }

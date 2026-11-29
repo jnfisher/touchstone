@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The Sandbox: MME's Char tab as a what-if editor. The toolbar on top (the saved characters are the Characters list's), then the sheet. It edits its
+	// The Sandbox: the character sheet as a what-if editor. The toolbar on top (the saved characters are the Characters list's), then the sheet. It edits its
 	// own character; the header's active character decides whether the rest of the app reads it.
 	import { confirmer } from '$lib/confirm.svelte';
 	import { ErrorState } from '$lib/components/state';

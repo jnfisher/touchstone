@@ -8,6 +8,7 @@ import type { MonsterControls } from './monsters';
 import type { DamagePrompt } from './monsterdamage';
 import type { SpellFilterBoxes } from './spelltools';
 import type { SortSpec } from './urlstate';
+import { columnWording, COLUMN_WORDS } from './wording';
 
 export type EvalTab = 'weapons' | 'armour' | 'spells' | 'monsters' | 'items' | 'races' | 'classes' | 'shops';
 
@@ -250,15 +251,18 @@ export function isWornRow(row: EvalRow): boolean {
 }
 
 function vsWornGroup(
+	tab: EvalTab,
 	vs: NonNullable<EvalTable['vs_worn']>,
 	sorted: (def: ColDef<EvalRow>) => ColDef<EvalRow>
 ): ColGroupDef<EvalRow> {
 	const children = vs.columns.map((c, k) => {
 		const words = Object.hasOwn(VS_WORN_WORDS, c.id) ? VS_WORN_WORDS[c.id] : undefined;
+		// one column, one name: a compared column the list itself shows is labelled as the list labels it
+		const own = Object.hasOwn(COLUMN_WORDS[tab], c.id) ? COLUMN_WORDS[tab][c.id].label : undefined;
 		const delta = (row: EvalRow | undefined) => row?.vs_worn?.deltas[k] ?? null;
 		const def: ColDef<EvalRow> = {
 			colId: `vs_${c.id}`,
-			headerName: words?.label ?? c.header,
+			headerName: own ?? words?.label ?? c.header,
 			type: 'rightAligned',
 			filter: 'agNumberColumnFilter',
 			valueGetter: (p) => delta(p.data),
@@ -292,6 +296,7 @@ function vsWornGroup(
  * keeps a sort that a definition is silent about.
  */
 export function toColDefs(
+	tab: EvalTab,
 	columns: EvalColumn[],
 	sort?: SortSpec | readonly SortSpec[],
 	opts: { hideNumbers?: boolean; table?: EvalTable } = {}
@@ -304,14 +309,18 @@ export function toColDefs(
 		return def;
 	};
 	const defs: (ColDef<EvalRow> | ColGroupDef<EvalRow>)[] = columns.map((c, i) => {
+		const words = columnWording(tab, c);
 		const def: ColDef<EvalRow> = {
 			colId: c.id,
-			headerName: c.header,
+			headerName: words.label,
+			// the copied header line stays MME's own
+			context: { mmeHeader: c.header },
 			valueGetter: (p) => p.data?.cells[i]?.sort,
 			valueFormatter: (p) => p.data?.cells[i]?.text ?? '',
 			getQuickFilterText: (p) => p.data?.cells[i]?.text ?? '',
 			cellClass: (p) => cellClasses(c.numeric, p.data?.cells[i]?.color, c.id)
 		};
+		if (words.hint) def.headerTooltip = words.hint;
 		if (opts.hideNumbers && c.id === 'num') def.hide = true;
 		if (c.numeric) {
 			def.filter = 'agNumberColumnFilter';
@@ -330,7 +339,7 @@ export function toColDefs(
 	if (vs && showsVsWorn(opts.table)) {
 		const after = defs.some((d) => 'colId' in d && d.colId === 'unlock') ? 'unlock' : 'name';
 		const at = defs.findIndex((d) => 'colId' in d && d.colId === after);
-		defs.splice(at + 1, 0, vsWornGroup(vs, sorted));
+		defs.splice(at + 1, 0, vsWornGroup(tab, vs, sorted));
 	}
 	return defs;
 }

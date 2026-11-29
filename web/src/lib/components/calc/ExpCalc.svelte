@@ -93,7 +93,7 @@
 				<table class="w-full" data-testid="exp-rows">
 					<thead>
 						<tr>
-							<th class="{th} text-right">LVL</th>
+							<th class="{th} text-right">Level</th>
 							<th class="{th} text-right">Experience</th>
 							<th class="{th} text-right">Needed</th>
 						</tr>

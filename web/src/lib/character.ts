@@ -1,4 +1,4 @@
-// The Char tab (F10): the character as the server stores it, the quest and equipment-slot tables,
+// The Characters section: the character as the server stores it, the quest and equipment-slot tables,
 // the mapping from the form to `POST /api/character/evaluate`, and the REST client for saved
 // characters. Every derived number comes from the server; nothing is computed here.
 import type { Item } from "./api";
@@ -193,9 +193,9 @@ export const DERIVED_STAT_NAMES: string[] = [
   "Accuracy",
   "Max Damage",
   "Hit Magic",
-  "BS Accuracy",
-  "BS Min Damage",
-  "BS Max Damage",
+  "Backstab Accuracy",
+  "Backstab Min Damage",
+  "Backstab Max Damage",
   "HitPoint Regen",
   "Mana Regen",
   "Perception",
@@ -214,15 +214,15 @@ export const DERIVED_STAT_NAMES: string[] = [
   "Quickness",
   "Prot. Good",
   "Spell Damage",
-  "Punch DMG",
-  "Kick DMG",
-  "Jumpkick DMG",
+  "Punch Damage",
+  "Kick Damage",
+  "Jumpkick Damage",
   "Punch Skill",
   "Kick Skill",
   "Jumpkick Skill",
-  "Punch Accy",
-  "Kick Accy",
-  "Jumpkick Accy",
+  "Punch Accuracy",
+  "Kick Accuracy",
+  "Jumpkick Accuracy",
 ];
 
 export function derivedStatName(i: number): string {
@@ -247,7 +247,7 @@ export const QUESTS: readonly QuestDef[] = [
   { index: 4, label: "Apparatus (+1 Dodge)", stock: true },
   { index: 5, label: "2nd alignment quest", option: 0, stock: true },
   { index: 6, label: "Opaline (+100 HP)", stock: false },
-  { index: 7, label: "Cartographer (+3% Enc)", stock: false },
+  { index: 7, label: "Cartographer (+3% weight limit)", stock: false },
   { index: 8, label: "Loremaster (+1 AC)", stock: false },
   { index: 9, label: "6th alignment quest", option: 1, stock: false },
   { index: 10, label: "Dread Wraith", option: 2, stock: false },
@@ -261,8 +261,8 @@ export const QUEST_OPTIONS: Record<number, readonly string[]> = {
     "+1 max damage",
     "+1 AC, +6 mana",
     "+1 SC, +10 mana",
-    "+4 mana, +6 BS min/max, +1 stealth",
-    "+10 BS min/max, +2 stealth",
+    "+4 mana, +6 backstab min/max, +1 stealth",
+    "+10 backstab min/max, +2 stealth",
   ],
 };
 

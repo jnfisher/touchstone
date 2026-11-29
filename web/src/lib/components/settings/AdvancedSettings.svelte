@@ -85,7 +85,7 @@
 			</p>
 		{:else if noModelTicked(draft.block)}
 			<p class="text-foreground mt-2 text-xs font-medium" data-testid="settings-none-ticked">
-				No model ticked: Save turns on A, B and C, as MME does.
+				No model ticked: Save turns on A, B and C.
 			</p>
 		{/if}
 		<ul class="{noteCls} mt-3 list-disc space-y-1 pl-4">

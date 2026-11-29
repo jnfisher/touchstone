@@ -169,10 +169,10 @@
 			<div class="flex flex-col gap-3 border-t pt-3">
 				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<Field label="Rounds (max {SIM_MAX_ROUNDS.toLocaleString('en-US')})" bind:value={form.rounds} disabled={form.dynamic} testid="sim-rounds" />
-					<Field label="Log rounds" bind:value={form.logRounds} testid="sim-log-rounds" hint="MME keeps 100" />
+					<Field label="Log rounds" bind:value={form.logRounds} testid="sim-log-rounds" hint="Rounds of the fight written to the log; at most 1000" />
 				</div>
 				<div class="flex items-end gap-2">
-					<Field label="Seed (blank is {SIM_DEFAULT_SEED})" bind:value={form.seed} testid="sim-seed" hint="The same seed gives the same run; MME reseeds every time" />
+					<Field label="Seed (blank is {SIM_DEFAULT_SEED})" bind:value={form.seed} testid="sim-seed" hint="The same seed gives the same run" />
 					<Button variant="outline" size="sm" class="shrink-0" onclick={newSeed} data-testid="sim-new-seed">New</Button>
 				</div>
 				<div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">

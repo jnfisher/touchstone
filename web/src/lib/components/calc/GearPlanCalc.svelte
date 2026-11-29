@@ -261,8 +261,8 @@
 							<span class="text-muted-foreground text-xs">AC at least</span>
 							<Input type="text" numeric inputmode="numeric" autocomplete="off" bind:value={form.minAc} data-testid="gear-min-ac" class="w-16" />
 						</label>
-						<label class="flex items-center gap-1 text-sm" title="The set must stay at or under this encumbrance, in percent; empty for no limit">
-							<span class="text-muted-foreground text-xs">Enc. at most %</span>
+						<label class="flex items-center gap-1 text-sm" title="The set must stay at or under this share of the weight limit, in percent; empty for no limit">
+							<span class="text-muted-foreground text-xs">Weight at most %</span>
 							<Input type="text" numeric inputmode="numeric" autocomplete="off" bind:value={form.maxEncum} data-testid="gear-max-encum" class="w-16" />
 						</label>
 					</div>

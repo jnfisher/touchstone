@@ -40,11 +40,12 @@ describe('sideBySide', () => {
 		expect(row(s, 'speed').cells[1]).toEqual({ text: '', diff: '', best: false });
 	});
 
-	it('rows are the columns after number and name, labelled by their headers', () => {
+	it('rows are the columns after number and name, labelled in words', () => {
+		// the words of `wording.ts`; a column it has none for keeps the server's header
 		const s = sideBySide('weapons', [10], table);
 		expect(s.rows.map((r) => [r.id, r.label, r.numeric])).toEqual([
 			['speed', 'Speed', true],
-			['dmg_rnd', 'Dmg/Rnd', true],
+			['dmg_rnd', 'Damage per round', true],
 			['ac_dr', 'AC/DR', false],
 			['ability', 'Ability', false]
 		]);

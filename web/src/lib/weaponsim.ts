@@ -20,7 +20,7 @@ export const TARGET_FIELDS: { key: TargetField; label: string; hint: string }[] 
 	{ key: 'ac', label: 'AC', hint: 'Armour class: lowers the chance to hit' },
 	{ key: 'dr', label: 'DR', hint: 'Damage resistance: taken off every blow' },
 	{ key: 'dodge', label: 'Dodge', hint: 'Dodge: blows that land are avoided this often' },
-	{ key: 'bs_defense', label: 'BS def', hint: 'Backstab defense: lowers the chance a backstab lands' },
+	{ key: 'bs_defense', label: 'Backstab defense', hint: 'Backstab defense: lowers the chance a backstab lands' },
 	{ key: 'hp', label: 'HP', hint: 'Hit points: with a value, the rounds to kill are simulated too' }
 ];
 
@@ -260,7 +260,7 @@ export function weaponSimColumns(view: SimView, result: WeaponSimResult): ColDef
 		{ colId: 'name', headerName: 'Weapon', field: 'name', minWidth: 170, maxWidth: 260 },
 		{
 			colId: 'damage',
-			headerName: view === 'backstab' ? 'Backstab' : 'Dmg/Rnd',
+			headerName: view === 'backstab' ? 'Backstab' : 'Damage per round',
 			headerTooltip:
 				view === 'backstab'
 					? 'Simulated damage of the opening round'
@@ -352,7 +352,7 @@ export function weaponSimColumns(view: SimView, result: WeaponSimResult): ColDef
 		});
 	}
 	cols.push(
-		{ colId: 'level', headerName: 'Lvl', field: 'level', ...num },
+		{ colId: 'level', headerName: 'Level', field: 'level', ...num },
 		{
 			colId: 'hands',
 			headerName: 'Hands',

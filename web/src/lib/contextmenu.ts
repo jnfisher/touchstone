@@ -98,7 +98,7 @@ export interface MenuContext {
 	chestsEnabled?: boolean;
 }
 
-export const NO_CHEST_HERE = 'MME does nothing for a row of the chest list.';
+export const NO_CHEST_HERE = 'There is nothing to copy for a row of the chest list.';
 
 function itemsMenu(list: MenuList): MenuItem[] {
 	const weapon = list === 'weapons';

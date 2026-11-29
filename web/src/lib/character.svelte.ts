@@ -1,4 +1,4 @@
-// The Char tab's state: the character being edited, its last evaluation, and the saved list.
+// The Characters section's state: the character being edited, its last evaluation, and the saved list.
 // Edits re-evaluate after a short pause and autosave under the character's name after a longer
 // one. Timers are plain `setTimeout`s (no effects) so the store works, and tests, outside a
 // component.

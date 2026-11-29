@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The Compare page (F11): the pinned records of one kind side by side. Each cell is the list's own cell
+	// The Compare page: the pinned records of one kind side by side. Each cell is the list's own cell
 	// for that record (`options.numbers` on the list's request), so it equals the list's for this character.
 	import { onMount, untrack } from 'svelte';
 	import { Button } from '$lib/components/ui/button';

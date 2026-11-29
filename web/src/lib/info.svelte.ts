@@ -10,7 +10,7 @@ export interface InfoClient {
 	reload?(): Promise<ReloadResult>;
 }
 
-/** Whether the server reads a live database that the refresh button can read again. */
+/** Whether the server reads a live database that the data-source control can read again. */
 export function isLive(i: Info | undefined): boolean {
 	return i?.source.kind === 'silvermere';
 }

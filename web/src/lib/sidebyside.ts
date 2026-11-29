@@ -3,6 +3,7 @@
 import type { CompareKind, CompareLists } from './compare';
 import { COMPARE_KINDS } from './compare';
 import type { EvalCell, EvalTable } from './evaluate';
+import { columnWording } from './wording';
 
 export type Better = 'high' | 'low';
 
@@ -94,7 +95,7 @@ export function sideBySide(kind: CompareKind, pins: readonly number[], table: Ev
 				: undefined;
 		rows.push({
 			id: col.id,
-			label: col.header,
+			label: columnWording(kind, col).label,
 			numeric: col.numeric,
 			same,
 			cells: cells.map((c, i): SideCell => {

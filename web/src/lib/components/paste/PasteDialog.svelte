@@ -235,7 +235,7 @@
 									{#if e.kind === 'message'}{e.text}
 									{:else if e.kind === 'save'}The previous character is saved first.
 									{:else if e.kind === 'clear_character'}The character tab was reset before the paste.
-									{:else}MME hit an error in {e.source} ({e.number}) and stopped there.{/if}
+									{:else}The paste stopped at an error in {e.source} ({e.number}).{/if}
 								</li>
 							{/each}
 						</ul>
