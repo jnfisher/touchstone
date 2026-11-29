@@ -2,7 +2,7 @@
 	// MME's route results window: the caption, then one row per action (and one every 25 steps in between), each opening its room.
 	import { goto } from '$app/navigation';
 	import { dialogs } from '$lib/dialogs.svelte';
-	import { selection } from '$lib/explorer-state.svelte';
+	import { roomPath } from '$lib/recordurl';
 	import type { RouteRow } from '$lib/routedialog';
 	import { Button } from '$lib/components/ui/button';
 
@@ -13,8 +13,7 @@
 			w.onRoom(r.map, r.room);
 			return;
 		}
-		selection.set('rooms', `${r.map}/${r.room}`);
-		void goto('/rooms');
+		void goto(roomPath(r.map, r.room));
 	}
 </script>
 

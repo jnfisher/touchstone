@@ -5,8 +5,7 @@
 	import { goto } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button';
 	import { inputCls, labelCls } from '$lib/components/calc/styles';
-	import { linkFor } from '$lib/detail';
-	import { selection } from '$lib/explorer-state.svelte';
+	import { recordPath } from '$lib/recordurl';
 	import {
 		ALSO_MARK,
 		COMPASS,
@@ -227,10 +226,7 @@
 			if (m > 0 && rm > 0) onNavigate({ map: m, room: rm }, true);
 			return;
 		}
-		const to = linkFor({ table: r.kind === 'Spell' ? 'spells' : 'monsters', number: Number(r.tag) }, undefined);
-		if (!to) return;
-		selection.set(to.slug, to.id);
-		void goto(`/${to.slug}`);
+		void goto(recordPath(r.kind === 'Spell' ? 'spells' : 'monsters', Number(r.tag)));
 	}
 
 	async function toggleLegend() {

@@ -4,7 +4,6 @@
 	import ChestsTab from '$lib/components/chests/ChestsTab.svelte';
 	import CompareTab from '$lib/components/CompareTab.svelte';
 	import ExplorerView from '$lib/components/ExplorerView.svelte';
-	import RoomsTab from '$lib/components/RoomsTab.svelte';
 	import { explorerFor } from '$lib/explorers';
 	import { SECTIONS } from '$lib/sections';
 
@@ -17,8 +16,6 @@
 	<CharacterTab />
 {:else if slug === 'chests'}
 	<ChestsTab />
-{:else if slug === 'rooms'}
-	<RoomsTab />
 {:else if slug === 'compare'}
 	<CompareTab />
 {:else if explorer}

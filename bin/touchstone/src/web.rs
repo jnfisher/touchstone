@@ -92,4 +92,48 @@ mod disk {
             _ => "application/octet-stream",
         }
     }
+
+    #[cfg(test)]
+    mod tests {
+        use axum::http::{StatusCode, header};
+        use axum::response::Response;
+        use http_body_util::BodyExt;
+
+        use super::respond;
+
+        async fn body_of(res: Response) -> Vec<u8> {
+            res.into_body().collect().await.unwrap().to_bytes().to_vec()
+        }
+
+        // U-011a: a record address is not a file; the shell answers and the page's router takes over
+        #[tokio::test]
+        async fn deep_links_fall_back_to_the_shell() {
+            let dir = tempfile::tempdir().unwrap();
+            let shell = b"<!doctype html><title>shell</title>";
+            std::fs::write(dir.path().join("index.html"), shell).unwrap();
+            std::fs::create_dir(dir.path().join("_app")).unwrap();
+            std::fs::write(dir.path().join("_app/x.js"), b"export {};").unwrap();
+
+            for path in ["/weapons/12", "/rooms/1/224", "/tools/hit", "/settings"] {
+                let res = respond(dir.path(), path).await;
+                assert_eq!(res.status(), StatusCode::OK, "{path}");
+                assert_eq!(
+                    res.headers()[header::CONTENT_TYPE],
+                    "text/html; charset=utf-8",
+                    "{path}"
+                );
+                assert_eq!(body_of(res).await, shell, "{path}");
+            }
+
+            let res = respond(dir.path(), "/_app/x.js").await;
+            assert_eq!(res.status(), StatusCode::OK);
+            assert_eq!(res.headers()[header::CONTENT_TYPE], "text/javascript");
+            assert_eq!(body_of(res).await, b"export {};");
+
+            for path in ["/api/nope", "/api", "/../index.html"] {
+                let res = respond(dir.path(), path).await;
+                assert_eq!(res.status(), StatusCode::NOT_FOUND, "{path}");
+            }
+        }
+    }
 }

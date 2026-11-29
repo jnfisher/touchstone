@@ -1,22 +1,17 @@
 <script lang="ts">
-	// MME's Results window as a dialog: a list of lines, each opening the record it names (the Items,
-	// Spells, Monsters, Shops or Rooms tab with that record selected).
+	// MME's Results window as a dialog: a list of lines, each opening the record it names (an item, spell,
+	// monster or shop on its own page, a room on the Rooms page).
 	import { goto } from '$app/navigation';
-	import { api, type Item } from '$lib/api';
-	import { linkFor, type RefTarget } from '$lib/detail';
+	import type { RefTarget } from '$lib/detail';
 	import { dialogs } from '$lib/dialogs.svelte';
-	import { selection } from '$lib/explorer-state.svelte';
+	import { pathForTarget } from '$lib/follow';
 	import { Button } from '$lib/components/ui/button';
 
-	let items: Map<number, Item> | undefined;
-
 	async function follow(t: RefTarget) {
-		if (t.table === 'items' && !items) items = new Map((await api.table('items')).map((i) => [i.number, i]));
-		const to = linkFor(t, items);
+		const to = await pathForTarget(t);
 		if (!to) return;
-		selection.set(to.slug, to.id);
 		dialogs.closeResults();
-		void goto(`/${to.slug}`);
+		void goto(to);
 	}
 </script>
 

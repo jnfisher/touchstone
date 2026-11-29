@@ -4,7 +4,6 @@
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import MapView from '$lib/components/map/MapView.svelte';
-	import { selection } from '$lib/explorer-state.svelte';
 	import { optionsParam, parsePopout, type MapOptionsState, type MapSize, type RoomRef } from '$lib/map';
 
 	const given = untrack(() => parsePopout(page.url.search));
@@ -35,9 +34,8 @@
 		{start}
 		variant="window"
 		initial={{ size: given.size, options: given.options }}
-		onNavigate={(at, select) => {
+		onNavigate={(at) => {
 			start = at;
-			if (select) selection.set('rooms', `${at.map}/${at.room}`);
 			sync();
 		}}
 		onChange={(s, o) => {

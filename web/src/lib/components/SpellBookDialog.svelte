@@ -1,7 +1,7 @@
 <script lang="ts">
 	// MME's Spell Book window (frmSpellBook): the spells a class and level may learn or cast, with the
 	// global filter's character. The server decides the list (`cmdListSpells_Click`) and builds the rows
-	// (`AddSpell2LV`); this shows them. Double-click a spell to open it in the Spells tab.
+	// (`AddSpell2LV`); this shows them. Double-click a spell to open its page.
 	import { goto } from '$app/navigation';
 	import { untrack } from 'svelte';
 	import { api, type ClassRec } from '$lib/api';
@@ -9,8 +9,8 @@
 	import { evaluateBody, evaluateClient, toColDefs, type EvalRow, type EvalTable } from '$lib/evaluate';
 	import { getCharacterStore } from '$lib/character.svelte';
 	import { getGlobalFilterStore } from '$lib/globalfilter.svelte';
-	import { selection } from '$lib/explorer-state.svelte';
 	import { createMenuActions, type MenuTarget } from '$lib/menuactions.svelte';
+	import { recordPath } from '$lib/recordurl';
 	import { spellBook } from '$lib/spellbook.svelte';
 	import { ALIGNMENTS, MAGERY_LEVELS, MAGERY_NAMES, bookRequest, barIsOn, type BookForm } from '$lib/spelltools';
 	import RowContextMenu from '$lib/components/RowContextMenu.svelte';
@@ -125,9 +125,8 @@
 	}
 
 	function open(r: EvalRow) {
-		selection.set('spells', r.number);
 		spellBook.open = false;
-		void goto('/spells');
+		void goto(recordPath('spells', r.number));
 	}
 </script>
 

@@ -3,9 +3,11 @@
 	// expected value at the charm in the box) and who drops it. The sale values are touchstone's own, not MME's
 	// (docs/differences.md, "Chests tab").
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { api } from '$lib/api';
-	import { linkFor, type RefTarget } from '$lib/detail';
+	import type { RefTarget } from '$lib/detail';
+	import { pathForTarget } from '$lib/follow';
+	import { parseRecordId } from '$lib/recordurl';
 	import { dropperColumns, dropperRows, contentColumns, summaryColumns, type ChestContent, type ChestSummary, type DropperRow } from '$lib/chests';
 	import { getChestsStore } from '$lib/chests.svelte';
 	import { roomsView, selection } from '$lib/explorer-state.svelte';
@@ -25,8 +27,8 @@
 
 	onMount(() => {
 		void store.load().then(() => {
-			// a chest picked earlier, else the first in the list
-			const want = selection.get('chests');
+			// the chest the address asks for (`/chests/<n>` leads here as `?sel=<n>`), else one picked earlier, else the first in the list
+			const want = parseRecordId(page.url.searchParams.get('sel') ?? undefined) ?? selection.get('chests');
 			const first = store.list?.chests[0]?.item;
 			const pick = typeof want === 'number' && store.list?.chests.some((c) => c.item === want) ? want : first;
 			if (pick !== undefined) void store.select(pick);
@@ -36,20 +38,15 @@
 	const droppers = $derived(store.detail ? dropperRows(store.detail.droppers) : []);
 	const monsterCount = $derived(droppers.filter((d) => d.kind === 'monster').length);
 
-	let items: ReadonlyMap<number, { item_type: number; worn: number }> | undefined;
 	async function follow(t: RefTarget | null) {
 		if (!t) return;
 		if (t.table === 'rooms' && t.key && isRoomList(t.key)) {
 			roomsView.list = { key: t.key, rowText: '', percent: '' };
-			selection.set('rooms', t.key);
 			void goto('/rooms');
 			return;
 		}
-		if (t.table === 'items' && !items) items = new Map((await api.table('items')).map((i) => [i.number, i]));
-		const to = linkFor(t, items);
-		if (!to) return;
-		selection.set(to.slug, to.id);
-		void goto(`/${to.slug}`);
+		const to = await pathForTarget(t);
+		if (to) void goto(to);
 	}
 </script>
 

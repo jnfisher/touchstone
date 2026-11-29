@@ -119,9 +119,9 @@ describe('menu actions', () => {
 		expect(vsMob.weapons).toMatchObject({ ac: '20', dr: '5', dodge: '12' });
 	});
 
-	it('goes to the Monsters tab for the summoning lookup', async () => {
+	it('opens the monster for the summoning lookup', async () => {
 		const x = deps();
 		await createMenuActions(x.d).run('lookUpMonster', { list: 'monsters', number: 21 });
-		expect(x.go).toHaveBeenLastCalledWith('/monsters');
+		expect(x.go).toHaveBeenLastCalledWith('/monsters/21');
 	});
 });

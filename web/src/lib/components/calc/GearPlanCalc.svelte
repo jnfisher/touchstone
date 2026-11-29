@@ -6,7 +6,8 @@
 	import { monsterChoices, type MonsterChoice } from '$lib/calc';
 	import { evalRequest } from '$lib/character';
 	import { itemSlug } from '$lib/detail';
-	import { selection } from '$lib/explorer-state.svelte';
+	import { recordPath } from '$lib/recordurl';
+	import type { SectionSlug } from '$lib/sections';
 	import {
 		GEAR_PLAN_DEFAULTS,
 		GOALS,
@@ -94,9 +95,8 @@
 		form.locked = form.locked.includes(slot) ? form.locked.filter((s) => s !== slot) : [...form.locked, slot];
 	}
 
-	function open(slug: string, id: string | number) {
-		selection.set(slug, id);
-		void goto(`/${slug}`);
+	function open(slug: SectionSlug, id: string | number) {
+		void goto(recordPath(slug, id));
 	}
 	function openItem(n: number) {
 		const it = items.find((i) => i.number === n);

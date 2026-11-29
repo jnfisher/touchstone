@@ -7,8 +7,9 @@
 	import { api, type Item, type Monster } from '$lib/api';
 	import { monsterChoices, weaponChoices, type MonsterChoice, type WeaponChoice } from '$lib/calc';
 	import { evalRequest } from '$lib/character';
-	import { linkFor, paneClient, type Pane, type RefTarget } from '$lib/detail';
-	import { selection } from '$lib/explorer-state.svelte';
+	import { paneClient, type Pane, type RefTarget } from '$lib/detail';
+	import { pathForTarget } from '$lib/follow';
+	import { recordPath } from '$lib/recordurl';
 	import { DEFAULT_FILTER } from '$lib/globalfilter';
 	import DataGrid from '$lib/grid/DataGrid.svelte';
 	import {
@@ -142,16 +143,13 @@
 	});
 	const livePane = $derived(pane && pane.number === selected?.number ? pane : undefined);
 
-	function follow(t: RefTarget | null) {
+	async function follow(t: RefTarget | null) {
 		if (!t) return;
-		const to = linkFor(t, new Map(items.map((i) => [i.number, i])));
-		if (!to) return;
-		selection.set(to.slug, to.id);
-		void goto(`/${to.slug}`);
+		const to = await pathForTarget(t);
+		if (to) void goto(to);
 	}
 	function openInWeapons(n: number) {
-		selection.set('weapons', n);
-		void goto('/weapons');
+		void goto(recordPath('weapons', n));
 	}
 
 	const MODES: ModeKey[] = ['attack', 'bash', 'backstab'];
@@ -353,7 +351,7 @@
 							{@const r = selected}
 							{@const scale = scaleOf(r)}
 							{@const versus = versusEquipped(r, result, view)}
-							<DetailPane groups={[{ title: `${r.name} (${r.number})`, rows: [] }]} pane={livePane} error={paneError} onLink={(l) => follow(l.target)}>
+							<DetailPane groups={[{ title: `${r.name} (${r.number})`, rows: [] }]} pane={livePane} error={paneError} onLink={(l) => void follow(l.target)}>
 								{#snippet before()}
 									<section class="mb-4" data-testid="wsim-detail">
 										<p class="mb-2">

@@ -11,7 +11,7 @@ import { getCompareStore, type CompareStore } from './compare.svelte';
 import { LV_NAME, menuKind, type ActionId, type MenuList } from './contextmenu';
 import { calcPrefill, combatPrefill, vsMob } from './handoff.svelte';
 import { dialogs } from './dialogs.svelte';
-import { selection } from './explorer-state.svelte';
+import { recordPath } from './recordurl';
 import { getSettingsStore } from './settings.svelte';
 import { api } from './api';
 import { castRows, chestClipText, counterRows } from './spelltools';
@@ -277,8 +277,7 @@ export function createMenuActions(deps: Deps = {}) {
 					return setBless(n);
 				case 'lookUpMonster':
 					// the monster pane's "Spawns via" lines are what MME's lookup lists
-					selection.set('monsters', n);
-					await go('/monsters');
+					await go(recordPath('monsters', n));
 					return undefined;
 				case 'hitCalc': {
 					const side = await dialogs.ask('Hit Calc Pop-Up', 'Mob as attacker [yes] or defender [no]?', [

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
 	import { api, type Item, type Shop, type Spell, type TableName, type TableTypes } from '$lib/api';
 	import ClassRaceBuilder from '$lib/components/ClassRaceBuilder.svelte';
@@ -21,7 +22,7 @@
 	import { getSettingsStore } from '$lib/settings.svelte';
 	import { getCompareStore } from '$lib/compare.svelte';
 	import { COMPARE_KINDS, type CompareKind } from '$lib/compare';
-	import { linkFor, paneBody, paneClient, paneKind, type Pane, type RefTarget } from '$lib/detail';
+	import { paneBody, paneClient, paneKind, type Pane, type RefTarget } from '$lib/detail';
 	import { evaluateBody, evaluateClient, toColDefs as evalColDefs, type EvalRow, type EvalTable } from '$lib/evaluate';
 	import { getGlobalFilterStore } from '$lib/globalfilter.svelte';
 	import { getMonsterFilterStore } from '$lib/monsters.svelte';
@@ -41,6 +42,8 @@
 	import { getOptionsStore } from '$lib/options.svelte';
 	import { spellBook } from '$lib/spellbook.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { pathForTarget } from '$lib/follow';
+	import { parseRecordId } from '$lib/recordurl';
 	import { isRoomList } from '$lib/rooms';
 	import { toColDefs } from '$lib/grid/columns';
 	import DataGrid from '$lib/grid/DataGrid.svelte';
@@ -77,6 +80,9 @@
 	const store = getCharacterStore();
 	const settings = getSettingsStore();
 	onMount(async () => {
+		// "Show in <section>" on a record's page arrives as `?sel=<number>`: that row is selected once, here
+		const want = list ? undefined : parseRecordId(page.url.searchParams.get('sel') ?? undefined);
+		if (want !== undefined) selection.set(selKey, want);
 		void settings.load();
 		void openLastCharacter(store);
 		try {
@@ -349,25 +355,17 @@
 		slug === 'weapons' ? vsMob.weapons : slug === 'spells' ? vsMob.spells : undefined
 	);
 
-	let itemIndex = $state.raw<Map<number, Item>>();
 	async function follow(r: { target: RefTarget | null; text?: string; label?: string; cells?: { text: string }[] }) {
 		if (!r.target) return;
 		if (r.target.table === 'rooms' && r.target.key && isRoomList(r.target.key)) {
 			// GotoLocation -> ShowRoomCmdRoomList: the row's text (its first sub-item's when it has one) and percent
 			const withCells = (r.cells?.length ?? 0) > 0;
 			roomsView.list = { key: r.target.key, rowText: withCells ? r.cells![0].text : (r.text ?? ''), percent: withCells ? (r.text ?? '').trim() : '' };
-			selection.set('rooms', r.target.key);
 			void goto('/rooms');
 			return;
 		}
-		let items = itemIndex;
-		if (r.target.table === 'items' && !items) {
-			items = itemIndex = new Map((await api.table('items')).map((i) => [i.number, i]));
-		}
-		const to = linkFor(r.target, items);
-		if (!to) return;
-		selection.set(to.slug, to.id);
-		void goto(`/${to.slug}`);
+		const to = await pathForTarget(r.target);
+		if (to) void goto(to);
 	}
 	// The Items tab's chest button (cmdSundryChests): enabled for a container; the contents list opens as a dialog.
 	const isChest = $derived(slug === 'items' && !list && selected !== undefined && (selected as Item).item_type === 8);

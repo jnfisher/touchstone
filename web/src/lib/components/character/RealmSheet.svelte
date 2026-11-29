@@ -3,9 +3,8 @@
 	// difference is highlighted, with the cause on hover), the derived numbers, gear, pack, spells and abilities.
 	// Items, spells and the location link to their records.
 	import { goto } from '$app/navigation';
-	import { api, type Item } from '$lib/api';
-	import { linkFor } from '$lib/detail';
-	import { selection } from '$lib/explorer-state.svelte';
+	import { pathForTarget } from '$lib/follow';
+	import { recordPath, roomPath } from '$lib/recordurl';
 	import { coinText, fullName, lastOnText, sheetGroups, storedOnly, unexplained, wornLines, type RealmDetail } from '$lib/realm';
 	import { headingCls } from '../calc/styles';
 	import DerivedPanel from './DerivedPanel.svelte';
@@ -23,21 +22,15 @@
 	const stored = $derived(storedOnly(detail.game));
 	const odd = $derived(unexplained(detail.comparison));
 
-	let items: ReadonlyMap<number, Item> | undefined;
 	async function openItem(n: number) {
-		items ??= new Map((await api.table('items')).map((i) => [i.number, i]));
-		const to = linkFor({ table: 'items', number: n }, items);
-		if (!to) return;
-		selection.set(to.slug, to.id);
-		void goto(`/${to.slug}`);
+		const to = await pathForTarget({ table: 'items', number: n });
+		if (to) void goto(to);
 	}
 	function openSpell(n: number) {
-		selection.set('spells', n);
-		void goto('/spells');
+		void goto(recordPath('spells', n));
 	}
 	function openRoom() {
-		selection.set('rooms', `${id.map}/${id.room}`);
-		void goto('/rooms');
+		void goto(roomPath(id.map, id.room));
 	}
 
 	const card = 'bg-card text-card-foreground rounded-lg border p-3';

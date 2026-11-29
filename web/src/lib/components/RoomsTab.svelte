@@ -2,13 +2,15 @@
 	// The Rooms tab (F9 here, F12 in MME), text half: a room by map and room number, the room name finder, the
 	// rooms-with-these-exits finder, and the room's references, exits and tooltip text.
 	import { goto } from '$app/navigation';
-	import { onMount, untrack } from 'svelte';
+	import { page } from '$app/state';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import type { ColDef } from 'ag-grid-community';
-	import { api } from '$lib/api';
 	import { Button } from '$lib/components/ui/button';
 	import { cardCls, headingCls, inputCls, labelCls } from '$lib/components/calc/styles';
-	import { linkFor, type RefTarget } from '$lib/detail';
-	import { roomsView, selection } from '$lib/explorer-state.svelte';
+	import type { RefTarget } from '$lib/detail';
+	import { roomsView } from '$lib/explorer-state.svelte';
+	import { pathForTarget } from '$lib/follow';
+	import { roomPath } from '$lib/recordurl';
 	import { getSettingsStore } from '$lib/settings.svelte';
 	import DataGrid from '$lib/grid/DataGrid.svelte';
 	import {
@@ -29,11 +31,26 @@
 	import MapView from './map/MapView.svelte';
 	import { popoutUrl } from '$lib/map';
 
+	/** The room the address names (`/rooms/<map>/<room>`); neither is set on `/rooms`. */
+	let { map, room }: { map?: number; room?: number } = $props();
+
 	const settings = getSettingsStore();
 	const mem = roomsMemory;
-	let mapText = $state(mem.mapText);
-	let roomText = $state(mem.roomText);
-	let info = $state.raw<RoomInfo | undefined>(mem.info);
+	/**
+	 * What the page starts with. The address wins over the remembered room: starting from the remembered one
+	 * would let the options effect below reopen it on mount and rewrite the address that was asked for.
+	 */
+	function starting(): { mapText: string; roomText: string; info: RoomInfo | undefined } {
+		if (map === undefined || room === undefined || (mem.info && mem.info.map === map && mem.info.room === room)) {
+			return { mapText: mem.mapText, roomText: mem.roomText, info: mem.info };
+		}
+		return { mapText: String(map), roomText: String(room), info: undefined };
+	}
+	// read once: the effect on the props below follows a later change of address
+	const first = untrack(starting);
+	let mapText = $state(first.mapText);
+	let roomText = $state(first.roomText);
+	let info = $state.raw<RoomInfo | undefined>(first.info);
 	let error = $state<string>();
 	let results = $state.raw<{ caption: string; rows: RoomRefRow[] } | undefined>(mem.results);
 	let notice = $state<string>();
@@ -64,14 +81,26 @@
 			mapText = String(map);
 			roomText = String(room);
 			if (record) mem.history.visit(map, room);
-			selection.set('rooms', `${map}/${room}`);
 			remember();
+			showAddress(map, room);
 		} catch (e) {
 			if (mine === ticket) fail(e);
 		} finally {
 			if (mine === ticket) busy = false;
 		}
 	}
+
+	/** Walking from room to room rewrites the address in place: one history entry for the Rooms page, not one per room. */
+	function showAddress(m: number, r: number) {
+		// an answer that arrives after the page was left must not pull the browser back to Rooms
+		if (gone) return;
+		const to = roomPath(m, r);
+		if (page.url.pathname !== to) void goto(to, { replaceState: true, keepFocus: true, noScroll: true });
+	}
+	let gone = false;
+	onDestroy(() => {
+		gone = true;
+	});
 
 	function remember() {
 		mem.mapText = mapText;
@@ -183,9 +212,19 @@
 			void showList(list);
 			return;
 		}
-		const sel = selection.get('rooms');
-		const key = typeof sel === 'string' ? parseRoomKey(sel) : undefined;
-		if (key && !(info && info.map === key.map && info.room === key.room)) void open(key.map, key.room);
+		// `/rooms` with a room still shown from an earlier visit: the address says which
+		if (map === undefined && room === undefined && info) showAddress(info.map, info.room);
+	});
+
+	// The address names a room: show it. Only the two props are dependencies; the comparison with the room
+	// shown is untracked, or this would run again each time `open()` sets `info` and pull the page back to an
+	// address that has not caught up yet.
+	$effect(() => {
+		const m = map;
+		const r = room;
+		untrack(() => {
+			if (m !== undefined && r !== undefined && !(info && info.map === m && info.room === r)) void open(m, r);
+		});
 	});
 
 	// Options change what the server writes: ask again for the shown room.
@@ -198,7 +237,6 @@
 		});
 	});
 
-	let items: ReadonlyMap<number, { item_type: number; worn: number }> | undefined;
 	async function follow(t: RefTarget | null) {
 		if (!t) return;
 		if (t.table === 'rooms' && t.key) {
@@ -206,11 +244,8 @@
 			if (k) void open(k.map, k.room);
 			return;
 		}
-		if (t.table === 'items' && !items) items = new Map((await api.table('items')).map((i) => [i.number, i]));
-		const to = linkFor(t, items);
-		if (!to) return;
-		selection.set(to.slug, to.id);
-		void goto(`/${to.slug}`);
+		const to = await pathForTarget(t);
+		if (to) void goto(to);
 	}
 
 	function pickRow(r: RoomRefRow) {
