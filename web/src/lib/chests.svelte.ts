@@ -1,4 +1,4 @@
-// The Chests tab's state: the charm, the chest list, the selected chest and its detail. A request that is
+// The Chests page's state: the charm, the chest list, the selected chest and its detail. A request that is
 // overtaken by a newer one (a second charm, another chest) is dropped when it lands.
 import { chestsClient, DEFAULT_CHARM, parseCharm, type ChestDetail, type ChestList, type ChestsClient } from './chests';
 
@@ -95,7 +95,7 @@ export function createChestsStore(client: ChestsClient = chestsClient) {
 export type ChestsStore = ReturnType<typeof createChestsStore>;
 
 let shared: ChestsStore | undefined;
-/** One store for the page, so leaving the tab and coming back keeps the charm and the selected chest. */
+/** One store for the page, so leaving the page and coming back keeps the charm and the selected chest. */
 export function getChestsStore(): ChestsStore {
 	return (shared ??= createChestsStore());
 }

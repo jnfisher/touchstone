@@ -16,7 +16,7 @@
 	const store = getMonsterFilterStore();
 	const party = $derived(store.controls.party);
 
-	// A party from the realm: up to six characters, averaged into the boxes below by the same code as a paste.
+	// A party from the realm: up to six characters, averaged into the boxes below.
 	const realm = getRealmStore();
 	let picked = $state<number[]>([]);
 	let partyBusy = $state(false);
