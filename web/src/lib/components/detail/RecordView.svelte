@@ -16,7 +16,6 @@
 	import { getMonsterFilterStore } from '$lib/monsters.svelte';
 	import type { SectionSlug } from '$lib/sections';
 	import { getSettingsStore } from '$lib/settings.svelte';
-	import { Button } from '$lib/components/ui/button';
 	import { EmptyState } from '$lib/components/state';
 	import { notFound, RECORD_NOUN } from '$lib/states';
 	import DetailView from './DetailView.svelte';
@@ -101,9 +100,7 @@
 </script>
 
 {#if !kind || loader.status === 404}
-	<EmptyState pose="stumped" {...notFound(RECORD_NOUN[slug] ?? 'record', String(number))} testid="not-found">
-		<Button variant="outline" size="sm" href="/{slug}">Back to the list</Button>
-	</EmptyState>
+	<EmptyState pose="stumped" {...notFound(RECORD_NOUN[slug] ?? `${slug} record`, String(number))} testid="not-found" />
 {:else}
 	<DetailView
 		{kind}

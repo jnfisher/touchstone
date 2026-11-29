@@ -58,6 +58,8 @@
 		return (read?.rows ?? []).filter((r) => (!upgradesOnly || r.upgrade) && words.every((w) => r.name.toLowerCase().includes(w)));
 	});
 	const shown = $derived(passed.slice(0, LIMIT));
+	// With nothing to hide, clearing the name filter or the switch would bring nothing back.
+	const hidden = $derived((read?.rows.length ?? 0) > 0);
 	const listHref = $derived(SLOT_FILTER[index] === null ? '/weapons' : `/armour?slot=${SLOT_FILTER[index]}`);
 </script>
 
@@ -83,7 +85,7 @@
 		{:else if !read}
 			<LoadingState shape="inline" verb="Looking up" label="what fits" testid="slot-loading" />
 		{:else if shown.length === 0}
-			<EmptyState size="sm" pose="none" testid="slot-empty" title={query.trim() || upgradesOnly ? 'Nothing matches' : 'Nothing this character can use fits here.'} text={query.trim() || upgradesOnly ? 'Clear the name filter or the upgrades switch.' : undefined} />
+			<EmptyState size="sm" pose="none" testid="slot-empty" title={hidden ? 'Nothing matches' : 'Nothing this character can use fits here.'} text={hidden ? 'Clear the name filter or the upgrades switch.' : undefined} />
 		{:else}
 			<ul data-testid="slot-rows" class="max-h-80 overflow-y-auto">
 				{#each shown as r (r.number)}

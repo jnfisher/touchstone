@@ -34,10 +34,10 @@
 		{title ? `${title}: ${error}` : error}
 	</p>
 {:else}
-	<div role="alert" data-slot="error-state" data-testid={testid} class={cn('flex flex-col items-center gap-2 py-6 text-center', className)}>
+	<div role="alert" data-slot="error-state" data-testid={testid} class={cn('flex flex-col items-center gap-2 py-6 text-center text-sm', className)}>
 		{#if pose !== 'none'}<Basil {pose} size={72} />{/if}
-		<p class="text-sm font-medium">{heading}</p>
-		{#if text}<p class="text-muted-foreground max-w-sm text-sm">{text}</p>{/if}
+		<p class="font-medium">{heading}</p>
+		{#if text}<p class="text-muted-foreground max-w-sm">{text}</p>{/if}
 		<p class="text-muted-foreground font-mono text-xs break-words">{error}</p>
 		{#if onretry}
 			<Button variant="outline" size="sm" data-testid="{testid}-retry" onclick={onretry}>Try again</Button>

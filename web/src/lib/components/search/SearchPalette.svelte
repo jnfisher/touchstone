@@ -62,7 +62,7 @@
 		<div class="flex items-center gap-2 border-t px-3 py-1.5 text-xs text-muted-foreground" data-testid="search-hint">
 			<Basil pose="assaying" size={20} />
 			<span>A name or a record number. 1/224 opens a room.</span>
-			{#if store.roomsBusy}<span class="ml-auto">Searching rooms...</span>{/if}
+			{#if store.roomsBusy}<LoadingState shape="inline" verb="Searching" label="rooms" class="ml-auto text-xs" testid="search-rooms" />{/if}
 		</div>
 	</Dialog.Content>
 </Dialog.Root>

@@ -2,7 +2,7 @@
 	// The Monsters list's calculations: a Calculate menu (monster damage against the character or the party,
 	// reachability, and clearing the damage), then their progress and result. The menu sits beside the status it
 	// produces; the actions themselves are the options store's.
-	import { ErrorState } from '$lib/components/state';
+	import { ErrorState, LoadingState } from '$lib/components/state';
 	import { getCharacterStore } from '$lib/character.svelte';
 	import { getDamageStore } from '$lib/monsterdamage.svelte';
 	import { getMonsterFilterStore } from '$lib/monsters.svelte';
@@ -18,17 +18,18 @@
 	const opts = getOptionsStore();
 
 	const running = $derived(damage.status.running);
-	const label = $derived(
+	// What is being waited for, as LoadingState's verb and label. A run that reports its progress has MME's
+	// caption with the counts instead.
+	const waiting = $derived(
 		damage.busy === 'clear'
-			? 'Clearing calculated monster damage...'
+			? { verb: 'Clearing', label: 'calculated monster damage' }
 			: damage.busy
-				? running
-					? progressText(running)
-					: 'Calculating monster damage...'
+				? { verb: 'Calculating', label: 'monster damage' }
 				: opts.reachBusy
-					? 'Calculating reachability...'
+					? { verb: 'Calculating', label: 'reachability' }
 					: undefined
 	);
+	const progress = $derived(damage.busy && damage.busy !== 'clear' && running ? progressText(running) : undefined);
 	const state = $derived(
 		[
 			damage.status.char.calculated ? `character${damage.calculatedFor.char ? ` ${damage.calculatedFor.char}` : ''}` : '',
@@ -67,8 +68,13 @@
 			</DropdownMenu.Item>
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
-	{#if label}
-		<span class="text-sm tabular-nums" role="status" aria-live="polite" data-testid="damage-progress">{label}</span>
+	{#if waiting}
+		{#if progress}
+			<span class="text-sm tabular-nums" role="status" aria-live="polite" data-testid="damage-progress">{progress}</span>
+		{:else}
+			<!-- inline, not the working mascot: this is one line of the list's toolbar, beside its Cancel button -->
+			<LoadingState shape="inline" verb={waiting.verb} label={waiting.label} class="text-foreground" testid="damage-progress" />
+		{/if}
 		{#if damage.busy && damage.busy !== 'clear'}
 			<Button
 				size="sm"
@@ -85,7 +91,7 @@
 	{/if}
 	{#if state}
 		<span class="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs" data-testid="damage-state">Damage calculated vs {state}</span>
-	{:else if !label && !damage.error && !canCalculate(character.doc)}
+	{:else if !waiting && !damage.error && !canCalculate(character.doc)}
 		<span class="text-muted-foreground text-xs">Pick a class and race to calculate monster damage</span>
 	{/if}
 	{#if opts.reach?.computed}

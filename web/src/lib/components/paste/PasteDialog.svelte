@@ -1,7 +1,7 @@
 <script lang="ts">
 	// MME's Paste Character window (frmPasteChar): paste the game's stat / inventory / spells output,
 	// see what it would change and every box MME would show, then Apply.
-	import { ErrorState } from '$lib/components/state';
+	import { ErrorState, LoadingState } from '$lib/components/state';
 	import { api, type ClassRec, type Item, type Race } from '$lib/api';
 	import type { CharacterStore } from '$lib/character.svelte';
 	import {
@@ -193,7 +193,11 @@
 
 			<section class="flex min-h-0 flex-col gap-2 overflow-auto" aria-label="Preview" data-testid="paste-preview-panel">
 				{#if !result}
-					<p class="text-muted-foreground text-sm">{busy ? 'Reading the paste...' : 'Preview shows what the paste would change before anything is applied.'}</p>
+					{#if busy}
+						<LoadingState shape="inline" verb="Reading" label="the paste" testid="paste-reading" />
+					{:else}
+						<p class="text-muted-foreground text-sm">Preview shows what the paste would change before anything is applied.</p>
+					{/if}
 				{:else}
 					{#if stale}<p class="text-warning text-sm">The text changed since this preview.</p>{/if}
 					<h3 class="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">Changes to the character</h3>

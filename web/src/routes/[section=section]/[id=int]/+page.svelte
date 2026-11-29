@@ -4,9 +4,11 @@
 	// here follows `page.params` instead of being read once.
 	import { page } from '$app/state';
 	import { RecordView } from '$lib/components/detail';
+	import { EmptyState } from '$lib/components/state';
 	import { Button } from '$lib/components/ui/button';
 	import { hasRecordPage, listPath, parseRecordId } from '$lib/recordurl';
 	import { SECTIONS } from '$lib/sections';
+	import { notFound, RECORD_NOUN } from '$lib/states';
 
 	const section = $derived(SECTIONS.find((s) => s.slug === page.params.section));
 	const slug = $derived(section && hasRecordPage(section.slug) ? section.slug : undefined);
@@ -23,7 +25,11 @@
 		</div>
 	{/if}
 	{#if !slug || number === undefined}
-		<p data-testid="not-found" class="text-muted-foreground">No {page.params.section} record {page.params.id}.</p>
+		<EmptyState
+			pose="stumped"
+			{...notFound(RECORD_NOUN[page.params.section ?? ''] ?? `${page.params.section} record`, page.params.id ?? '')}
+			testid="not-found"
+		/>
 	{:else}
 		<div class="min-h-0 flex-1 overflow-auto">
 			<RecordView {slug} {number} mode="page" />

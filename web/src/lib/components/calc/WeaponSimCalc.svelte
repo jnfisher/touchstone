@@ -3,6 +3,7 @@
 	// Regular rounds (attack and bash) and backstab rounds are simulated apart and listed in their own views; the
 	// selected weapon's spread, MME's figure beside the simulated one, and its item pane sit on the right.
 	import { EmptyState, ErrorState, LoadingState } from '$lib/components/state';
+	import { pickOne } from '$lib/states';
 	import { goto } from '$app/navigation';
 	import { untrack } from 'svelte';
 	import { api, type Item, type Monster } from '$lib/api';
@@ -302,8 +303,6 @@
 			<span class="text-muted-foreground text-sm font-mono tabular-nums" data-testid="wsim-summary">
 				{#if result}
 					{shown} shown: simulated {result.simulated} of {result.usable} usable weapons, {result.rounds.toLocaleString('en-US')} rounds each, in {result.elapsed_ms < 10 ? result.elapsed_ms.toFixed(1) : Math.round(result.elapsed_ms)} ms
-				{:else if !calc.error}
-					Simulating...
 				{/if}
 			</span>
 			<Button
@@ -424,7 +423,7 @@
 								{/snippet}
 							</DetailView>
 						{:else}
-							<div class="text-muted-foreground bg-card h-full rounded-md border p-3 text-[13px]">Select a weapon to see its numbers.</div>
+							<div class="bg-card h-full rounded-md border"><EmptyState {...pickOne('weapon')} /></div>
 						{/if}
 					{/snippet}
 				</SplitPane>

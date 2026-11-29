@@ -79,7 +79,7 @@ export function createCurrentCharacter(deps: CurrentDeps) {
 			const d = own().doc;
 			return c
 				? { via: 'override', realmId: c.id, name: fullName(c), kind: `${c.race_name} ${c.class_name}`, level: c.level }
-				: { via: 'override', realmId: overrideId, name: d.name || 'Loading...', kind: '', level: d.level };
+				: { via: 'override', realmId: overrideId, name: d.name || 'the character', kind: '', level: d.level };
 		}
 		const id = deps.activeRealmId();
 		const d = store.doc;

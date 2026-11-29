@@ -193,7 +193,8 @@
 					{/snippet}
 				</FilterBar>
 				{#if realm.error}
-					<ErrorState what="the realm" error={realm.error} />
+					<!-- no mascot: the Sandbox's characters are still listed right under it -->
+					<ErrorState what="the realm" error={realm.error} pose="none" class="py-2" onretry={() => void realm.refresh()} testid="realm-error" />
 				{/if}
 				<div class="min-h-0 flex-1">
 					<DataGrid
@@ -224,7 +225,7 @@
 							This address names a realm character, and this data source has no realm.
 						</p>
 					{:else if realm.detailError}
-						<ErrorState what="the character" error={realm.detailError} />
+						<ErrorState what="the character" error={realm.detailError} onretry={() => void realm.refresh()} testid="realm-detail-error" />
 					{:else if realm.detail && realm.detail.id === sheet.id}
 						<RealmSheet
 							detail={realm.detail}

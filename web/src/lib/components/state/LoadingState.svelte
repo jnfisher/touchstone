@@ -23,15 +23,20 @@
 	} = $props();
 
 	const text = $derived(`${verb} ${label}`);
+	// The inline form sits inside a sentence, a button or a label, where only a phrasing element is valid.
+	const tag = $derived(shape === 'inline' && !working ? 'span' : 'div');
 </script>
 
-<div
+<svelte:element
+	this={tag}
 	role="status"
 	aria-live="polite"
 	aria-busy="true"
 	data-slot="loading-state"
 	data-testid={testid}
 	class={cn(
+		// the visible text takes its size and colour from the root, so a site's `class` can change them
+		'text-muted-foreground text-sm',
 		working ? 'flex flex-col items-center gap-2 py-6' : shape === 'inline' ? 'inline-flex items-center gap-1.5' : 'flex flex-col',
 		!working && shape === 'rows' && 'gap-1',
 		!working && shape === 'panel' && 'gap-3',
@@ -40,10 +45,10 @@
 >
 	{#if working}
 		<Basil pose="working" size={72} />
-		<span class="text-muted-foreground text-sm">{text}</span>
+		<span>{text}</span>
 	{:else if shape === 'inline'}
-		<LoaderCircle class="text-muted-foreground size-3.5 animate-spin" aria-hidden="true" />
-		<span class="text-muted-foreground text-sm">{text}</span>
+		<LoaderCircle class="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
+		<span>{text}</span>
 	{:else if shape === 'panel'}
 		<span class="sr-only">{text}</span>
 		<Skeleton class="h-6 w-1/2" />
@@ -55,4 +60,4 @@
 		<span class="sr-only">{text}</span>
 		{#each Array.from({ length: rows }, (_, i) => i) as n (n)}<Skeleton class="h-6 w-full" />{/each}
 	{/if}
-</div>
+</svelte:element>

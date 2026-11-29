@@ -146,7 +146,7 @@
 			</dl>
 		{/each}
 		{#if !shown.pane && !shown.failed}
-			<LoadingState shape="inline" label="abilities" class="mt-1" testid="hover-loading" />
+			<LoadingState shape="inline" label="abilities" class="mt-1 text-xs" testid="hover-loading" />
 		{:else if shown.failed}
 			<ErrorState inline error="The abilities could not be loaded." class="mt-1 text-xs" />
 		{/if}

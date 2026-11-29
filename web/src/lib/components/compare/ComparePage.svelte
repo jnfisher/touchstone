@@ -89,12 +89,14 @@
 	const error = $derived(failed && failed.kind === kind ? failed.message : undefined);
 
 	async function unpinThese() {
+		// the address can change the kind while the question is open; the answer is about the kind it named
+		const asked = kind;
 		const ok = await confirmer.ask({
-			title: `Unpin all ${pins.length} ${COMPARE_LABEL[kind].toLowerCase()}?`,
+			title: `Unpin all ${pins.length} ${COMPARE_LABEL[asked].toLowerCase()}?`,
 			confirmLabel: 'Unpin',
 			destructive: true
 		});
-		if (ok) cmp.clear(kind);
+		if (ok) cmp.clear(asked);
 	}
 	async function unpinAll() {
 		const ok = await confirmer.ask({

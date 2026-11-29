@@ -117,7 +117,7 @@
 		plan ? levelsAheadLabel({ levelsAhead: form.levelsAhead === 'any' ? 'any' : plan.level_ahead }, plan.level) : ''
 	);
 	// On a sheet there is no "use another" line to say that the sheet's character could not be read, and without
-	// this the page would say "Planning..." for good. A plan made from an earlier read stays up.
+	// this the page would say it is planning for good. A plan made from an earlier read stays up.
 	const problem = $derived(calc.error ?? loadError ?? (who && !plan ? current.overrideError : undefined));
 
 	// The plan scored exactly this set, so the slots are written as they are.
