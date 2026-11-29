@@ -21,7 +21,7 @@ swapping, so budget about twice the figure (an estimate from how reload works, n
 Pick the newest version from the repository's Releases page; `VERSION` is the tag without the `v`.
 
 ```sh
-VERSION=0.7.1
+VERSION=0.7.2
 REPO=jnfisher/touchstone
 cd /tmp
 curl -fsSLO "https://github.com/$REPO/releases/download/v$VERSION/touchstone-$VERSION-aarch64-unknown-linux-musl.tar.gz"

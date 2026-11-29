@@ -8,7 +8,8 @@ source. Statuses: **direct** (a column copied), **derived** (computed by the loa
 data), **none** (no source; the loader fills a constant).
 
 Supported schema: sqlx migration versions 1 and 2 (silvermere), plus 9001 (Quicksilver, adds
-`world_import.content_version`). Any other version, a missing base migration, an unfinished
+`world_import.content_version`), 3 (moderation) and 9002 (corpses). 3 and 9002 only add tables
+the loader does not read. Any other version, a missing base migration, an unfinished
 migration or a half-written import (`world_import.finished_at` NULL) is refused with a message.
 
 Rules that must not trust a `none` field (all are values NMR computes from other tables, so a
@@ -278,7 +279,7 @@ there are no unknown ability numbers.**
 
 | Check | Result |
 |---|---|
-| Schema | Migrations 1, 2 and 9001, all successful. The loader accepts them (`SUPPORTED_MIGRATIONS`) |
+| Schema | Migrations 1, 2 and 9001, all successful (3 and 9002 followed later and are accepted too). The loader accepts them (`SUPPORTED_MIGRATIONS`) |
 | Content version | `world_import.content_version` is `1.20.0`, so `Info.dat_file_version` is `"1.20.0"`. The 1.20.1 release changed no rule, balance or content and keeps `1.20.0`, so a 1.20.1 binary's world still reads `1.20.0`. Q-004 must match `1.20.N`, not the binary version |
 | Row counts against stock | Items 1,974 (+24), spells 1,457 (+78), shops 178, shop items 1,258 (+23), races 13, race abilities 40 (+3), item abilities 6,800 (+48), item negates 101 (+4), spell abilities 6,129 (+467), messages 3,875 (+8). Monsters 1,101, rooms 26,720, classes 15, text blocks 3,467 and all monster tables are unchanged in count. The 1.20 content rewrites rows in place too (for example 93 spells have a different level cap); counts are not the whole delta |
 | Slot capacity | No child table overflows the model's arrays. Highest slot used: item abilities 9 of 20, spell, class and item class/negate slots 9 of 10, shop items 19 of 20, race abilities 4 of 10 |

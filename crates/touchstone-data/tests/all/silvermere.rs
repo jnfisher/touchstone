@@ -786,19 +786,28 @@ fn data_version_changes_on_commit_only() {
 
 #[test]
 fn rejects_unknown_migration_version() {
-    let (_d, path, conn) = new_db(&[1, 2, 3]);
+    let (_d, path, conn) = new_db(&[1, 2, 4]);
     drop(conn);
     let err = silvermere::open(&path).unwrap_err();
     let Error::UnsupportedMigrations { found, supported } = &err else {
         panic!("wrong error: {err}");
     };
-    assert_eq!(found, &[1, 2, 3]);
+    assert_eq!(found, &[1, 2, 4]);
     assert_eq!(supported, silvermere::SUPPORTED_MIGRATIONS);
     let msg = err.to_string();
     assert!(
-        msg.contains("[1, 2, 3]") && msg.contains("[1, 2, 9001]"),
+        msg.contains("[1, 2, 4]") && msg.contains("[1, 2, 3, 9001, 9002]"),
         "{msg}"
     );
+}
+
+// The live Quicksilver database on 2026-11-29 holds these five; 3 and 9002 add only tables the
+// loader does not read (moderation and corpses).
+#[test]
+fn accepts_moderation_and_corpse_migrations() {
+    let (_d, path, conn) = new_db(&[1, 2, 3, 9001, 9002]);
+    drop(conn);
+    silvermere::open(&path).unwrap();
 }
 
 #[test]
