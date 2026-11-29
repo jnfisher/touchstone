@@ -233,7 +233,15 @@ export const VS_WORN_WORDS: Record<string, { label: string; hint: string }> = {
 export function hasSortColumn(table: EvalTable, col: string): boolean {
 	if (table.columns.some((c) => c.id === col)) return true;
 	if (col === 'unlock') return table.rows.some((r) => r.unlock_level !== undefined);
-	return table.vs_worn?.columns.some((c) => `vs_${c.id}` === col) ?? false;
+	return showsVsWorn(table) && (table.vs_worn?.columns.some((c) => `vs_${c.id}` === col) ?? false);
+}
+
+/**
+ * Whether the vs worn group has anything to show: the server compared, and at least one listed row has a
+ * worn item to stand against. With nothing worn in any listed slot the group would be empty columns.
+ */
+export function showsVsWorn(table: EvalTable | undefined): boolean {
+	return (table?.vs_worn?.columns.length ?? 0) > 0 && (table?.rows.some((r) => r.vs_worn !== undefined) ?? false);
 }
 
 /** The row is the item the character wears in its slot. */
@@ -319,7 +327,7 @@ export function toColDefs(
 		defs.splice(name + 1, 0, sorted(unlockColumn()));
 	}
 	const vs = opts.table?.vs_worn;
-	if (vs && vs.columns.length > 0) {
+	if (vs && showsVsWorn(opts.table)) {
 		const after = defs.some((d) => 'colId' in d && d.colId === 'unlock') ? 'unlock' : 'name';
 		const at = defs.findIndex((d) => 'colId' in d && d.colId === after);
 		defs.splice(at + 1, 0, vsWornGroup(vs, sorted));

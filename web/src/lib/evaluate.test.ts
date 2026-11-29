@@ -13,6 +13,7 @@ import {
 	evaluateBody,
 	EvaluateError,
 	hasSortColumn,
+	showsVsWorn,
 	isEvalTab,
 	toColDefs,
 	unlockOrder,
@@ -225,7 +226,7 @@ describe('vs worn columns', () => {
 		number: n,
 		vs_worn: { slot: 1, worn, deltas, upgrade: true }
 	});
-	const table: EvalTable = { columns, rows: [row], vs_worn: { columns: compared, worn: [] } };
+	const table: EvalTable = { columns, rows: [withVs(row.number, [2, -3])], vs_worn: { columns: compared, worn: [] } };
 	type Fn = (p: { data?: EvalRow; valueFormatted?: string | null }) => unknown;
 
 	it('words a difference with its sign', () => {
@@ -295,8 +296,18 @@ describe('vs worn columns', () => {
 
 	it('the group follows the Unlocks at column when levels ahead added one', () => {
 		const later: EvalRow = { ...row, number: 8, unlock_level: 35 };
-		const defs = toColDefs(columns, undefined, { table: { ...table, rows: [row, later] } });
+		const defs = toColDefs(columns, undefined, { table: { ...table, rows: [withVs(1, [2, -3]), later] } });
 		expect(ids(defs)).toEqual(['num', 'name', 'unlock', 'vs_worn', 'dmg']);
+	});
+
+	it('no group when no listed row has a worn item to stand against', () => {
+		// Armour for a character who wears nothing: the server names the compared columns, no row carries deltas
+		const bare: EvalTable = { ...table, rows: [row] };
+		expect(showsVsWorn(bare)).toBe(false);
+		expect(ids(toColDefs(columns, undefined, { table: bare }))).toEqual(['num', 'name', 'dmg']);
+		expect(hasSortColumn(bare, 'vs_ac')).toBe(false);
+		expect(showsVsWorn(table)).toBe(true);
+		expect(showsVsWorn(undefined)).toBe(false);
 	});
 
 	it("an id the page has no words for keeps the server's header and gets no hint", () => {

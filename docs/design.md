@@ -264,7 +264,9 @@ always send `vs_worn`, the one thing an untouched list adds to its request: whil
 in use the server compares the cells of each row with those of the row of the item worn in that
 slot (a finger item with the first empty finger, else the first, and a wrist item with the first
 wrist), and the list shows the differences in a "vs worn" column group after the name, better in
-green, worse in red and the worn item itself badged. "Upgrades only" keeps the rows the server
+green, worse in red and the worn item itself badged. The group is left out while no listed row has
+a worn item to stand against (`showsVsWorn`), so a character who wears nothing sees no empty
+columns. "Upgrades only" keeps the rows the server
 calls an upgrade: more damage per round for a weapon, and for armour better in at least one of AC,
 DR, accuracy and crits and worse in none.
 
