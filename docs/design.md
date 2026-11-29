@@ -116,6 +116,8 @@ the UI fetches whole tables once and filters and sorts in the browser:
 - `POST /api/character/evaluate`: a character in, MME's Char-tab captions and numbers out
   (`pipeline::refresh_all`); 422 "pick a class and race" without both.
 - `GET /api/character/bless-spells?class=&level=&alignment=&all=&include=`: `FilterBlessSpells`.
+- `GET /api/class-race-builder?class=&race=`: MME's Build text for a class with a race, and beside
+  it `exp_chart`, `hp_roll` and `steps`, the numbers that text prints.
 - `POST /api/evaluate/{weapons,armour,spells,items,races,classes,shops}` with
   `{character?, options}`: MME's list for that tab (`Add*2LV` rows) as `{columns, rows}`; `cells`
   line up with `columns` (the `#` column first), each `{text, sort, color?}`. A character is used
@@ -207,7 +209,9 @@ found from the headings MME prints its blocks under) and, like each of its cells
 VB colour MME gave it (`positive`, `destructive`, `info`, `warning`, `violet`, `muted`), so a page
 groups and colours from its theme; the computed blocks (damage against the monster, the scripting
 estimate, lair statistics, reachability) stay lines. A monster has no reference rows: its
-`sources` are the lines under "Spawns via ...".
+`sources` are the lines under "Spawns via ...". A class's `exp_pct`, `combat` and `hp_max` are the
+figures the Classes list shows (the table plus 100, the combat level minus 2, the minimum plus the
+stored roll width), not the raw columns.
 `bin/touchstone/tests/all/structured.rs` pins every typed field to the text of the same response.
 
 Config: `touchstone.toml` (data source, bind address, default `0.0.0.0:8370`, data dir,
@@ -309,7 +313,11 @@ abilities as chips and the "At caster level" picker, with learn, combat spell, b
 casts it and find counters as its actions. A shop (`kinds/shops.*`, `shop/ShopDetail.svelte`,
 `shopdetail.ts`) shows tiles and its stock with the buy and the sell price side by side at a Charm
 that starts at the character's and can be typed over, or a trainer's cost per level; the stock
-prices come from `GET /api/shops/{n}/prices`, so buy and sell show together.
+prices come from `GET /api/shops/{n}/prices`, so buy and sell show together. A class and a race
+(`kinds/classes.*`, `kinds/races.*`, `classrace/`, `classracedetail.ts`) show tiles, a race's stat
+ranges as a table and abilities as chips, then the record built with a class or race picked there
+as a table of exp, hit points and swings at four levels (from the build's numbers) with the exp by
+level under it, and Use for my character (and, for a class, Spell book) as actions.
 
 **Monster view.** A monster shows typed tables for its attacks, the damage it deals, its facts and
 its drops from `pane.monster`, and the framework's `LinesTable` only for the sections MME works out

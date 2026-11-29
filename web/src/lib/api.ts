@@ -344,6 +344,20 @@ export function expPath(q: ExpQuery): string {
 	return `/api/exp?${p}`;
 }
 
+/** One level row of the build as numbers: what its line of the text prints (null where it has none). */
+export interface BuildStep {
+	level: number;
+	exp: number | null;
+	health: number | null;
+	hp_min: number | null;
+	hp_max: number | null;
+	agility: number | null;
+	swings: number | null;
+	damage: number | null;
+	weapon_speed: number | null;
+	weapon_damage: number | null;
+}
+
 /** `GET /api/class-race-builder`: the Build view's text for a class and a race (0 for none). */
 export interface ClassRaceBuild {
 	/** The class and race MME used: a number with no row counts as none (0). */
@@ -354,6 +368,10 @@ export interface ClassRaceBuild {
 	lines: string[];
 	levels: number[];
 	error: string | null;
+	/** The numbers the text prints, kept beside it. */
+	exp_chart: number | null;
+	hp_roll: { min: number; max: number } | null;
+	steps: BuildStep[];
 }
 
 export function builderPath(cls: number, race: number): string {

@@ -1,0 +1,76 @@
+<script lang="ts">
+	import { api, type ExpRow } from '$lib/api';
+	import { Input } from '$lib/components/ui/input';
+
+	let { race, class: cls }: { race: number; class: number } = $props();
+
+	let markup = $state(0);
+	let rows = $state.raw<ExpRow[]>([]);
+	let error = $state<string>();
+	// Answers can arrive out of order while the markup is typed; only the last request counts.
+	let ticket = 0;
+
+	$effect(() => {
+		const r = race;
+		const c = cls;
+		const m = markup;
+		const mine = ++ticket;
+		if (r === 0 || c === 0) {
+			rows = [];
+			error = undefined;
+			return;
+		}
+		api
+			.expTable({ race: r, class: c, from: 1, to: 255, markup: m })
+			.then((d) => {
+				if (mine !== ticket) return;
+				rows = d.rows;
+				error = undefined;
+			})
+			.catch((e) => {
+				if (mine !== ticket) return;
+				error = e instanceof Error ? e.message : String(e);
+			});
+	});
+
+	const th = 'text-muted-foreground bg-card sticky top-0 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap';
+</script>
+
+<div data-testid="exp-table">
+	<label class="mb-2 flex items-center gap-2" title="Trainer markup percent for the training cost">
+		<span>Trainer markup %</span>
+		<Input
+			numeric
+			type="number"
+			min={0}
+			max={999}
+			bind:value={markup}
+			data-testid="exp-markup"
+			class="w-20"
+		/>
+	</label>
+	{#if error}
+		<p class="text-destructive text-sm" role="alert">Could not load the exp table: {error}</p>
+	{:else if rows.length > 0}
+		<div class="max-h-96 overflow-auto rounded-md border">
+			<table class="w-max min-w-full">
+				<thead>
+					<tr>
+						<th class="{th} text-right">Level</th>
+						<th class="{th} text-right">Exp needed</th>
+						<th class="{th} text-right">Cost to train</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each rows as r (r.level)}
+						<tr class="border-t">
+							<td class="num px-2 py-0.5 text-right">{r.level}</td>
+							<td class="num px-2 py-0.5 text-right">{r.exp_text}</td>
+							<td class="num px-2 py-0.5 text-right">{r.train_cost}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{/if}
+</div>

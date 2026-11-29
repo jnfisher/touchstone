@@ -25,8 +25,23 @@ fn to_i16(v: i32) -> Result<i16, RulesError> {
     i16::try_from(v).map_err(|_| RulesError::Vb6(6))
 }
 
+/// One level row of the builder as numbers: what its line prints.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct BuiltStep {
+    pub level: i32,
+    pub exp: Option<f64>,
+    pub health: Option<i32>,
+    pub hp_min: Option<i32>,
+    pub hp_max: Option<i32>,
+    pub agility: Option<i32>,
+    pub swings: Option<f64>,
+    pub damage: Option<i32>,
+    pub weapon_speed: Option<i32>,
+    pub weapon_damage: Option<i32>,
+}
+
 /// What the builder shows.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Built {
     /// The text box, lines joined by CRLF. Empty when there is nothing to show.
     pub text: String,
@@ -34,6 +49,12 @@ pub struct Built {
     pub lines: Vec<String>,
     /// `nLevelSteps(0..=4)`: 1, 10, 25 and the two computed levels.
     pub levels: [i32; 5],
+    /// The chart percentage the first line prints, when it prints one.
+    pub exp_chart: Option<i32>,
+    /// The class's HP roll per level as the HP column's first line prints it.
+    pub hp_roll: Option<(i32, i32)>,
+    /// The four level rows as numbers, kept on the way to the text and never parsed back out of it.
+    pub steps: [BuiltStep; 4],
 }
 
 /// Port of frmMain `RefreshClassRaceBuilder`. `class` and `race` are the selected record numbers
@@ -115,11 +136,19 @@ pub fn build(
 
     let chart = vb::add_i32(class_exp, race_exp).map_err(err)?;
     let mut out: [String; 5] = Default::default();
+    let mut numbers = [BuiltStep::default(); 4];
+    let mut exp_chart = None;
+    let mut hp_roll = None;
+    for x in 1..=4 {
+        numbers[x - 1].level = i32::from(steps[x]);
+    }
     if chart > 0 {
+        exp_chart = Some(chart);
         out[0] = format!("EXP Chart: {chart}%");
         for x in 1..=4 {
             // CalcExpNeeded has its own handler: an overflow inside it gives 0.
             let exp = calc_exp_needed(profile, i32::from(steps[x]), chart).unwrap_or(0.0);
+            numbers[x - 1].exp = Some(exp);
             out[x] = format!("EXP @ LVL {}: {}", steps[x], put_commas(&vb::cstr(exp)));
         }
     }
@@ -131,6 +160,7 @@ pub fn build(
     if n_class > 0 && max_hea > 0 {
         let min_roll = get_class_min_hp(class_row);
         let max_roll = get_class_max_hp(class_row);
+        hp_roll = Some((min_roll, max_roll));
         out[0] = format!(
             "{}{}HP Range: {min_roll}-{max_roll}",
             out[0],
@@ -152,6 +182,9 @@ pub fn build(
             let hi_roll = vb::mul_i32(spread, level).map_err(err)?;
             let hi =
                 vb::add_i32(calc_max_hp(hi_roll, level, health, min_roll), bonus).map_err(err)?;
+            numbers[x - 1].health = Some(health);
+            numbers[x - 1].hp_min = Some(lo);
+            numbers[x - 1].hp_max = Some(hi);
             out[x] = format!(
                 "{}{}HP @ LVL {level}/{health} HEA: {lo}-{hi}",
                 out[x],
@@ -196,6 +229,20 @@ pub fn build(
             };
             let mut casts = String::new();
             let attack = calculate_attack(profile, env, &ch, &req, &mut casts);
+            let (weapon_speed, weapon_damage) = match x {
+                1 => (2000, 10),
+                2 => (3000, 20),
+                3 => (4000, 40),
+                _ => (5000, 80),
+            };
+            numbers[x - 1] = BuiltStep {
+                agility: Some(i32::from(ch.agility)),
+                swings: Some(truncate(attack.swings, 2)),
+                damage: Some(attack.round_total),
+                weapon_speed: Some(weapon_speed),
+                weapon_damage: Some(weapon_damage),
+                ..numbers[x - 1]
+            };
             out[x] = format!(
                 "{}{}{tag} @ LVL {}/{} AGI: {} swings ({})",
                 out[x],
@@ -216,6 +263,9 @@ pub fn build(
         text,
         lines: out.to_vec(),
         levels: steps.map(i32::from),
+        exp_chart,
+        hp_roll,
+        steps: numbers,
     })
 }
 

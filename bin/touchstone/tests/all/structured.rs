@@ -1570,6 +1570,55 @@ async fn class_and_race_facts_mirror_the_text() {
     assert!(abilities > 50, "{abilities}");
 }
 
+// Expected texts are the cells of POST /api/evaluate/classes and /races, MME's AddClass2LV and
+// AddRace2LV rows, which fixtures/rules/rows.json pins in the rules crate (tests/all/rows.rs).
+#[tokio::test]
+async fn class_and_race_facts_are_the_list_figures() {
+    let fx = fixture("misc_detail");
+    let app = misc_app(&fx);
+    let (mut classes, mut races) = (0, 0);
+    for (tab, kind) in [("classes", "class"), ("races", "race")] {
+        let (status, list) =
+            crate::evaluate::post(&app, &format!("/api/evaluate/{tab}"), &json!({})).await;
+        assert_eq!(status, StatusCode::OK, "{list}");
+        let col = |id: &str| {
+            arr(&list["columns"])
+                .iter()
+                .position(|c| c["id"] == id)
+                .unwrap_or_else(|| panic!("no column {id}"))
+        };
+        let (exp, hp) = (col("exp"), col("hp"));
+        let cmbt = (kind == "class").then(|| col("cmbt"));
+        for row in arr(&list["rows"]) {
+            let cell = |k: usize| text(&row["cells"][k]["text"]).to_owned();
+            let number = int(&row["number"]);
+            let (got, pane) = call(
+                &app,
+                &format!("/api/detail/{tab}/{number}"),
+                Some(&json!({})),
+            )
+            .await;
+            assert_eq!(got, StatusCode::OK, "{tab} {number}");
+            let f = &pane[kind];
+            assert_eq!(format!("{}%", f["exp_pct"]), cell(exp), "{tab} {number}");
+            if let Some(cmbt) = cmbt {
+                assert_eq!(f["combat"].to_string(), cell(cmbt), "{tab} {number}");
+                assert_eq!(
+                    format!("{}-{}", f["hp_min"], f["hp_max"]),
+                    cell(hp),
+                    "{tab} {number}"
+                );
+                classes += 1;
+            } else {
+                assert_eq!(f["hp_bonus"].to_string(), cell(hp), "{tab} {number}");
+                races += 1;
+            }
+        }
+    }
+    assert!(classes >= 10, "{classes}");
+    assert!(races >= 10, "{races}");
+}
+
 // Expected: tasks/U-004a "Response shape" (the monster, spell, shop, class and race objects);
 // web/src/lib/detail.test.ts holds the same five lists.
 #[tokio::test]

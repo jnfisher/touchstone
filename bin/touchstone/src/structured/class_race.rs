@@ -4,6 +4,7 @@
 use serde::Serialize;
 use touchstone_model::{ArmourType, Class, ClassWeaponType, Magery, Race};
 use touchstone_rules::ability_text::AbilityEnv;
+use touchstone_rules::stats::{get_class_max_hp, get_class_min_hp};
 
 use super::{AbilityJson, CodeLabel, abilities, code_label};
 
@@ -41,10 +42,12 @@ pub(crate) struct RaceJson {
 /// `listed` is false when the pane's box stayed empty: there is then no ability text to mirror.
 pub(crate) fn class(env: &AbilityEnv, c: &Class, listed: bool) -> ClassJson {
     ClassJson {
-        exp_pct: c.exp_table,
-        combat: c.combat_lvl,
-        hp_min: c.min_hits,
-        hp_max: c.max_hits,
+        // The Classes list's figures (AddClass2LV): the stored `MaxHits` is the width of the roll,
+        // so a tile built from the raw columns would disagree with the list row beside it.
+        exp_pct: c.exp_table + 100,
+        combat: c.combat_lvl - 2,
+        hp_min: get_class_min_hp(Some(c)),
+        hp_max: get_class_max_hp(Some(c)),
         weapon: code_label(
             c.weapon_type,
             ClassWeaponType::from_code(c.weapon_type).map(ClassWeaponType::label),
