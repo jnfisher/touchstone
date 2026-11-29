@@ -156,7 +156,12 @@ export const LINE_WORDS: Record<CalcSection, Record<string, Wording>> = {
 		'Damage vs Lair': w('Damage to its lair', 'Damage a round your attack deals to its average lair, and the rounds to clear it')
 	},
 	scripting: {
-		'Scripting vs MOB': w('Scripting this monster', 'Exp an hour from killing it each time it respawns'),
+		// the heading of a monster that has lairs and also respawns alone or in a set room; with no regen time
+		// of its own the estimate under it is still the lairs' (PullMonsterDetail picks the two separately)
+		'Scripting vs MOB': w(
+			'Scripting this monster',
+			'Exp an hour from killing it each time it respawns; with no regen time of its own, from clearing its lairs'
+		),
 		'Scripting vs Lair': w('Scripting its lairs', 'Exp an hour from clearing the lairs it spawns in'),
 		'Scripting Estimate': w('Exp per hour', "Estimated exp an hour; in a party, each member's share follows"),
 		// old databases (before 1.83) only
@@ -201,7 +206,9 @@ export const LINE_WORDS: Record<CalcSection, Record<string, Wording>> = {
  */
 export const CELL_WORDS: Record<string, string> = {
 	'(global filter inactive. default stats used.)': 'No character is in use, so default stats were used.',
-	'(double-click to compute)': 'Work it out',
+	'(double-click to compute)': 'Calculate',
+	// reachable with no route to show: the line opens nothing here
+	'Yes - Double-Click for Detail': 'Yes',
 	'Old or base damage utilized where missing. Calculate from options menu.':
 		'Old or base damage is used where it is missing. Calculate it from the Calculate menu of the Monsters list.',
 	'Old or base damage utilized where missing. Recalculate from the from options menu.':

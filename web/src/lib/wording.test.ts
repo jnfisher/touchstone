@@ -213,15 +213,25 @@ describe('wording', () => {
 	it('every calculated line the server sends has words', () => {
 		// fixtures/data/monster_line_labels.json: the labels of the stock monsters (bin/touchstone/tests/all/pane_labels.rs)
 		expect(lineLabels.labels.length).toBeGreaterThan(25);
+		// through the function the pane uses; a label kept as it is (Reachable) counts once it has a hint
+		const unworded = ({ section, label }: { section: CalcSection; label: string }) => {
+			const words = lineWording(section, label);
+			return words.label === label && !words.hint;
+		};
 		const missing = lineLabels.labels
-			.filter(({ section, label }) => !Object.hasOwn(LINE_WORDS[section], label) && !PLAIN_LABELS.has(`${section}:${label}`))
+			.filter((l) => unworded(l) && !PLAIN_LABELS.has(`${l.section}:${l.label}`))
 			.map(({ section, label }) => `${section}: ${label}`);
 		expect(missing).toEqual([]);
+		// the list of plain labels holds nothing that has words or that the server no longer sends
+		const sent = new Set(lineLabels.labels.filter(unworded).map((l) => `${l.section}:${l.label}`));
+		expect([...PLAIN_LABELS].filter((l) => !sent.has(l))).toEqual([]);
 		const texts = [
 			...Object.values(LINE_WORDS).flatMap((t) => Object.values(t).flatMap((x) => [x.label, x.hint ?? ''])),
 			...Object.values(CELL_WORDS)
 		];
 		expect(texts.filter((t) => BANNED_TERMS.some((b) => b.pattern.test(t)))).toEqual([]);
+		// a text with a figure in it is a calculated value: none is listed to be reworded
+		expect(Object.keys(CELL_WORDS).filter((k) => /\d/.test(k))).toEqual([]);
 	});
 
 	it('words for the calculated lines', () => {
@@ -236,7 +246,12 @@ describe('wording', () => {
 		expect(lineWording('lair', 'Zed')).toEqual({ label: 'Zed' });
 		expect(lineWording('lair', 'constructor')).toEqual({ label: 'constructor' });
 		// AddMonsterReachRows' row before anything is computed: a button here
-		expect(cellWording('reach', '(double-click to compute)')).toBe('Work it out');
+		expect(cellWording('reach', '(double-click to compute)')).toBe('Calculate');
+		// AddMonsterReachRows' "Yes" row with no route: nothing opens from it
+		expect(cellWording('reach', 'Yes - Double-Click for Detail')).toBe('Yes');
+		// a cell with a figure keeps the server's text, whatever it says about clicking
+		const computed = 'Yes (12 steps from Bank of Godfrey) - Double-Click for Detail';
+		expect(cellWording('reach', computed)).toBe(computed);
 		// PullMonsterDetail's scripting heading without a character in use
 		expect(cellWording('scripting', '(global filter inactive. default stats used.)')).toBe(
 			'No character is in use, so default stats were used.'
