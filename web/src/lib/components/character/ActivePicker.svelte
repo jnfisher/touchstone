@@ -2,6 +2,8 @@
 	// The top bar's active-character picker: a searchable list of the realm's characters plus the Sandbox. What
 	// the rest of the app calls "the character" is whichever is picked here.
 	import { LoadingState } from '$lib/components/state';
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
 	import { getActiveCharacter } from '$lib/character.svelte';
 	import { getRealmStore } from '$lib/realm.svelte';
 	import { fullName, pickerLabel, searchPicker } from '$lib/realm';
@@ -12,7 +14,7 @@
 	let open = $state(false);
 	let text = $state('');
 	let box = $state<HTMLDivElement>();
-	let input = $state<HTMLInputElement>();
+	let input = $state<HTMLInputElement | null>(null);
 
 	const matches = $derived(searchPicker(realm.characters, text));
 	const current = $derived(active.choice.kind === 'realm' ? realm.characters.find((c) => c.id === (active.choice as { id: number }).id) : undefined);
@@ -36,9 +38,9 @@
 <svelte:window onclick={onWindowClick} />
 
 <div class="relative min-w-0" bind:this={box} data-testid="active-picker">
-	<button
-		type="button"
-		class="bg-background border-input hover:bg-accent flex h-8 max-w-full items-center sm:max-w-80 gap-2 rounded-md border px-3 text-sm"
+	<Button
+		variant="outline"
+		class="max-w-full justify-start gap-2 px-3 font-normal sm:max-w-80"
 		aria-haspopup="listbox"
 		aria-expanded={open}
 		data-testid="active-picker-button"
@@ -49,17 +51,17 @@
 			{#if current}{fullName(current)} <span class="text-muted-foreground font-normal">{current.race_name} {current.class_name} L{current.level}</span>{:else if active.choice.kind === 'realm'}<LoadingState shape="inline" label="the character" testid="active-loading" />{:else}{sandboxLabel}{sandboxName ? `: ${sandboxName}` : ''}{/if}
 		</span>
 		<span aria-hidden="true" class="text-muted-foreground">&#9662;</span>
-	</button>
+	</Button>
 	{#if open}
 		<div class="bg-popover text-popover-foreground absolute top-full right-0 z-50 mt-1 w-96 max-w-[calc(100vw-5rem)] rounded-md border p-2 shadow-md" data-testid="active-picker-panel">
-			<input
-				bind:this={input}
+			<Input
+				bind:ref={input}
 				bind:value={text}
 				type="search"
 				placeholder="Search characters..."
 				aria-label="Search characters"
 				data-testid="active-picker-search"
-				class="bg-background border-input mb-2 h-8 w-full rounded-md border px-2 text-sm outline-none"
+				class="mb-2"
 				onkeydown={(e) => {
 					if (e.key === 'Escape') open = false;
 					if (e.key === 'Enter') {
@@ -72,16 +74,16 @@
 			<ul role="listbox" class="max-h-72 overflow-auto text-sm">
 				{#if sandboxShown}
 					<li role="option" aria-selected={active.choice.kind === 'sandbox'}>
-						<button type="button" class="hover:bg-accent flex w-full items-center justify-between rounded px-2 py-1 text-left {active.choice.kind === 'sandbox' ? 'bg-accent' : ''}" data-testid="pick-sandbox" onclick={() => pick({ kind: 'sandbox' })}>
+						<Button variant="ghost" class="h-auto w-full justify-between rounded px-2 py-1 text-left font-normal {active.choice.kind === 'sandbox' ? 'bg-accent' : ''}" data-testid="pick-sandbox" onclick={() => pick({ kind: 'sandbox' })}>
 							<span>Sandbox{sandboxName ? `: ${sandboxName}` : ''}</span><span class="text-muted-foreground text-xs">what-if editor</span>
-						</button>
+						</Button>
 					</li>
 				{/if}
 				{#each matches as c (c.id)}
 					<li role="option" aria-selected={active.realmId === c.id}>
-						<button type="button" class="hover:bg-accent flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left {active.realmId === c.id ? 'bg-accent' : ''}" data-testid="pick-{c.id}" onclick={() => pick({ kind: 'realm', id: c.id })}>
+						<Button variant="ghost" class="h-auto w-full justify-between gap-2 rounded px-2 py-1 text-left font-normal {active.realmId === c.id ? 'bg-accent' : ''}" data-testid="pick-{c.id}" onclick={() => pick({ kind: 'realm', id: c.id })}>
 							<span class="truncate">{fullName(c)}</span><span class="text-muted-foreground shrink-0 text-xs">{c.race_name} {c.class_name} L{c.level}</span>
-						</button>
+						</Button>
 					</li>
 				{/each}
 				{#if !matches.length && !sandboxShown}<li class="text-muted-foreground px-2 py-1">No match.</li>{/if}

@@ -1,6 +1,8 @@
 <script lang="ts">
 	// The Gear Planner (touchstone's own): the worn gear that does the most for one goal, slot by slot beside what
 	// the character wears now, with what each swap is worth, the stats before and after, and where to get it all.
+	import * as Dialog from '$lib/components/ui/dialog';
+	import { Hint, HintTerm } from '$lib/components/ui/hint';
 	import { ErrorState, LoadingState } from '$lib/components/state';
 	import { goto } from '$app/navigation';
 	import { api, type Item, type Monster } from '$lib/api';
@@ -170,8 +172,6 @@
 	{/if}
 {/snippet}
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && (showPlan = false)} />
-
 {#snippet body()}
 	{#if !charBody && current.override === undefined && who?.kind === 'realm'}
 		<!-- A realm character always has a class and race: without them here its input is still being read, or was refused. -->
@@ -196,31 +196,51 @@
 			<div class="flex flex-wrap items-end gap-x-5 gap-y-2">
 				<label class="flex flex-col gap-1">
 					<span class={labelCls}>Goal</span>
-					<SimpleSelect
-						data-testid="gear-goal"
-						class="w-44"
-						title={goal?.hint}
-						options={goalOptions}
-						bind:value={() => form.goal, (v) => (form.goal = v as GoalValue)}
-					/>
+					<Hint text={goal?.hint ?? ''}>
+						{#snippet children(props)}
+							<SimpleSelect
+								{...props}
+								data-testid="gear-goal"
+								class="w-44"
+								options={goalOptions}
+								bind:value={() => form.goal, (v) => (form.goal = v as GoalValue)}
+							/>
+						{/snippet}
+					</Hint>
 				</label>
 				<div class="flex flex-col gap-1.5">
 					<span class={labelCls}>Which items</span>
 					<div class="flex flex-wrap gap-x-4 gap-y-1">
-						<label class={check} title="Keep items the character's alignment cannot wear">
-							<Checkbox bind:checked={form.ignoreAlignment} data-testid="gear-ignore-alignment" />
+						<label class={check}>
+							<Hint text="Keep items the character's alignment cannot wear">
+								{#snippet children(props)}
+									<Checkbox {...props} bind:checked={form.ignoreAlignment} data-testid="gear-ignore-alignment" />
+								{/snippet}
+							</Hint>
 							Ignore alignment
 						</label>
-						<label class={check} title="Limited items exist in small numbers in the realm">
-							<Checkbox bind:checked={form.includeLimited} data-testid="gear-limited" />
+						<label class={check}>
+							<Hint text="Limited items exist in small numbers in the realm">
+								{#snippet children(props)}
+									<Checkbox {...props} bind:checked={form.includeLimited} data-testid="gear-limited" />
+								{/snippet}
+							</Hint>
 							Limited items
 						</label>
-						<label class={check} title="Skip items that no room, shop, monster, chest or script in the data gives">
-							<Checkbox bind:checked={form.onlyObtainable} data-testid="gear-obtainable" />
+						<label class={check}>
+							<Hint text="Skip items that no room, shop, monster, chest or script in the data gives">
+								{#snippet children(props)}
+									<Checkbox {...props} bind:checked={form.onlyObtainable} data-testid="gear-obtainable" />
+								{/snippet}
+							</Hint>
 							Obtainable only
 						</label>
-						<label class={check} title="Fill the second wrist slot too">
-							<Checkbox bind:checked={form.secondWrist} data-testid="gear-second-wrist" />
+						<label class={check}>
+							<Hint text="Fill the second wrist slot too">
+								{#snippet children(props)}
+									<Checkbox {...props} bind:checked={form.secondWrist} data-testid="gear-second-wrist" />
+								{/snippet}
+							</Hint>
 							Second wrist
 						</label>
 					</div>
@@ -257,13 +277,21 @@
 				<div class="flex flex-col gap-1">
 					<span class={labelCls}>Must keep</span>
 					<div class="flex flex-wrap items-center gap-2">
-						<label class="flex items-center gap-1 text-sm" title="The set must keep at least this armour class; empty for no limit">
+						<label class="flex items-center gap-1 text-sm">
 							<span class="text-muted-foreground text-xs">AC at least</span>
-							<Input type="text" numeric inputmode="numeric" autocomplete="off" bind:value={form.minAc} data-testid="gear-min-ac" class="w-16" />
+							<Hint text="The set must keep at least this armour class; empty for no limit">
+								{#snippet children(props)}
+									<Input {...props} type="text" numeric inputmode="numeric" autocomplete="off" bind:value={form.minAc} data-testid="gear-min-ac" class="w-16" />
+								{/snippet}
+							</Hint>
 						</label>
-						<label class="flex items-center gap-1 text-sm" title="The set must stay at or under this share of the weight limit, in percent; empty for no limit">
+						<label class="flex items-center gap-1 text-sm">
 							<span class="text-muted-foreground text-xs">Weight at most %</span>
-							<Input type="text" numeric inputmode="numeric" autocomplete="off" bind:value={form.maxEncum} data-testid="gear-max-encum" class="w-16" />
+							<Hint text="The set must stay at or under this share of the weight limit, in percent; empty for no limit">
+								{#snippet children(props)}
+									<Input {...props} type="text" numeric inputmode="numeric" autocomplete="off" bind:value={form.maxEncum} data-testid="gear-max-encum" class="w-16" />
+								{/snippet}
+							</Hint>
 						</label>
 					</div>
 				</div>
@@ -276,9 +304,13 @@
 							<WeaponPicker choices={monsterList} bind:value={form.monster} label="" noun="monster" testid="gear-monster" clearable onchoose={pickMonster} />
 						</div>
 						{#each TARGET_FIELDS.filter((f) => PLAN_TARGET_FIELDS.includes(f.key)) as f (f.key)}
-							<label class="flex items-center gap-1 text-sm" title={f.hint}>
+							<label class="flex items-center gap-1 text-sm">
 								<span class="text-muted-foreground text-xs">{f.label}</span>
-								<Input type="text" numeric inputmode="numeric" autocomplete="off" bind:value={form.target[f.key]} data-testid="gear-target-{f.key}" class="w-16" />
+								<Hint text={f.hint}>
+									{#snippet children(props)}
+										<Input {...props} type="text" numeric inputmode="numeric" autocomplete="off" bind:value={form.target[f.key]} data-testid="gear-target-{f.key}" class="w-16" />
+									{/snippet}
+								</Hint>
 							</label>
 						{/each}
 					</div>
@@ -321,16 +353,20 @@
 				<div class="flex flex-wrap items-center gap-1.5 text-xs" data-testid="gear-skipped">
 					<span class="text-muted-foreground">Planned without:</span>
 					{#each plan.skipped as sk (sk.number)}
-						<Button
-							variant="ghost"
-							size="sm"
-							class="bg-muted border-border h-auto px-2 py-0.5 text-xs"
-							title="Allow {sk.name} again"
-							data-item={sk.number}
-							onclick={() => (form.skipped = form.skipped.filter((n) => n !== sk.number))}
-						>
-							{sk.name} ×
-						</Button>
+						<Hint text="Allow {sk.name} again">
+							{#snippet children(props)}
+								<Button
+									{...props}
+									variant="ghost"
+									size="sm"
+									class="bg-muted border-border h-auto px-2 py-0.5 text-xs"
+									data-item={sk.number}
+									onclick={() => (form.skipped = form.skipped.filter((n) => n !== sk.number))}
+								>
+									{sk.name} ×
+								</Button>
+							{/snippet}
+						</Hint>
 					{/each}
 					<Button variant="link" class={INLINE_LINK_CLASS} data-testid="gear-skipped-clear" onclick={() => (form.skipped = [])}>Allow all again</Button>
 				</div>
@@ -344,11 +380,11 @@
 					<table class="w-full border-collapse text-[13px]" data-testid="gear-slots">
 						<thead class="bg-muted sticky top-0 z-10">
 							<tr>
-								<th class={th} title="Leave this slot as it is">Lock</th>
+								<th class={th}><HintTerm text="Leave this slot as it is">Lock</HintTerm></th>
 								<th class={th}>Slot</th>
 								<th class={th}>Now</th>
 								<th class={th}>Suggested</th>
-								<th class="{th} text-right" title="What this swap alone adds to the goal on today's gear">Gain</th>
+								<th class="{th} text-right"><HintTerm text="What this swap alone adds to the goal on today's gear">Gain</HintTerm></th>
 							</tr>
 						</thead>
 						<tbody>
@@ -388,16 +424,20 @@
 												{/if}
 												{#if s.suggested}
 													{@const pick = s.suggested}
-													<Button
-														variant="outline"
-														size="sm"
-														class="h-auto shrink-0 px-1.5 py-0.5 text-xs"
-														title="Plan again without {pick.name}: the next best for this slot. Click again to go further down the list."
-														data-testid="gear-next-{s.slot}"
-														onclick={(e) => (e.stopPropagation(), nextBest(s.slot, pick.number))}
-													>
-														Next best
-													</Button>
+													<Hint text="Plan again without {pick.name}: the next best for this slot. Click again to go further down the list.">
+														{#snippet children(props)}
+															<Button
+																{...props}
+																variant="outline"
+																size="sm"
+																class="h-auto shrink-0 px-1.5 py-0.5 text-xs"
+																data-testid="gear-next-{s.slot}"
+																onclick={(e) => (e.stopPropagation(), nextBest(s.slot, pick.number))}
+															>
+																Next best
+															</Button>
+														{/snippet}
+													</Hint>
 												{/if}
 											</span>
 										{:else if s.closed}
@@ -430,7 +470,7 @@
 									</dd>
 									<dt class="text-muted-foreground">In place of</dt>
 									<dd>{@render itemCell(selected.current, plan.level)}</dd>
-									<dt class="text-muted-foreground" title="What this swap alone adds on today's gear">On its own</dt>
+									<dt class="text-muted-foreground"><HintTerm text="What this swap alone adds on today's gear">On its own</HintTerm></dt>
 									<dd><span class="font-mono tabular-nums {gainCls(selected.gain)}">{signed(selected.gain)}</span> {plan.metric.toLowerCase()}</dd>
 								</dl>
 								{#if selected.acquisition}
@@ -470,7 +510,7 @@
 									{#each selected.alternatives as a (a.item.number)}
 										<li class="flex justify-between gap-3">
 											<span>{@render itemCell(a.item, plan.level)}</span>
-											<span class="font-mono tabular-nums {gainCls(a.delta)}" title="{plan.metric} with this item in the suggested set, against the suggestion">{signed(a.delta)}</span>
+											<span class="font-mono tabular-nums {gainCls(a.delta)}"><HintTerm text="{plan.metric} with this item in the suggested set, against the suggestion">{signed(a.delta)}</HintTerm></span>
 										</li>
 									{/each}
 								</ul>
@@ -519,19 +559,10 @@
 	</ToolFrame>
 {/if}
 
-{#if showPlan && plan}
-	<div class="bg-background/80 fixed inset-0 z-[60] flex items-center justify-center p-4" role="presentation" onclick={() => (showPlan = false)}>
-		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-		<div
-			class="bg-card flex max-h-[85vh] w-full max-w-3xl flex-col gap-3 rounded-lg border p-4 text-[13px] shadow-xl"
-			role="dialog"
-			tabindex="-1"
-			aria-modal="true"
-			aria-label="Where to get the suggested gear"
-			data-testid="gear-where-dialog"
-			onclick={(e) => e.stopPropagation()}
-		>
-			<h2 class="text-base font-semibold">Where to get the suggested gear</h2>
+<Dialog.Root bind:open={showPlan}>
+	<Dialog.Content class="max-h-[85vh] max-w-3xl gap-3 p-4 text-[13px]" data-testid="gear-where-dialog" aria-describedby={undefined}>
+		{#if plan}
+			<Dialog.Title>Where to get the suggested gear</Dialog.Title>
 			<div class="flex min-h-0 flex-col gap-4 overflow-auto">
 				<section data-testid="gear-kill-list">
 					<h3 class={headingCls}>Kill list ({kills.length} {kills.length === 1 ? 'monster' : 'monsters'})</h3>
@@ -624,6 +655,6 @@
 			<div class="flex justify-end">
 				<Button size="sm" variant="outline" onclick={() => (showPlan = false)} data-testid="gear-where-close">Close</Button>
 			</div>
-		</div>
-	</div>
-{/if}
+		{/if}
+	</Dialog.Content>
+</Dialog.Root>

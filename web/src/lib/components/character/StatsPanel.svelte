@@ -3,7 +3,7 @@
 	import type { CharacterStore } from '$lib/character.svelte';
 	import { api } from '$lib/api';
 	import { capNote, capOf, parseStat, statCapsClient, type StatCaps } from '$lib/statcaps';
-	import { inputCls } from '../calc/styles';
+	import { Input } from '$lib/components/ui/input';
 
 	let { store }: { store: CharacterStore } = $props();
 	const doc = $derived(store.doc);
@@ -58,14 +58,15 @@
 		{#if caps?.soft_caps}<span class="text-muted-foreground text-xs">Quicksilver range</span>{/if}
 		{#each STAT_NAMES as name, i (name)}
 			<span class="text-muted-foreground">{ev?.stat_labels[i] ?? `${name}:`}</span>
-			<input
+			<Input
 				type="text"
+				numeric
 				inputmode="numeric"
 				aria-label={name}
 				value={doc.stats[i]}
 				oninput={(e) => setStat(i, e.currentTarget)}
 				data-testid="char-stat-{i}"
-				class="{inputCls} w-16"
+				class="w-16"
 			/>
 			<span class="tabular-nums" data-testid="char-stat-value-{i}">
 				{ev ? ev.stat_values[i] : ''}

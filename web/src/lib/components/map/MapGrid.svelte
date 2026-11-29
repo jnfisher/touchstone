@@ -63,7 +63,7 @@
 </script>
 
 <!-- the keyboard walks from the surrounding map element; pointer handling here is the mouse half of the same controls -->
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions, a11y_no_noninteractive_element_interactions -->
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions, a11y_no_noninteractive_element_interactions (the map element around this svg takes the keys for the same moves) -->
 <svg
 	viewBox="0 0 {grid.cols * P} {grid.rows * P}"
 	class="bg-card block h-auto w-full rounded-md border"

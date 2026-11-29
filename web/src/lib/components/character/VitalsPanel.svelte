@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { CharacterStore } from '$lib/character.svelte';
-	import { inputCls, labelCls } from '../calc/styles';
+	import { Checkbox } from '$lib/components/ui/checkbox';
+	import { Input } from '$lib/components/ui/input';
+	import { labelCls } from '../calc/styles';
 
 	let { store }: { store: CharacterStore } = $props();
 	const ev = $derived(store.evaluated);
@@ -54,19 +56,17 @@
 	<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
 		<label class="flex flex-col gap-1">
 			<span class={labelCls}>Magic resist (text)</span>
-			<input
+			<Input
 				type="text"
 				value={doc.mr_text}
 				oninput={(e) => store.edit((d) => (d.mr_text = e.currentTarget.value))}
 				data-testid="char-mr-text"
-				class={inputCls}
 			/>
 		</label>
-		<label class="flex items-end gap-2 pb-1 text-sm">
-			<input
-				type="checkbox"
+		<label class="flex items-center gap-1.5 self-end pb-1 text-sm">
+			<Checkbox
 				checked={doc.anti_magic}
-				onchange={(e) => store.edit((d) => (d.anti_magic = e.currentTarget.checked))}
+				onCheckedChange={(on) => store.edit((d) => (d.anti_magic = on))}
 				data-testid="char-anti-magic"
 			/>
 			Anti-magic

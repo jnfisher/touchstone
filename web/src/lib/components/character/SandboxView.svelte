@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Sandbox: the character sheet as a what-if editor. The toolbar on top (the saved characters are the Characters list's), then the sheet. It edits its
 	// own character; the header's active character decides whether the rest of the app reads it.
+	import { Hint } from '$lib/components/ui/hint';
 	import { confirmer } from '$lib/confirm.svelte';
 	import { ErrorState } from '$lib/components/state';
 	import { api, type ClassRec, type Item, type Race } from '$lib/api';
@@ -70,38 +71,38 @@
 
 <div data-testid="sandbox-view">
 	<div class="mb-3 flex flex-wrap items-center gap-2">
-		<button
-			type="button"
-			class="border-input h-8 rounded-md border px-3 text-sm disabled:opacity-50"
+		<Button
+			variant="outline"
 			disabled={!store.storedName}
 			onclick={async () => {
 				const ok = await confirmer.ask({ title: `Delete ${store.storedName}?`, confirmLabel: 'Delete', destructive: true });
 				if (ok) void store.remove();
 			}}
-			data-testid="char-delete">Delete</button
+			data-testid="char-delete">Delete</Button
 		>
-		<button
-			type="button"
-			class="border-input h-8 rounded-md border px-3 text-sm"
-			onclick={() => options.pasteCharacter()}
-			data-testid="char-paste">Import from game text</button
-		>
-		<button
-			type="button"
-			class="border-input h-8 rounded-md border px-3 text-sm disabled:opacity-50"
-			disabled={store.doc.class === null || store.doc.race === null}
-			title="Choose the attack, backstab and healing"
-			onclick={() => (combat = true)}
-			data-testid="char-combat"
-			>Combat{store.evaluated?.attack_name ? `: ${store.evaluated.attack_name}` : ''}</button
-		>
-		<!-- a disabled Button takes no pointer events, so the reason is the wrapper's title -->
-		<span class="inline-flex gap-2" title={realmActive ? RESET_BLOCKED : undefined}>
-			<Button variant="outline" disabled={realmActive} onclick={() => void options.clearLearnedSpells()} data-testid="char-clear-spells"
-				>Clear learned spells</Button
-			>
-			<Button variant="outline" disabled={realmActive} onclick={() => void resetCharacter()} data-testid="char-reset">Reset character</Button>
-		</span>
+		<Button variant="outline" onclick={() => options.pasteCharacter()} data-testid="char-paste">Import from game text</Button>
+		<Hint text="Choose the attack, backstab and healing">
+			{#snippet children(props)}
+				<Button
+					{...props}
+					variant="outline"
+					disabled={store.doc.class === null || store.doc.race === null}
+					onclick={() => (combat = true)}
+					data-testid="char-combat"
+					>Combat{store.evaluated?.attack_name ? `: ${store.evaluated.attack_name}` : ''}</Button
+				>
+			{/snippet}
+		</Hint>
+		{#if realmActive}
+			<!-- a disabled Button takes no pointer events or focus, so the reason sits on a wrapper that takes both -->
+			<Hint text={RESET_BLOCKED}>
+				{#snippet children(props)}
+					<span {...props} class="inline-flex gap-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">{@render resets()}</span>
+				{/snippet}
+			</Hint>
+		{:else}
+			<span class="inline-flex gap-2">{@render resets()}</span>
+		{/if}
 		<span class="text-muted-foreground ml-auto text-xs" data-testid="char-status">{statusText}</span>
 	</div>
 
@@ -115,3 +116,8 @@
 {#if combat}
 	<CombatDialog {store} goto={combatGoto} onclose={() => ((combat = false), (combatGoto = undefined))} />
 {/if}
+
+{#snippet resets()}
+	<Button variant="outline" disabled={realmActive} onclick={() => void options.clearLearnedSpells()} data-testid="char-clear-spells">Clear learned spells</Button>
+	<Button variant="outline" disabled={realmActive} onclick={() => void resetCharacter()} data-testid="char-reset">Reset character</Button>
+{/snippet}

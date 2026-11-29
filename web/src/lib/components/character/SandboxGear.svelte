@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Sandbox's gear: the slot grid with MME's red warning flags, "equip anywhere" (InvenEquipItem) and
 	// the equip messages. Every rule runs on the server; a slot's candidates come from the lists.
+	import { Hint } from '$lib/components/ui/hint';
 	import { ErrorState } from '$lib/components/state';
 	import type { Item } from '$lib/api';
 	import { characterClient, equippableChoices, flaggedSlots, type EquipStateDoc } from '$lib/character';
@@ -87,13 +88,17 @@
 			<Switch bind:checked={use2nd} data-testid="equip-2nd-wrist" /> New wrist items go to the second wrist
 		</label>
 		<div class="ml-auto flex flex-wrap gap-2">
-			<Button
-				variant="outline"
-				size="sm"
-				title="Pin the equipped weapon and armour for Compare"
-				onclick={() => getCompareStore().pinEquipped($state.snapshot(store.doc.equipped), new Map(items.map((i) => [i.number, i])))}
-				data-testid="equip-add-compare">Pin what is worn</Button
-			>
+			<Hint text="Pin the equipped weapon and armour for Compare">
+				{#snippet children(props)}
+					<Button
+						{...props}
+						variant="outline"
+						size="sm"
+						onclick={() => getCompareStore().pinEquipped($state.snapshot(store.doc.equipped), new Map(items.map((i) => [i.number, i])))}
+						data-testid="equip-add-compare">Pin what is worn</Button
+					>
+				{/snippet}
+			</Hint>
 			<Button variant="outline" size="sm" onclick={() => store.edit((d) => (d.equipped = Array<number>(20).fill(0)))} data-testid="equip-clear"
 				>Empty all slots</Button
 			>

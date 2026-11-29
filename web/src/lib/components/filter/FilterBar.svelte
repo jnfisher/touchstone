@@ -89,7 +89,7 @@
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 		<h2 data-testid="title" class="text-base font-semibold">{title}</h2>
 		<!-- No whitespace inside: scripts read this text as it is. -->
-		<span data-testid="count" class="num text-sm text-muted-foreground"
+		<span data-testid="count" aria-live="polite" class="num text-sm text-muted-foreground"
 			>{ready ? `${shown.toLocaleString('en-US')} of ${total.toLocaleString('en-US')}` : ''}</span
 		>
 		<!-- `data-list-filter` is what the shell's `/` shortcut focuses, so the bar listens on no window. -->

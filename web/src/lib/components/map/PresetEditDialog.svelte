@@ -1,7 +1,9 @@
 <script lang="ts">
 	// frmEditPresets: map, room and caption of one preset, with "Get Current Rooms Stats" filling them from the room shown.
 	import { Button } from '$lib/components/ui/button';
-	import { inputCls, labelCls } from '$lib/components/calc/styles';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import { Input } from '$lib/components/ui/input';
+	import { labelCls } from '$lib/components/calc/styles';
 	import type { Preset, PresetDraft } from '$lib/map';
 
 	let {
@@ -26,42 +28,40 @@
 	let room = $state(String(preset.room));
 </script>
 
-<div class="bg-background/80 fixed inset-0 z-[60] flex items-center justify-center p-4" role="presentation">
-	<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
-	<form
-		class="bg-card flex w-full max-w-sm flex-col gap-3 rounded-lg border p-4 shadow-xl"
-		role="dialog"
-		aria-modal="true"
-		aria-label="Editing Preset #{preset.index + 1}"
-		data-testid="preset-dialog"
-		onsubmit={(e) => {
-			e.preventDefault();
-			onsave({ name, map, room });
-		}}
-	>
-		<h2 class="text-base font-semibold">Editing Preset #{preset.index + 1}</h2>
-		<div class="flex gap-2">
-			<label class="w-24"><span class={labelCls}>Map</span><input class={inputCls} inputmode="numeric" aria-label="Preset map" bind:value={map} /></label>
-			<label class="w-24"><span class={labelCls}>Room</span><input class={inputCls} inputmode="numeric" aria-label="Preset room" bind:value={room} /></label>
-		</div>
-		<label><span class={labelCls}>Caption</span><input class={inputCls} aria-label="Preset caption" bind:value={name} /></label>
-		<div class="flex flex-wrap justify-between gap-2">
-			<Button
-				type="button"
-				variant="outline"
-				size="sm"
-				disabled={!current}
-				data-testid="preset-get"
-				onclick={() => {
-					if (!current) return;
-					map = String(current.map);
-					room = String(current.room);
-					name = current.name;
-				}}>Get Current Rooms Stats</Button>
-			<span class="flex gap-2">
-				<Button type="submit" size="sm" data-testid="preset-ok">OK</Button>
-				<Button type="button" variant="outline" size="sm" onclick={oncancel}>Cancel</Button>
-			</span>
-		</div>
-	</form>
-</div>
+<Dialog.Root open onOpenChange={(o) => !o && oncancel()}>
+	<Dialog.Content class="max-w-sm p-4" data-testid="preset-dialog" aria-describedby={undefined}>
+		<form
+			class="flex flex-col gap-3"
+			onsubmit={(e) => {
+				e.preventDefault();
+				onsave({ name, map, room });
+			}}
+		>
+			<Dialog.Title>Editing Preset #{preset.index + 1}</Dialog.Title>
+			<div class="flex gap-2">
+				<label class="w-24"><span class={labelCls}>Map</span><Input numeric inputmode="numeric" aria-label="Preset map" bind:value={map} /></label>
+				<label class="w-24"><span class={labelCls}>Room</span><Input numeric inputmode="numeric" aria-label="Preset room" bind:value={room} /></label>
+			</div>
+			<label><span class={labelCls}>Caption</span><Input aria-label="Preset caption" bind:value={name} /></label>
+			<div class="flex flex-wrap justify-between gap-2">
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					disabled={!current}
+					data-testid="preset-get"
+					onclick={() => {
+						if (!current) return;
+						map = String(current.map);
+						room = String(current.room);
+						name = current.name;
+					}}>Get Current Rooms Stats</Button
+				>
+				<span class="flex gap-2">
+					<Button type="submit" size="sm" data-testid="preset-ok">OK</Button>
+					<Button type="button" variant="outline" size="sm" onclick={oncancel}>Cancel</Button>
+				</span>
+			</div>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>

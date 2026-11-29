@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { Hint } from '$lib/components/ui/hint';
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { splitMode } from '$lib/layout';
 
@@ -126,26 +127,30 @@
 		</Sheet.Root>
 	{:else if !collapsed}
 		{#if !stacked}
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-			<div
-				role="separator"
-				aria-orientation="vertical"
-				aria-label="Resize list and detail panes"
-				aria-valuenow={Math.round(listW)}
-				title="Drag to resize; Home resets"
-				tabindex="0"
-				class="hover:bg-ring focus-visible:bg-ring bg-border mx-1 w-1 shrink-0 cursor-col-resize rounded transition-colors"
-				class:bg-ring={dragging}
-				onpointerdown={(e) => {
-					dragging = true;
-					e.preventDefault();
-				}}
-				ondblclick={() => {
-					userW = undefined;
-					write(storageKey, '');
-				}}
-				onkeydown={key}
-			></div>
+			<Hint text="Drag to resize; Home resets">
+				{#snippet children(props)}
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (a separator is focusable and takes the arrow keys by the ARIA pattern for a resize handle) -->
+					<div
+						{...props}
+						role="separator"
+						aria-orientation="vertical"
+						aria-label="Resize list and detail panes"
+						aria-valuenow={Math.round(listW)}
+						tabindex="0"
+						class="hover:bg-ring focus-visible:bg-ring bg-border mx-1 w-1 shrink-0 cursor-col-resize rounded transition-colors"
+						class:bg-ring={dragging}
+						onpointerdown={(e) => {
+							dragging = true;
+							e.preventDefault();
+						}}
+						ondblclick={() => {
+							userW = undefined;
+							write(storageKey, '');
+						}}
+						onkeydown={key}
+					></div>
+				{/snippet}
+			</Hint>
 		{/if}
 		<div class="min-h-0 min-w-0 flex-1" data-testid="split-detail">{@render right()}</div>
 	{/if}

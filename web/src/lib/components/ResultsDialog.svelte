@@ -6,6 +6,8 @@
 	import { dialogs } from '$lib/dialogs.svelte';
 	import { pathForTarget } from '$lib/follow';
 	import { Button } from '$lib/components/ui/button';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import { INLINE_LINK_CLASS } from './detail/view';
 
 	async function follow(t: RefTarget) {
 		const to = await pathForTarget(t);
@@ -15,17 +17,11 @@
 	}
 </script>
 
-{#if dialogs.results}
-	{@const r = dialogs.results}
-	<div class="bg-background/80 fixed inset-0 z-[60] flex items-center justify-center p-4" role="presentation">
-		<div
-			class="bg-card flex max-h-[80vh] w-full max-w-2xl flex-col gap-2 rounded-lg border p-4 shadow-xl"
-			role="dialog"
-			aria-modal="true"
-			aria-label={r.title}
-			data-testid="results-dialog"
-		>
-			<h2 class="text-base font-semibold" data-testid="results-title">{r.title}</h2>
+<Dialog.Root open={dialogs.results !== undefined} onOpenChange={(o) => !o && dialogs.closeResults()}>
+	<Dialog.Content class="max-h-[80vh] max-w-2xl gap-2 p-4" data-testid="results-dialog" aria-describedby={undefined}>
+		{#if dialogs.results}
+			{@const r = dialogs.results}
+			<Dialog.Title data-testid="results-title">{r.title}</Dialog.Title>
 			<div class="min-h-0 flex-1 overflow-auto rounded-md border">
 				<table class="w-full text-sm" data-testid="results-table">
 					{#if r.columns}
@@ -39,9 +35,9 @@
 								{#each row.cells as cell, k (k)}
 									<td class="px-2 py-1">
 										{#if k === 0 && row.link && r.columns === undefined}
-											<button type="button" class="text-primary text-left hover:underline" onclick={() => follow(row.link!)}>{cell}</button>
+											<Button variant="link" class="{INLINE_LINK_CLASS} text-left" onclick={() => follow(row.link!)}>{cell}</Button>
 										{:else if row.link && r.columns && k === row.cells.length - 1}
-											<button type="button" class="text-primary text-left hover:underline" onclick={() => follow(row.link!)}>{cell}</button>
+											<Button variant="link" class="{INLINE_LINK_CLASS} text-left" onclick={() => follow(row.link!)}>{cell}</Button>
 										{:else}
 											{cell}
 										{/if}
@@ -55,6 +51,6 @@
 			<div class="flex justify-end">
 				<Button size="sm" variant="outline" onclick={() => dialogs.closeResults()} data-testid="results-close">Close</Button>
 			</div>
-		</div>
-	</div>
-{/if}
+		{/if}
+	</Dialog.Content>
+</Dialog.Root>

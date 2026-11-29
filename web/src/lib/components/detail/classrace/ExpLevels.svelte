@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Hint } from '$lib/components/ui/hint';
 	import { ErrorState } from '$lib/components/state';
 	import { api, type ExpRow } from '$lib/api';
 	import { validMarkup } from '$lib/builder';
@@ -49,17 +50,22 @@
 </script>
 
 <div data-testid="exp-table">
-	<label class="mb-2 flex items-center gap-2" title="Trainer markup percent for the training cost">
+	<label class="mb-2 flex items-center gap-2">
 		<span>Trainer markup %</span>
-		<Input
-			numeric
-			type="number"
-			min={0}
-			max={999}
-			bind:value={markup}
-			data-testid="exp-markup"
-			class="w-20"
-		/>
+		<Hint text="Trainer markup percent for the training cost">
+			{#snippet children(props)}
+				<Input
+					{...props}
+					numeric
+					type="number"
+					min={0}
+					max={999}
+					bind:value={markup}
+					data-testid="exp-markup"
+					class="w-20"
+				/>
+			{/snippet}
+		</Hint>
 	</label>
 	{#if error}
 		<ErrorState what="the exp table" {error} pose="none" />

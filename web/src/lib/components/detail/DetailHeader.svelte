@@ -28,7 +28,6 @@
 				this={mode === 'page' ? 'h1' : 'h3'}
 				data-testid="detail-name"
 				class="font-display min-w-0 truncate font-semibold {mode === 'page' ? 'text-2xl' : 'text-sm'}"
-				title={header.name}
 			>
 				{header.name}
 			</svelte:element>

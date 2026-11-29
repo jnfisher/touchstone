@@ -1,5 +1,7 @@
 <script lang="ts">
 	// One of MME's message or input boxes, asked by the server in the middle of a paste.
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
 	import { VB_CANCEL, VB_NO, VB_YES, type Answer, type Prompt } from '$lib/paste';
 
 	let {
@@ -13,7 +15,6 @@
 		text = typeof prompt.default === 'string' ? prompt.default : '';
 	});
 
-	const btn = 'h-8 rounded-md border px-3 text-sm';
 </script>
 
 <div
@@ -30,44 +31,18 @@
 		<p class="text-muted-foreground mb-2 text-[11px] font-medium tracking-wide uppercase">{title}</p>
 		<p class="mb-3 text-sm whitespace-pre-wrap" data-testid="paste-question-text">{prompt.text}</p>
 		{#if prompt.kind === 'input'}
-			<input
-				bind:value={text}
-				class="bg-background border-input mb-3 h-8 w-full rounded-md border px-2 text-sm"
-				aria-label="Answer"
-				data-testid="paste-question-input"
-			/>
+			<Input bind:value={text} class="mb-3" aria-label="Answer" data-testid="paste-question-input" />
 			<div class="flex justify-end gap-2">
-				<button type="button" class="{btn} border-input" onclick={() => onanswer('')} data-testid="paste-q-cancel"
-					>Cancel</button
-				>
-				<button
-					type="button"
-					class="{btn} bg-primary text-primary-foreground border-transparent"
-					onclick={() => onanswer(text)}
-					data-testid="paste-q-ok">OK</button
-				>
+				<Button variant="outline" onclick={() => onanswer('')} data-testid="paste-q-cancel">Cancel</Button>
+				<Button onclick={() => onanswer(text)} data-testid="paste-q-ok">OK</Button>
 			</div>
 		{:else}
+			<!-- MME's default button is the filled one -->
 			<div class="flex justify-end gap-2">
-				<button
-					type="button"
-					class="{btn} {prompt.default === VB_YES ? 'bg-primary text-primary-foreground border-transparent' : 'border-input'}"
-					onclick={() => onanswer(VB_YES)}
-					data-testid="paste-q-yes">Yes</button
-				>
-				<button
-					type="button"
-					class="{btn} {prompt.default === VB_NO ? 'bg-primary text-primary-foreground border-transparent' : 'border-input'}"
-					onclick={() => onanswer(VB_NO)}
-					data-testid="paste-q-no">No</button
-				>
+				<Button variant={prompt.default === VB_YES ? 'default' : 'outline'} onclick={() => onanswer(VB_YES)} data-testid="paste-q-yes">Yes</Button>
+				<Button variant={prompt.default === VB_NO ? 'default' : 'outline'} onclick={() => onanswer(VB_NO)} data-testid="paste-q-no">No</Button>
 				{#if prompt.kind === 'yes_no_cancel'}
-					<button
-						type="button"
-						class="{btn} {prompt.default === VB_CANCEL ? 'bg-primary text-primary-foreground border-transparent' : 'border-input'}"
-						onclick={() => onanswer(VB_CANCEL)}
-						data-testid="paste-q-cancel">Cancel</button
-					>
+					<Button variant={prompt.default === VB_CANCEL ? 'default' : 'outline'} onclick={() => onanswer(VB_CANCEL)} data-testid="paste-q-cancel">Cancel</Button>
 				{/if}
 			</div>
 		{/if}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// frmMonsterAttackSim: one monster's attacks against a defender over many rounds. The defender is
 	// the current character (read from the Character tab, like cmdResetUserDefs_Click) or typed boxes.
+	import { Hint } from '$lib/components/ui/hint';
 	import { ErrorState } from '$lib/components/state';
 	import { api, type ClassRec } from '$lib/api';
 	import {
@@ -159,8 +160,12 @@
 							Reset defenses
 						</Button>
 					{/if}
-					<label class="flex items-center gap-2 text-sm" title="Dodge is rolled before armour class">
-						<Checkbox bind:checked={form.alwaysDodge} data-testid="sim-always-dodge" />
+					<label class="flex items-center gap-2 text-sm">
+						<Hint text="Dodge is rolled before armour class">
+							{#snippet children(props)}
+								<Checkbox {...props} bind:checked={form.alwaysDodge} data-testid="sim-always-dodge" />
+							{/snippet}
+						</Hint>
 						Always dodge first
 					</label>
 				</div>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// MME's graphical map (frmMain's map frame and the external frmMap window, here the large map page) as one component. The host owns the
 	// start room; this asks `/api/map` for it, draws it, and reports every move through `onNavigate`.
+	import { Hint } from '$lib/components/ui/hint';
 	import { EmptyState, ErrorState, LoadingState } from '$lib/components/state';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -269,7 +270,7 @@
 </script>
 
 <!-- the map is a keyboard target: arrows and the number pad walk, as frmMap's Form_KeyPress does -->
-<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (the map is one keyboard target: arrows and the number pad walk it) -->
 <div
 	class="flex min-h-0 flex-col gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
 	role="group"
@@ -403,18 +404,22 @@
 		</div>
 		<div class="flex flex-wrap gap-1">
 			{#each presetPage(presets, page) as p (p.index)}
-				<Button
-					type="button"
-					variant="outline"
-					size="sm"
-					class={'max-w-40' + (editing ? ' border-dashed' : '')}
-					title="{p.name} ({p.map}/{p.room})"
-					onclick={() => (editing ? (editPreset = p) : onNavigate({ map: p.map, room: p.room }))}
-					data-testid="preset-{p.index}"
-				>
-					<!-- the button is a flex box, which cuts a long name at both ends: the name truncates in a box of its own -->
-					<span class="min-w-0 truncate">{p.name}</span>
-				</Button>
+				<Hint text="{p.name} ({p.map}/{p.room})">
+					{#snippet children(props)}
+						<Button
+							{...props}
+							type="button"
+							variant="outline"
+							size="sm"
+							class={'max-w-40' + (editing ? ' border-dashed' : '')}
+							onclick={() => (editing ? (editPreset = p) : onNavigate({ map: p.map, room: p.room }))}
+							data-testid="preset-{p.index}"
+						>
+							<!-- the button is a flex box, which cuts a long name at both ends: the name truncates in a box of its own -->
+							<span class="min-w-0 truncate">{p.name}</span>
+						</Button>
+					{/snippet}
+				</Hint>
 			{/each}
 		</div>
 	</section>

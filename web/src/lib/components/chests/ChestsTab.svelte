@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Hint } from '$lib/components/ui/hint';
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
 	// The Chests tab: the chest list on the left; on the right the selected chest's contents (chance, sell price and
 	// expected value at the charm in the box) and who drops it. The sale values are touchstone's own, not MME's
 	// (docs/differences.md, "Chests tab").
@@ -94,39 +97,46 @@
 <div class="flex h-full min-h-0 flex-col gap-2" data-testid="chests-tab">
 	<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
 		<h2 class="text-base font-semibold" data-testid="title">Chests</h2>
-		<span class="text-muted-foreground text-sm tabular-nums" data-testid="count">
+		<span class="text-muted-foreground text-sm tabular-nums" data-testid="count" aria-live="polite">
 			{#if store.list}{shown.toLocaleString('en-US')} of {store.list.chests.length.toLocaleString('en-US')}{/if}
 		</span>
-		<input
+		<Input
 			type="search"
 			data-list-filter
 			placeholder="Search..."
 			aria-label="Search Chests"
 			value={search}
 			oninput={(e) => typed(e.currentTarget.value)}
-			class="bg-background border-input placeholder:text-muted-foreground focus-visible:ring-ring h-8 w-full rounded-md border px-3 sm:w-56 text-sm outline-none focus-visible:ring-2"
+			class="px-3 sm:w-56"
 		/>
-		<label class="flex items-center gap-1 text-sm" title="Sell prices and the average sale use this charm (50 by default)">
+		<label class="flex items-center gap-1 text-sm">
 			Charm
-			<input
-				class="bg-background border-input focus-visible:ring-ring h-8 w-16 rounded-md border px-2 text-sm tabular-nums outline-none focus-visible:ring-2 {store.charmInvalid ? 'border-destructive' : ''}"
-				inputmode="numeric"
-				aria-label="Charm"
-				aria-invalid={store.charmInvalid}
-				data-testid="chest-charm"
-				value={store.charmText}
-				oninput={(e) => void store.setCharmText(e.currentTarget.value)}
-			/>
+			<Hint text="Sell prices and the average sale use this charm (50 by default)">
+				{#snippet children(props)}
+					<Input
+						{...props}
+						numeric
+						class="w-16"
+						inputmode="numeric"
+						aria-label="Charm"
+						aria-invalid={store.charmInvalid}
+						data-testid="chest-charm"
+						value={store.charmText}
+						oninput={(e) => void store.setCharmText(e.currentTarget.value)}
+					/>
+				{/snippet}
+			</Hint>
 		</label>
-		<button
-			type="button"
-			class="bg-background border-input hover:bg-accent hidden h-8 rounded-md border px-3 text-sm md:inline-flex md:items-center"
+		<Button
+			variant="outline"
+			size="sm"
+			class="hidden md:inline-flex"
 			aria-pressed={!collapsed}
 			data-testid="toggle-detail"
 			onclick={() => (collapsed = !collapsed)}
 		>
 			{collapsed ? 'Show details' : 'Hide details'}
-		</button>
+		</Button>
 	</div>
 
 	<div class="relative min-h-0 flex-1">
@@ -165,7 +175,7 @@
 								<div class="text-muted-foreground text-[13px]" data-testid="chest-average">
 									{#if d.contents.length}
 										Average sale of one opening at charm {d.charm}:
-										<span class="text-foreground" title={d.average}>{d.average_short}</span>
+										<span class="text-foreground">{d.average_short}</span>
 										<span class="tabular-nums">({d.average})</span>
 									{:else}
 										This chest gives nothing.

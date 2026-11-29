@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Hint } from '$lib/components/ui/hint';
 	// frmExpCalc: the exp table number for a class and race, and the exp needed at each level.
 	import { ErrorState, LoadingState } from '$lib/components/state';
 	import { api, type ClassRec, type Race } from '$lib/api';
@@ -59,20 +60,22 @@
 					onValueChange={() => (form.table = null)}
 				/>
 			</label>
-			<label
-				class="flex flex-col gap-1"
-				title="Class table + 100 + race table; type over it for a custom table"
-			>
+			<label class="flex flex-col gap-1">
 				<span class={labelCls}>Exp Table %</span>
-				<Input
-					type="text"
-					numeric
-					inputmode="numeric"
-					autocomplete="off"
-					value={tableText}
-					oninput={(e) => (form.table = e.currentTarget.value)}
-					data-testid="exp-table-number"
-				/>
+				<Hint text="Class table + 100 + race table; type over it for a custom table">
+					{#snippet children(props)}
+						<Input
+							{...props}
+							type="text"
+							numeric
+							inputmode="numeric"
+							autocomplete="off"
+							value={tableText}
+							oninput={(e) => (form.table = e.currentTarget.value)}
+							data-testid="exp-table-number"
+						/>
+					{/snippet}
+				</Hint>
 			</label>
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<Field label="Level range: from" bind:value={form.from} testid="exp-from" />

@@ -2,79 +2,81 @@
 	// The dialogs a context-menu action can raise: the text to copy by hand when the browser would not
 	// copy for us, and a Yes/No question (MME's MsgBox).
 	import { dialogs } from '$lib/dialogs.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import { Input } from '$lib/components/ui/input';
+	import { Textarea } from '$lib/components/ui/textarea';
 	import ResultsDialog from './ResultsDialog.svelte';
 	import RouteDialog from './RouteDialog.svelte';
 
-	let area = $state<HTMLTextAreaElement>();
-	$effect(() => {
-		if (dialogs.fallback && area) {
-			area.focus();
-			area.select();
-		}
-	});
-	const btn = 'border-input h-8 rounded-md border px-3 text-sm';
+	let area = $state<HTMLTextAreaElement | null>(null);
 </script>
 
-<svelte:window
-	onkeydown={(e) => {
-		if (e.key !== 'Escape') return;
-		if (dialogs.fallback) dialogs.closeText();
-		if (dialogs.question) dialogs.question.resolve(undefined);
-		if (dialogs.prompt) dialogs.prompt.resolve(undefined);
-		if (dialogs.results) dialogs.closeResults();
-	}}
-/>
+<Dialog.Root open={dialogs.fallback !== undefined} onOpenChange={(o) => !o && dialogs.closeText()}>
+	<Dialog.Content
+		class="max-w-2xl gap-2 p-4"
+		data-testid="clipboard-fallback"
+		onOpenAutoFocus={(e) => {
+			// the text is there to be copied: select it all, ready for the copy key
+			e.preventDefault();
+			area?.focus();
+			area?.select();
+		}}
+	>
+		<Dialog.Title>Copy text</Dialog.Title>
+		<Dialog.Description class="text-muted-foreground text-sm">{dialogs.fallback?.note ?? ''}</Dialog.Description>
+		<Textarea
+			bind:ref={area}
+			readonly
+			rows={12}
+			class="p-2 font-mono text-xs"
+			value={dialogs.fallback?.text ?? ''}
+			data-testid="clipboard-fallback-text"
+		/>
+		<div class="flex justify-end"><Button variant="outline" size="sm" onclick={() => dialogs.closeText()}>Close</Button></div>
+	</Dialog.Content>
+</Dialog.Root>
 
-{#if dialogs.fallback}
-	<div class="bg-background/80 fixed inset-0 z-[60] flex items-center justify-center p-4" role="presentation">
-		<div class="bg-card flex w-full max-w-2xl flex-col gap-2 rounded-lg border p-4 shadow-xl" role="dialog" aria-modal="true" aria-label="Copy text" data-testid="clipboard-fallback">
-			<p class="text-muted-foreground text-sm">{dialogs.fallback.note}</p>
-			<textarea bind:this={area} readonly rows="12" class="bg-background border-input w-full rounded-md border p-2 font-mono text-xs" value={dialogs.fallback.text} data-testid="clipboard-fallback-text"></textarea>
-			<div class="flex justify-end"><button type="button" class={btn} onclick={() => dialogs.closeText()}>Close</button></div>
-		</div>
-	</div>
-{/if}
-
-{#if dialogs.question}
-	{@const q = dialogs.question}
-	<div class="bg-background/80 fixed inset-0 z-[60] flex items-center justify-center p-4" role="presentation">
-		<div class="bg-card flex w-full max-w-sm flex-col gap-3 rounded-lg border p-4 shadow-xl" role="dialog" aria-modal="true" aria-label={q.title} data-testid="menu-question">
-			<h2 class="text-base font-semibold">{q.title}</h2>
-			<p class="text-sm">{q.text}</p>
+<Dialog.Root open={dialogs.question !== undefined} onOpenChange={(o) => !o && dialogs.question?.resolve(undefined)}>
+	<Dialog.Content class="max-w-sm gap-3 p-4" data-testid="menu-question">
+		{#if dialogs.question}
+			{@const q = dialogs.question}
+			<Dialog.Title>{q.title}</Dialog.Title>
+			<Dialog.Description class="text-sm">{q.text}</Dialog.Description>
 			<div class="flex justify-end gap-2">
 				{#each q.choices as c (c.value)}
-					<button type="button" class={btn} onclick={() => q.resolve(c.value)} data-testid="menu-question-{c.value}">{c.label}</button>
+					<Button variant="outline" size="sm" onclick={() => q.resolve(c.value)} data-testid="menu-question-{c.value}">{c.label}</Button>
 				{/each}
-				<button type="button" class={btn} onclick={() => q.resolve(undefined)}>Cancel</button>
+				<Button variant="outline" size="sm" onclick={() => q.resolve(undefined)}>Cancel</Button>
 			</div>
-		</div>
-	</div>
-{/if}
+		{/if}
+	</Dialog.Content>
+</Dialog.Root>
 
 <ResultsDialog />
 <RouteDialog />
 
-{#if dialogs.prompt}
-	{@const q = dialogs.prompt}
-	<div class="bg-background/80 fixed inset-0 z-[60] flex items-center justify-center p-4" role="presentation">
-		<div class="bg-card w-full max-w-sm rounded-lg border p-4 shadow-xl" role="dialog" aria-modal="true" aria-label={q.title} data-testid="menu-prompt">
-		<form
-			class="flex flex-col gap-3"
-			onsubmit={(e) => {
-				e.preventDefault();
-				q.resolve(q.value);
-			}}
-		>
-			<h2 class="text-base font-semibold">{q.title}</h2>
-			<label class="flex flex-col gap-1 text-sm">
-				<span class="whitespace-pre-line">{q.text}</span>
-				<input class="bg-background border-input h-8 rounded-md border px-2" bind:value={q.value} data-testid="menu-prompt-input" />
-			</label>
-			<div class="flex justify-end gap-2">
-				<button type="submit" class={btn} data-testid="menu-prompt-ok">OK</button>
-				<button type="button" class={btn} onclick={() => q.resolve(undefined)}>Cancel</button>
-			</div>
-		</form>
-		</div>
-	</div>
-{/if}
+<Dialog.Root open={dialogs.prompt !== undefined} onOpenChange={(o) => !o && dialogs.prompt?.resolve(undefined)}>
+	<Dialog.Content class="max-w-sm p-4" data-testid="menu-prompt" aria-describedby={undefined}>
+		{#if dialogs.prompt}
+			{@const q = dialogs.prompt}
+			<form
+				class="flex flex-col gap-3"
+				onsubmit={(e) => {
+					e.preventDefault();
+					q.resolve(q.value);
+				}}
+			>
+				<Dialog.Title>{q.title}</Dialog.Title>
+				<label class="flex flex-col gap-1 text-sm">
+					<span class="whitespace-pre-line">{q.text}</span>
+					<Input bind:value={q.value} data-testid="menu-prompt-input" />
+				</label>
+				<div class="flex justify-end gap-2">
+					<Button type="submit" variant="outline" size="sm" data-testid="menu-prompt-ok">OK</Button>
+					<Button variant="outline" size="sm" onclick={() => q.resolve(undefined)}>Cancel</Button>
+				</div>
+			</form>
+		{/if}
+	</Dialog.Content>
+</Dialog.Root>

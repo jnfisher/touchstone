@@ -2,6 +2,7 @@
 	// A realm character's sheet, laid out like the Sandbox's: header, tiles, the gear on the slot grid, then
 	// touchstone's calculation beside the game's stored values (a difference is highlighted, with the cause on
 	// hover), pack, spells, abilities and the derived numbers. Items, spells and the location link to their records.
+	import { Hint, HintTerm } from '$lib/components/ui/hint';
 	import { ErrorState } from '$lib/components/state';
 	import { goto } from '$app/navigation';
 	import { pathForTarget } from '$lib/follow';
@@ -79,7 +80,11 @@
 			{/each}
 			<div class="flex justify-between gap-2 border-b py-0.5">
 				<dt class="text-muted-foreground">Location</dt>
-				<dd><Button variant="link" class="{link} tabular-nums" data-testid="sheet-location" title="Open in the Rooms tab" onclick={openRoom}>{id.map}/{id.room}</Button></dd>
+				<dd><Hint text="Open in the Rooms tab">
+					{#snippet children(props)}
+						<Button {...props} variant="link" class="{link} tabular-nums" data-testid="sheet-location" onclick={openRoom}>{id.map}/{id.room}</Button>
+					{/snippet}
+				</Hint></dd>
 			</div>
 		</dl>
 	</SheetSection>
@@ -116,8 +121,8 @@
 						</thead>
 						<tbody>
 							{#each g.rows as r (r.field)}
-								<tr class="border-t {r.differs ? 'bg-warning/15' : ''}" title={r.tip} data-differs={r.differs} data-field={r.field}>
-									<td class="py-0.5">{r.label}</td>
+								<tr class="border-t {r.differs ? 'bg-warning/15' : ''}" data-differs={r.differs} data-field={r.field}>
+									<td class="py-0.5"><HintTerm text={r.tip}>{r.label}</HintTerm></td>
 									<td class="pl-3 text-right tabular-nums {r.differs ? 'text-warning font-medium' : ''}">{r.touchstone}</td>
 									<td class="pl-3 text-right tabular-nums">{r.game}</td>
 								</tr>

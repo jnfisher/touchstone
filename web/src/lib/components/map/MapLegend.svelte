@@ -19,12 +19,8 @@
 	];
 </script>
 
-<div
-	class="bg-popover text-popover-foreground w-80 rounded-md border p-3 text-sm shadow-lg"
-	role="dialog"
-	aria-label="Map Legend"
-	data-testid="map-legend"
->
+<!-- not a dialog: the key sits beside the map it explains, which a modal one would cover -->
+<section class="bg-popover text-popover-foreground w-80 rounded-md border p-3 text-sm shadow-lg" aria-label="Map Legend" data-testid="map-legend">
 	<div class="mb-2 flex items-center justify-between">
 		<h3 class="font-semibold">Map Legend</h3>
 		<Button type="button" variant="ghost" size="sm" onclick={onclose}>Close</Button>
@@ -57,4 +53,4 @@
 	<ul class="text-muted-foreground mt-3 flex list-disc flex-col gap-0.5 pl-4 text-xs">
 		{#each hints as h (h)}<li>{h}</li>{/each}
 	</ul>
-</div>
+</section>

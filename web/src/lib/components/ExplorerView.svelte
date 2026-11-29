@@ -521,15 +521,16 @@
 			{/if}
 		{/snippet}
 		{#snippet actions()}
-			<button
-				type="button"
-				class="bg-background border-input hover:bg-accent hidden h-8 rounded-md border px-3 text-sm md:inline-flex md:items-center"
+			<Button
+				variant="outline"
+				size="sm"
+				class="hidden md:inline-flex"
 				aria-pressed={!detailHidden}
 				data-testid="toggle-detail"
 				onclick={() => (detailHidden = !detailHidden)}
 			>
 				{detailHidden ? 'Show details' : 'Hide details'}
-			</button>
+			</Button>
 			{#if explorer.pending.length}
 				<span class="text-muted-foreground text-xs" data-testid="pending">
 					Needs a character, coming later: {explorer.pending.join(', ')}
@@ -547,11 +548,11 @@
 			<span>
 				Calculated against {vsNote.name}{slug === 'weapons' ? ` (AC ${vsNote.ac}, DR ${vsNote.dr}, dodge ${vsNote.dodge})` : ` (MR ${vsNote.mr})`}
 			</span>
-			<button
-				type="button"
-				class="border-input hover:bg-accent h-6 rounded-md border px-2 text-xs"
+			<Button
+				variant="outline"
+				size="xs"
 				data-testid="vs-mob-clear"
-				onclick={() => (slug === 'weapons' ? vsMob.setWeapons(undefined) : vsMob.setSpells(undefined))}>Clear</button
+				onclick={() => (slug === 'weapons' ? vsMob.setWeapons(undefined) : vsMob.setSpells(undefined))}>Clear</Button
 			>
 		</div>
 	{/if}

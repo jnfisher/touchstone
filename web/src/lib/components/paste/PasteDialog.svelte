@@ -16,6 +16,10 @@
 		type PasteClient,
 		type Prompt
 	} from '$lib/paste';
+	import { Button } from '$lib/components/ui/button';
+	import { Checkbox } from '$lib/components/ui/checkbox';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import { Textarea } from '$lib/components/ui/textarea';
 	import QuestionDialog from './QuestionDialog.svelte';
 
 	let {
@@ -143,25 +147,22 @@
 		onclose();
 	}
 
-	const btn = 'border-input h-8 rounded-md border px-3 text-sm disabled:opacity-50';
-	const primary = 'bg-primary text-primary-foreground h-8 rounded-md px-3 text-sm disabled:opacity-50';
-	const area =
-		'bg-background border-input min-h-0 w-full flex-1 resize-none rounded-md border p-2 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && !question && close()} />
-
-<div class="bg-background/80 fixed inset-0 z-50 flex items-center justify-center p-4" role="presentation">
-	<div
-		class="bg-card text-card-foreground relative flex h-[min(52rem,100%)] w-full max-w-6xl flex-col overflow-hidden rounded-lg border shadow-xl"
-		role="dialog"
-		aria-modal="true"
-		aria-label="Import from game text"
+<Dialog.Root open onOpenChange={(o) => !o && close()}>
+	<Dialog.Content
+		class="bg-card text-card-foreground h-[min(52rem,calc(100dvh-2rem))] max-w-6xl overflow-hidden"
 		data-testid="paste-dialog"
+		aria-describedby={undefined}
+		onEscapeKeydown={(e) => {
+			// a question the paste is waiting on needs one of its own buttons; Escape must not close the window under it
+			if (question) e.preventDefault();
+		}}
+		onInteractOutside={(e) => e.preventDefault()}
 	>
 		<header class="flex items-center gap-2 border-b p-3">
-			<h2 class="mr-3 text-base font-semibold">Import from game text</h2>
-			<button type="button" class="{btn} ml-auto" onclick={close} data-testid="paste-close">Close</button>
+			<Dialog.Title class="mr-3">Import from game text</Dialog.Title>
+			<Button variant="outline" class="ml-auto" onclick={close} data-testid="paste-close">Close</Button>
 		</header>
 
 		{#if error}<ErrorState inline class="px-3 pt-2" {error} testid="paste-error" />{/if}
@@ -173,21 +174,21 @@
 					Paste the output of <code>stat</code>, <code>inventory</code>, <code>spells</code> and
 					<code>powers</code> from the game (a macro such as <code>sp^Mi^Mstat^M</code> gets them all at once).
 				</p>
-				<textarea
+				<Textarea
 					bind:value={charText}
-					class={area}
+					class="min-h-0 flex-1 resize-none p-2 font-mono text-xs"
 					spellcheck="false"
 					placeholder="Paste the game output here"
 					aria-label="Pasted game output"
 					data-testid="paste-text"
-				></textarea>
-				<label class="flex items-center gap-2 text-sm">
-					<input type="checkbox" bind:checked={unequipMissing} data-testid="paste-unequip" />
+				/>
+				<label class="flex items-center gap-1.5 text-sm">
+					<Checkbox bind:checked={unequipMissing} data-testid="paste-unequip" />
 					Unequip slots the pasted inventory does not fill
 				</label>
 				<div class="flex flex-wrap gap-2">
-					<button type="button" class={btn} onclick={fromClipboard} disabled={busy} data-testid="paste-clipboard">Paste from clipboard</button>
-					<button type="button" class={primary} onclick={preview} disabled={busy || charText.trim() === ''} data-testid="paste-preview">Preview</button>
+					<Button variant="outline" onclick={fromClipboard} disabled={busy} data-testid="paste-clipboard">Paste from clipboard</Button>
+					<Button onclick={preview} disabled={busy || charText.trim() === ''} data-testid="paste-preview">Preview</Button>
 				</div>
 			</section>
 
@@ -244,12 +245,12 @@
 			</section>
 		</div>
 		<footer class="flex justify-end gap-2 border-t p-3">
-			<button type="button" class={btn} onclick={close}>Cancel</button>
-			<button type="button" class={primary} disabled={!result || stale || busy} onclick={apply} data-testid="paste-apply">Apply to character</button>
+			<Button variant="outline" onclick={close}>Cancel</Button>
+			<Button disabled={!result || stale || busy} onclick={apply} data-testid="paste-apply">Apply to character</Button>
 		</footer>
 
 		{#if question}
 			<QuestionDialog prompt={question.prompt} title={question.title} onanswer={question.resolve} />
 		{/if}
-	</div>
-</div>
+	</Dialog.Content>
+</Dialog.Root>

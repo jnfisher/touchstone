@@ -41,11 +41,17 @@
 	{#if items.length}
 	<ContextMenu.Content data-testid="row-menu">
 		{#each items as it (it.id)}
-			<div title={it.disabled}>
-				<ContextMenu.Item disabled={!!it.disabled} onSelect={() => void run(it.id)} data-testid="menu-{it.id}">
+			<ContextMenu.Item disabled={!!it.disabled} onSelect={() => void run(it.id)} data-testid="menu-{it.id}">
+				{#if it.disabled}
+					<!-- a hover tip would not show on a touch screen or a keyboard walk of the menu -->
+					<span class="flex flex-col">
+						<span>{it.label}</span>
+						<span class="text-muted-foreground text-xs">{it.disabled}</span>
+					</span>
+				{:else}
 					{it.label}
-				</ContextMenu.Item>
-			</div>
+				{/if}
+			</ContextMenu.Item>
 		{/each}
 	</ContextMenu.Content>
 	{/if}

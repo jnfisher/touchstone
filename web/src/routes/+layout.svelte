@@ -88,6 +88,10 @@
 </svelte:head>
 
 <Tooltip.Provider>
+	<a
+		href="#main"
+		class="bg-background text-foreground sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:rounded-md focus:border focus:px-3 focus:py-1.5">Skip to content</a
+	>
 	<div class="flex h-dvh">
 		<nav aria-label="Sections" data-testid="rail" class="bg-card hidden w-52 shrink-0 border-r lg:block"><Rail {theme} /></nav>
 		<div class="flex min-w-0 flex-1 flex-col">

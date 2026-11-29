@@ -2,6 +2,7 @@
 	// The Weapon Simulator (touchstone's own): the best weapons for the character in use, by simulated damage.
 	// Regular rounds (attack and bash) and backstab rounds are simulated apart and listed in their own views; the
 	// selected weapon's spread, MME's figure beside the simulated one, and its item pane sit on the right.
+	import { Hint, HintTerm } from '$lib/components/ui/hint';
 	import { EmptyState, ErrorState, LoadingState } from '$lib/components/state';
 	import { pickOne } from '$lib/states';
 	import { goto } from '$app/navigation';
@@ -182,20 +183,36 @@
 				<div class="flex flex-col gap-1.5">
 					<span class={labelCls}>Which weapons</span>
 					<div class="flex flex-wrap gap-x-4 gap-y-1">
-						<label class={check} title="Keep weapons above the character's level, to plan ahead. Damage still uses the character's stats as they are now.">
-							<Checkbox bind:checked={form.ignoreLevel} data-testid="wsim-ignore-level" />
+						<label class={check}>
+							<Hint text="Keep weapons above the character's level, to plan ahead. Damage still uses the character's stats as they are now.">
+								{#snippet children(props)}
+									<Checkbox {...props} bind:checked={form.ignoreLevel} data-testid="wsim-ignore-level" />
+								{/snippet}
+							</Hint>
 							Ignore level
 						</label>
-						<label class={check} title="Keep weapons the character's alignment cannot wield">
-							<Checkbox bind:checked={form.ignoreAlignment} data-testid="wsim-ignore-alignment" />
+						<label class={check}>
+							<Hint text="Keep weapons the character's alignment cannot wield">
+								{#snippet children(props)}
+									<Checkbox {...props} bind:checked={form.ignoreAlignment} data-testid="wsim-ignore-alignment" />
+								{/snippet}
+							</Hint>
 							Ignore alignment
 						</label>
-						<label class={check} title="Limited items exist in small numbers in the realm">
-							<Checkbox bind:checked={form.includeLimited} data-testid="wsim-limited" />
+						<label class={check}>
+							<Hint text="Limited items exist in small numbers in the realm">
+								{#snippet children(props)}
+									<Checkbox {...props} bind:checked={form.includeLimited} data-testid="wsim-limited" />
+								{/snippet}
+							</Hint>
 							Limited items
 						</label>
-						<label class={check} title="Skip weapons that no room, shop, monster, chest or script in the data gives: leftovers such as test items">
-							<Checkbox bind:checked={form.onlyObtainable} data-testid="wsim-obtainable" />
+						<label class={check}>
+							<Hint text="Skip weapons that no room, shop, monster, chest or script in the data gives: leftovers such as test items">
+								{#snippet children(props)}
+									<Checkbox {...props} bind:checked={form.onlyObtainable} data-testid="wsim-obtainable" />
+								{/snippet}
+							</Hint>
 							Obtainable only
 						</label>
 					</div>
@@ -215,50 +232,69 @@
 							/>
 						</div>
 						{#each TARGET_FIELDS as f (f.key)}
-							<label class="flex items-center gap-1 text-sm" title={f.hint}>
+							<label class="flex items-center gap-1 text-sm">
 								<span class="text-muted-foreground text-xs">{f.label}</span>
-								<Input
-									type="text"
-									numeric
-									inputmode="numeric"
-									autocomplete="off"
-									bind:value={form.target[f.key]}
-									data-testid="wsim-target-{f.key}"
-									class="w-16"
-								/>
+								<Hint text={f.hint}>
+									{#snippet children(props)}
+										<Input
+											{...props}
+											type="text"
+											numeric
+											inputmode="numeric"
+											autocomplete="off"
+											bind:value={form.target[f.key]}
+											data-testid="wsim-target-{f.key}"
+											class="w-16"
+										/>
+									{/snippet}
+								</Hint>
 							</label>
 						{/each}
 					</div>
 				</div>
 			</div>
 			<div class="flex flex-wrap items-end gap-x-5 gap-y-2">
-				<label class="flex flex-col gap-1" title="How many of the best weapons by each attack are simulated; the rest are ruled out by the averaged damage formula">
+				<label class="flex flex-col gap-1">
 					<span class={labelCls}>Shortlist</span>
-					<SimpleSelect
-						data-testid="wsim-candidates"
-						class="w-28"
-						options={candidateOptions}
-						bind:value={() => String(form.candidates), (v) => (form.candidates = Number(v))}
-					/>
+					<Hint text="How many of the best weapons by each attack are simulated; the rest are ruled out by the averaged damage formula">
+						{#snippet children(props)}
+							<SimpleSelect
+								{...props}
+								data-testid="wsim-candidates"
+								class="w-28"
+								options={candidateOptions}
+								bind:value={() => String(form.candidates), (v) => (form.candidates = Number(v))}
+							/>
+						{/snippet}
+					</Hint>
 				</label>
-				<label class="flex flex-col gap-1" title="Rounds rolled for each attack of each weapon; more is steadier and slower">
+				<label class="flex flex-col gap-1">
 					<span class={labelCls}>Rounds</span>
-					<SimpleSelect
-						data-testid="wsim-rounds"
-						class="w-28"
-						options={roundOptions}
-						bind:value={() => String(form.rounds), (v) => (form.rounds = Number(v))}
-					/>
+					<Hint text="Rounds rolled for each attack of each weapon; more is steadier and slower">
+						{#snippet children(props)}
+							<SimpleSelect
+								{...props}
+								data-testid="wsim-rounds"
+								class="w-28"
+								options={roundOptions}
+								bind:value={() => String(form.rounds), (v) => (form.rounds = Number(v))}
+							/>
+						{/snippet}
+					</Hint>
 				</label>
-				<Button
-					variant="outline"
-					size="sm"
-					title="Roll again with new dice (seed {form.seed}); a small change between rolls is the simulation's noise"
-					data-testid="wsim-reroll"
-					onclick={() => (form.seed = Math.floor(Math.random() * 0xffffff) + 1)}
-				>
-					Roll again
-				</Button>
+				<Hint text="Roll again with new dice (seed {form.seed}); a small change between rolls is the simulation's noise">
+					{#snippet children(props)}
+						<Button
+							{...props}
+							variant="outline"
+							size="sm"
+							data-testid="wsim-reroll"
+							onclick={() => (form.seed = Math.floor(Math.random() * 0xffffff) + 1)}
+						>
+							Roll again
+						</Button>
+					{/snippet}
+				</Hint>
 				<div class="flex flex-col gap-1">
 					<span class={labelCls}>Always include</span>
 					<div class="flex flex-wrap items-center gap-2">
@@ -266,16 +302,20 @@
 							<WeaponPicker choices={weapons} bind:value={pin} label="" testid="wsim-pin" onchoose={addPin} />
 						</div>
 						{#each pinnedNames as p (p.number)}
-							<Button
-								variant="ghost"
-								size="sm"
-								class="bg-muted h-auto border-border px-2 py-0.5 text-xs"
-								title="Stop including {p.name}"
-								data-item={p.number}
-								onclick={() => (form.pinned = form.pinned.filter((n) => n !== p.number))}
-							>
-								{p.name} ×
-							</Button>
+							<Hint text="Stop including {p.name}">
+								{#snippet children(props)}
+									<Button
+										{...props}
+										variant="ghost"
+										size="sm"
+										class="bg-muted h-auto border-border px-2 py-0.5 text-xs"
+										data-item={p.number}
+										onclick={() => (form.pinned = form.pinned.filter((n) => n !== p.number))}
+									>
+										{p.name} ×
+									</Button>
+								{/snippet}
+							</Hint>
 						{/each}
 					</div>
 				</div>
@@ -287,18 +327,16 @@
 				<Button role="tab" variant={view === 'regular' ? 'secondary' : 'ghost'} size="sm" aria-selected={view === 'regular'} data-testid="wsim-view-regular" onclick={() => show('regular')}>
 					Regular rounds
 				</Button>
-				<Button
-					role="tab"
-					variant={view === 'backstab' ? 'secondary' : 'ghost'}
-					size="sm"
-					aria-selected={view === 'backstab'}
-					disabled={result !== undefined && !result.can_backstab}
-					title={result && !result.can_backstab ? "This character's class and race cannot backstab" : undefined}
-					data-testid="wsim-view-backstab"
-					onclick={() => show('backstab')}
-				>
-					Backstab rounds
-				</Button>
+				{#if result && !result.can_backstab}
+					<!-- the tab is disabled, and a disabled button takes no pointer events or focus: the reason sits on a wrapper -->
+					<Hint text="This character's class and race cannot backstab">
+						{#snippet children(props)}
+							<span {...props} class="rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">{@render backstabTab()}</span>
+						{/snippet}
+					</Hint>
+				{:else}
+					{@render backstabTab()}
+				{/if}
 			</div>
 			<Input type="search" placeholder="Search..." aria-label="Search weapons" bind:value={search} class="w-full sm:w-48" />
 			<span class="text-muted-foreground text-sm font-mono tabular-nums" data-testid="wsim-summary">
@@ -381,14 +419,14 @@
 											<thead>
 												<tr class="border-b">
 													<th class="{th} text-left"></th>
-													<th class={th} title="Mean of the simulated rounds">Avg</th>
-													<th class={th} title="The averaged damage formula for the same attack">Formula</th>
-													<th class={th} title="One round in ten deals this or less">Low</th>
+													<th class={th}><HintTerm text="Mean of the simulated rounds">Avg</HintTerm></th>
+													<th class={th}><HintTerm text="The averaged damage formula for the same attack">Formula</HintTerm></th>
+													<th class={th}><HintTerm text="One round in ten deals this or less">Low</HintTerm></th>
 													<th class={th}>Median</th>
-													<th class={th} title="One round in ten deals this or more">High</th>
+													<th class={th}><HintTerm text="One round in ten deals this or more">High</HintTerm></th>
 													<th class={th}>Max</th>
-													<th class={th} title="Rounds that dealt nothing">None</th>
-													{#if result.target.hp > 0}<th class={th} title="Mean rounds to bring the target down; ~ marks a fight too long to roll, estimated from the average">Kill</th>{/if}
+													<th class={th}><HintTerm text="Rounds that dealt nothing">None</HintTerm></th>
+													{#if result.target.hp > 0}<th class={th}><HintTerm text="Mean rounds to bring the target down; ~ marks a fight too long to roll, estimated from the average">Kill</HintTerm></th>{/if}
 												</tr>
 											</thead>
 											<tbody>
@@ -435,3 +473,17 @@
 		</div>
 	{/if}
 </ToolFrame>
+
+{#snippet backstabTab()}
+	<Button
+		role="tab"
+		variant={view === 'backstab' ? 'secondary' : 'ghost'}
+		size="sm"
+		aria-selected={view === 'backstab'}
+		disabled={result !== undefined && !result.can_backstab}
+		data-testid="wsim-view-backstab"
+		onclick={() => show('backstab')}
+	>
+		Backstab rounds
+	</Button>
+{/snippet}

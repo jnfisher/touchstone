@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { Hint } from '$lib/components/ui/hint';
 	import type { DetailAction } from './view';
 
 	let { actions }: { actions: DetailAction[] } = $props();
@@ -27,23 +28,35 @@
 	onDestroy(() => clearTimeout(timer));
 </script>
 
+{#snippet action(a: DetailAction)}
+	<Button
+		size="sm"
+		variant={a.primary ? 'default' : 'outline'}
+		href={a.href}
+		aria-pressed={a.pressed}
+		disabled={!!a.disabled}
+		data-testid="action-{a.id}"
+		onclick={a.href ? undefined : () => press(a)}
+	>
+		{a.label}
+	</Button>
+{/snippet}
+
 {#if actions.length}
 	<div data-testid="detail-actions" class="flex flex-wrap items-center gap-1.5">
 		{#each actions as a (a.id)}
-			<!-- A disabled button gets no pointer events, so the reason sits on its wrapper. -->
-			<span title={a.disabled}>
-				<Button
-					size="sm"
-					variant={a.primary ? 'default' : 'outline'}
-					href={a.href}
-					aria-pressed={a.pressed}
-					disabled={!!a.disabled}
-					data-testid="action-{a.id}"
-					onclick={a.href ? undefined : () => press(a)}
-				>
-					{a.label}
-				</Button>
-			</span>
+			{#if a.disabled}
+				<!-- A disabled button gets no pointer events or focus, so the reason sits on a wrapper that takes both. -->
+				<Hint text={a.disabled}>
+					{#snippet children(props)}
+						<span {...props} class="rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+							{@render action(a)}
+						</span>
+					{/snippet}
+				</Hint>
+			{:else}
+				{@render action(a)}
+			{/if}
 		{/each}
 		{#if status}
 			<span role="status" data-testid="action-status" class="text-muted-foreground text-xs">{status}</span>
