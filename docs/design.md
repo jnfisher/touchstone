@@ -228,15 +228,16 @@ version and row counts, and the reload of a live database). There are no F-key b
 focuses the list filter. Each list has a detail pane beside it, and there is a compare pane.
 Columns, filters and the meaning of each value copy MME one to one; the look is modern.
 
-Every page and record has an address. `/<section>` is a list. `/<section>/<number>` is a record's
-own page for the eight sections of `RECORD_SECTIONS` (weapons, armour, items, spells, monsters,
-shops, classes, races): the pane the list shows beside the row, with a link back to the list on
-that row (`/<section>?sel=<number>`). `/rooms/<map>/<room>` is a room; walking from room to room
-rewrites the address in place. `/chests/<number>` redirects to the Chests list on that chest. A
-link to a record goes to its address, so it opens in a new tab, bookmarks and shares; every such
-link is built by `web/src/lib/recordurl.ts`, and `web/src/lib/follow.ts` finds which of Weapons,
-Armour and Items holds an item. The server answers any path outside `/api/` that is not a file of
-the build with the app, whose router then shows the page.
+**Addresses.** Every page and record has an address. `/<section>` is a list.
+`/<section>/<number>` is a record's own page for the eight sections of `RECORD_SECTIONS` (weapons,
+armour, items, spells, monsters, shops, classes, races): the pane the list shows beside the row,
+with a link back to the list on that row (`/<section>?sel=<number>`). `/rooms/<map>/<room>` is a
+room; walking from room to room rewrites the address in place. `/chests/<number>` redirects to the
+Chests list on that chest. A link to a record goes to its address, so the record can be opened in
+a new tab, bookmarked and shared; every such link is built by `web/src/lib/recordurl.ts`, and
+`web/src/lib/follow.ts` finds which of Weapons, Armour and Items holds an item. The server answers
+any path outside `/api/` that is not a file of the build with the app, whose router then shows the
+page.
 
 ## Deployment
 

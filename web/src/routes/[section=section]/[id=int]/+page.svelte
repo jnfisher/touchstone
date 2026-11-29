@@ -125,7 +125,8 @@
 <div data-testid="record-page" class="mx-auto flex h-full max-w-3xl min-h-0 flex-col gap-2">
 	{#if section}
 		<div class="flex items-center">
-			<Button variant="link" size="sm" class="px-0" href={listPath(section.slug, number)} data-testid="record-list-link">
+			<!-- Character and Compare have no row to land on: their link is the page itself -->
+			<Button variant="link" size="sm" class="px-0" href={listPath(section.slug, explorer ? number : undefined)} data-testid="record-list-link">
 				Show in {section.label}
 			</Button>
 		</div>

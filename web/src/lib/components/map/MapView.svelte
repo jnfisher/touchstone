@@ -55,8 +55,8 @@
 		/** Size and options the pop-out was opened with; they win over what the browser remembers. */
 		initial?: { size?: MapSize; options?: MapOptionsState };
 		client?: MapClient;
-		/** A new room to chart; `select` also selects it in the Rooms explorer (a click on a cell). */
-		onNavigate: (at: RoomRef, select: boolean) => void;
+		/** A new room to chart. */
+		onNavigate: (at: RoomRef) => void;
 		onPopout?: (size: MapSize, options: MapOptionsState) => void;
 		onChange?: (size: MapSize, options: MapOptionsState) => void;
 	} = $props();
@@ -142,7 +142,7 @@
 			const w = await client.go(from, dir, variant === 'window');
 			notice = undefined;
 			if (w === 'Stay') return;
-			if ('Go' in w) onNavigate(w.Go, false);
+			if ('Go' in w) onNavigate(w.Go);
 			else notice = w.Message;
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
@@ -192,7 +192,7 @@
 
 	function pick(c: MapCell) {
 		tip = undefined;
-		onNavigate({ map: c.map, room: c.room }, true);
+		onNavigate({ map: c.map, room: c.room });
 	}
 
 	/** lblRoomCell_MouseDown, right button: shift re-centres, an up or down cell follows it, a cell with both asks. */
@@ -206,7 +206,7 @@
 		if (cell.color === 'Up') void walk('U', cell);
 		else if (cell.color === 'Down') void walk('D', cell);
 		else if (cell.color === 'UpDown') upDownAsk = cell;
-		else onNavigate({ map: cell.map, room: cell.room }, false);
+		else onNavigate({ map: cell.map, room: cell.room });
 	}
 
 	// ---- leads here, legend, presets ----
@@ -223,7 +223,7 @@
 		leads = undefined;
 		if (r.kind === 'Room') {
 			const [m, rm] = r.tag.split('/').map(Number);
-			if (m > 0 && rm > 0) onNavigate({ map: m, room: rm }, true);
+			if (m > 0 && rm > 0) onNavigate({ map: m, room: rm });
 			return;
 		}
 		void goto(recordPath(r.kind === 'Spell' ? 'spells' : 'monsters', Number(r.tag)));
@@ -352,7 +352,7 @@
 			<ul class="mt-1 max-h-32 overflow-auto">
 				{#each unplaced as u, i (i)}
 					<li>
-						<button type="button" class="text-primary hover:underline" onclick={() => onNavigate({ map: u.map, room: u.room }, true)}>{u.text}</button>
+						<button type="button" class="text-primary hover:underline" onclick={() => onNavigate({ map: u.map, room: u.room })}>{u.text}</button>
 						<span class="text-muted-foreground">{u.how}, {u.why}</span>
 					</li>
 				{/each}
@@ -383,7 +383,7 @@
 					type="button"
 					class={btn + ' max-w-40 truncate' + (editing ? ' border-dashed' : '')}
 					title="{p.name} ({p.map}/{p.room})"
-					onclick={() => (editing ? (editPreset = p) : onNavigate({ map: p.map, room: p.room }, false))}
+					onclick={() => (editing ? (editPreset = p) : onNavigate({ map: p.map, room: p.room }))}
 					data-testid="preset-{p.index}">{p.name}</button>
 			{/each}
 		</div>
