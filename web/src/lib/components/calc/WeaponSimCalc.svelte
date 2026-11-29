@@ -2,6 +2,7 @@
 	// The Weapon Simulator (touchstone's own): the best weapons for the character in use, by simulated damage.
 	// Regular rounds (attack and bash) and backstab rounds are simulated apart and listed in their own views; the
 	// selected weapon's spread, MME's figure beside the simulated one, and its item pane sit on the right.
+	import { EmptyState, ErrorState, LoadingState } from '$lib/components/state';
 	import { goto } from '$app/navigation';
 	import { untrack } from 'svelte';
 	import { api, type Item, type Monster } from '$lib/api';
@@ -318,13 +319,16 @@
 
 		<div class="relative min-h-0 flex-1">
 			{#if calc.error || loadError}
-				<p class="text-destructive text-sm" role="alert" data-testid="wsim-error">{calc.error ?? loadError}</p>
+				<ErrorState inline error={calc.error ?? loadError ?? ''} testid="wsim-error" />
 			{:else if !result}
-				<p class="text-muted-foreground text-sm">Simulating...</p>
+				<LoadingState working verb="Simulating" label="the weapons" testid="wsim-working" />
 			{:else if !rows.length}
-				<p class="text-muted-foreground text-sm" data-testid="wsim-empty">
-					{view === 'backstab' ? 'No weapon this character can wield has backstab accuracy.' : 'No weapon this character can wield deals damage to this target.'}
-				</p>
+				<EmptyState
+					size="sm"
+					pose="none"
+					testid="wsim-empty"
+					title={view === 'backstab' ? 'No weapon this character can wield has backstab accuracy.' : 'No weapon this character can wield deals damage to this target.'}
+				/>
 			{:else}
 				<SplitPane storageKey="touchstone.split.weapon-sim" autoWidth={gridWidth === undefined ? undefined : Math.min(gridWidth, 900)} bind:collapsed>
 					{#snippet left()}

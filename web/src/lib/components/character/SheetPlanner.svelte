@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Gear Planner as a section of a character sheet: it plans for the sheet's own character, and "Wear" writes
 	// the Sandbox's slots (a realm character is never written; its set is tried on a Sandbox copy instead).
+	import { ErrorState } from '$lib/components/state';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { copyToSandbox, getSandboxStore, type ActiveChoice } from '$lib/character.svelte';
@@ -33,4 +34,4 @@
 		<GearPlanCalc embedded {who} wearLabel="Try this set in the Sandbox" onwear={input ? (eq) => void tryInSandbox(eq) : undefined} />
 	{/if}
 {/key}
-{#if error}<p class="text-destructive mt-2 text-sm" role="alert" data-testid="sheet-planner-error">{error}</p>{/if}
+{#if error}<ErrorState inline class="mt-2" {error} testid="sheet-planner-error" />{/if}

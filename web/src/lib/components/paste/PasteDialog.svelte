@@ -1,6 +1,7 @@
 <script lang="ts">
 	// MME's Paste Character window (frmPasteChar): paste the game's stat / inventory / spells output,
 	// see what it would change and every box MME would show, then Apply.
+	import { ErrorState } from '$lib/components/state';
 	import { api, type ClassRec, type Item, type Race } from '$lib/api';
 	import type { CharacterStore } from '$lib/character.svelte';
 	import {
@@ -163,7 +164,7 @@
 			<button type="button" class="{btn} ml-auto" onclick={close} data-testid="paste-close">Close</button>
 		</header>
 
-		{#if error}<p class="text-destructive px-3 pt-2 text-sm" data-testid="paste-error">{error}</p>{/if}
+		{#if error}<ErrorState inline class="px-3 pt-2" {error} testid="paste-error" />{/if}
 		{#if note}<p class="text-muted-foreground px-3 pt-2 text-sm" data-testid="paste-note">{note}</p>{/if}
 
 		<div class="grid min-h-0 flex-1 gap-3 p-3 md:grid-cols-2">

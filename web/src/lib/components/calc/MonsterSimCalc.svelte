@@ -1,6 +1,7 @@
 <script lang="ts">
 	// frmMonsterAttackSim: one monster's attacks against a defender over many rounds. The defender is
 	// the current character (read from the Character tab, like cmdResetUserDefs_Click) or typed boxes.
+	import { ErrorState } from '$lib/components/state';
 	import { api, type ClassRec } from '$lib/api';
 	import {
 		calcClient,
@@ -128,7 +129,7 @@
 			<details open class="flex flex-col gap-3" data-testid="sim-defender">
 				<summary class="{labelCls} cursor-pointer">Defender</summary>
 				<div class="mt-3 flex flex-col gap-3">
-					{#if charError}<p class="text-destructive text-xs" role="alert">{charError}</p>{/if}
+					{#if charError}<ErrorState inline error={charError} class="text-xs" />{/if}
 					<div class="grid grid-cols-3 gap-3">
 						<Field label="AC" bind:value={() => shown.ac, (v) => (form.boxes.ac = v)} disabled={locked} testid="sim-ac" />
 						<Field label="DR" bind:value={() => shown.dr, (v) => (form.boxes.dr = v)} disabled={locked} testid="sim-dr" />
@@ -188,13 +189,13 @@
 					{running ? 'Running...' : 'Run simulation'}
 				</Button>
 			</div>
-			{#if loadError}<p class="text-destructive text-sm" role="alert">{loadError}</p>{/if}
+			{#if loadError}<ErrorState inline error={loadError} />{/if}
 		</div>
 	{/snippet}
 	{#snippet results()}
 		<h3 class={headingCls}>Results</h3>
 		{#if error}
-			<p class="text-destructive text-sm" role="alert" data-testid="sim-error">{error}</p>
+			<ErrorState inline {error} testid="sim-error" />
 		{:else if !result}
 			<p class="text-muted-foreground text-sm">Pick a monster and a defender, then run the simulation.</p>
 		{:else}
@@ -202,7 +203,7 @@
 				{result.monster.name} ({result.monster.number}), {result.rounds.toLocaleString('en-US')} rounds, seed {result.seed}
 			</p>
 			{#if result.error}
-				<p class="text-destructive mb-3 text-sm" role="alert">{result.error.text}: the run stopped, partial results shown.</p>
+				<ErrorState inline class="mb-3" error="{result.error.text}: the run stopped, partial results shown." />
 			{/if}
 			{#if result.summary}
 				<div class="grid grid-cols-3 gap-3" data-testid="sim-summary">

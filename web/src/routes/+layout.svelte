@@ -18,6 +18,10 @@
 	import Rail from '$lib/components/shell/Rail.svelte';
 	import TopBar from '$lib/components/shell/TopBar.svelte';
 	import { getOptionsStore } from '$lib/options.svelte';
+	import { setNotifier } from '$lib/notify';
+	import { UNREACHABLE } from '$lib/states';
+	import { ConfirmDialog, ErrorState } from '$lib/components/state';
+	import { Toaster, toast } from '$lib/components/ui/sonner';
 	import { getSettingsStore } from '$lib/settings.svelte';
 
 	let { children } = $props();
@@ -48,6 +52,8 @@
 	// some pages read the saved settings without loading them (the Rooms list)
 	onMount(() => void getSettingsStore().load());
 	const options = getOptionsStore();
+	// stores say notify.error(...); the toaster mounted below shows it
+	$effect(() => setNotifier({ info: (t) => toast(t), success: (t) => toast.success(t), error: (t) => toast.error(t) }));
 	const title = $derived(pageTitle(view.options, character.doc.name));
 
 	function onKey(e: KeyboardEvent) {
@@ -86,18 +92,25 @@
 		<nav aria-label="Sections" data-testid="rail" class="bg-card hidden w-52 shrink-0 border-r lg:block"><Rail {theme} /></nav>
 		<div class="flex min-w-0 flex-1 flex-col">
 			<header data-testid="top-bar" class="flex h-12 shrink-0 items-center gap-2 border-b px-3"><TopBar /></header>
-			<main id="main" tabindex="-1" class="min-h-0 flex-1 p-2 outline-none sm:p-4">{@render children()}</main>
+			<main id="main" tabindex="-1" class="min-h-0 flex-1 p-2 outline-none sm:p-4">{#if infoStore.error && !infoStore.current}
+					<ErrorState
+						title={UNREACHABLE.title}
+						text={UNREACHABLE.text}
+						error={infoStore.error}
+						onretry={() => void infoStore.refresh()}
+						testid="unreachable"
+					/>
+				{:else}
+					{@render children()}
+				{/if}
+			</main>
 			<nav aria-label="Sections" data-testid="bottom-bar" class="bg-card flex shrink-0 border-t lg:hidden"><BottomBar {theme} /></nav>
 		</div>
 	</div>
 	<MenuDialogs />
 	<ItemHover />
-	{#if options.notice}
-		<div role="alert" class="bg-popover text-popover-foreground fixed right-3 bottom-3 z-[70] flex items-center gap-3 rounded-md border px-3 py-2 text-sm shadow-md" data-testid="options-notice">
-			<span>{options.notice}</span>
-			<button type="button" class="border-input hover:bg-accent h-6 rounded-md border px-2 text-xs" onclick={() => options.dismissNotice()}>OK</button>
-		</div>
-	{/if}
+	<Toaster theme={theme.current} />
+	<ConfirmDialog />
 	<SearchPalette />
 	{#if options.pasteOpen}
 		<PasteDialog store={character} onclose={() => (options.pasteOpen = false)} />

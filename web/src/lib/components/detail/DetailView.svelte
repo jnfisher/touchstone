@@ -6,6 +6,7 @@
 	import type { SectionSlug } from '$lib/sections';
 	import DetailActions from './DetailActions.svelte';
 	import DetailHeader from './DetailHeader.svelte';
+	import { ErrorState, LoadingState } from '$lib/components/state';
 	import GenericBody from './GenericBody.svelte';
 	import SourcesTable from './SourcesTable.svelte';
 	import StatTiles from './StatTiles.svelte';
@@ -104,9 +105,9 @@
 		<DetailActions {actions} />
 		{#if !pane}
 			{#if error}
-				<p role="alert" class="text-destructive">Could not load the details: {error}</p>
+				<ErrorState what="the details" {error} testid="detail-error" />
 			{:else}
-				<p data-testid="pane-loading" class="text-muted-foreground">Loading details...</p>
+				<LoadingState label="details" shape="panel" testid="pane-loading" />
 			{/if}
 		{:else}
 			<StatTiles {tiles} />

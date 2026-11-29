@@ -1,6 +1,7 @@
 <script lang="ts">
 	// frmHitCalc: the chance to hit and be dodged for a normal attack or a backstab, between the
 	// current character, a monster, a remembered player or typed numbers.
+	import { ErrorState, LoadingState } from '$lib/components/state';
 	import { untrack } from 'svelte';
 	import { api, type ClassRec } from '$lib/api';
 	import { calcPrefill } from '$lib/handoff.svelte';
@@ -323,18 +324,16 @@
 					/>
 				</div>
 			</details>
-			{#if loadError}<p class="text-destructive text-sm" role="alert">{loadError}</p>{/if}
+			{#if loadError}<ErrorState inline error={loadError} />{/if}
 		</div>
 	{/snippet}
 	{#snippet results()}
 		<h3 class={headingCls}>Chance to hit</h3>
 		{#if error}
-			<p class="text-destructive text-sm" role="alert">{error}</p>
+			<ErrorState inline {error} />
 		{:else if result}
 			{#if result.errors.length}
-				<p class="text-destructive mb-3 text-sm" role="alert" data-testid="hit-errors">
-					{result.errors.map((e) => `${e.text} in ${e.source}`).join('; ')}
-				</p>
+				<ErrorState inline class="mb-3" testid="hit-errors" error={result.errors.map((e) => `${e.text} in ${e.source}`).join('; ')} />
 			{/if}
 			{#if result.hit !== null}
 				<div class="grid grid-cols-3 gap-3" data-testid="hit-stats">
@@ -367,7 +366,7 @@
 				the evilness list are GreaterMUD-only and not shown.
 			</p>
 		{:else}
-			<p class="text-muted-foreground text-sm">Loading.</p>
+			<LoadingState shape="inline" verb="Calculating" label="the hit chances" testid="hit-loading" />
 		{/if}
 	{/snippet}
 </ToolFrame>

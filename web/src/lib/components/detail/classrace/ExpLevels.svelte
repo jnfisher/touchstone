@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/state';
 	import { api, type ExpRow } from '$lib/api';
 	import { validMarkup } from '$lib/builder';
 	import { Input } from '$lib/components/ui/input';
@@ -61,7 +62,7 @@
 		/>
 	</label>
 	{#if error}
-		<p class="text-destructive text-sm" role="alert">Could not load the exp table: {error}</p>
+		<ErrorState what="the exp table" {error} pose="none" />
 	{:else if rows.length > 0}
 		<div class="max-h-96 overflow-auto rounded-md border">
 			<table class="w-max min-w-full">

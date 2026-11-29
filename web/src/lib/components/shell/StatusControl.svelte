@@ -3,6 +3,7 @@
 	// database the reload. It took over the header's profile badge, refresh button and info popover.
 	import { onDestroy, onMount } from 'svelte';
 	import { Basil, type Pose } from '$lib/components/brand';
+	import { ErrorState, LoadingState } from '$lib/components/state';
 	import { Button } from '$lib/components/ui/button';
 	import * as Popover from '$lib/components/ui/popover';
 	import {
@@ -111,9 +112,9 @@
 				</dl>
 			{/if}
 		{:else if store.error}
-			<p class="text-destructive text-sm" role="alert">{store.error}</p>
+			<ErrorState inline error={store.error} />
 		{:else}
-			<p class="text-muted-foreground text-sm">Loading...</p>
+			<LoadingState shape="inline" label="the data source" testid="status-loading" />
 		{/if}
 		{#if isLive(info)}
 			<div class="mt-3 flex flex-wrap items-center gap-2 border-t pt-3">

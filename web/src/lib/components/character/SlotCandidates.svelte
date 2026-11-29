@@ -1,6 +1,7 @@
 <script lang="ts">
 	// What fits one slot, from the Armour or Weapons list asked for this character with "vs worn": the same
 	// rows and differences the lists show. In the Sandbox a row can be worn from here.
+	import { EmptyState, ErrorState, LoadingState } from '$lib/components/state';
 	import { onMount } from 'svelte';
 	import { EQUIP_SLOTS, type CharacterDoc } from '$lib/character';
 	import { evaluateClient, type EvalTable } from '$lib/evaluate';
@@ -78,11 +79,11 @@
 			<div><Button variant="outline" size="sm" data-testid="slot-clear" onclick={() => onpick(0)}>Take off</Button></div>
 		{/if}
 		{#if error}
-			<p class="text-destructive" role="alert">{error}</p>
+			<ErrorState inline {error} />
 		{:else if !read}
-			<p class="text-muted-foreground">Looking...</p>
+			<LoadingState shape="inline" verb="Looking up" label="what fits" testid="slot-loading" />
 		{:else if shown.length === 0}
-			<p class="text-muted-foreground">Nothing this character can use fits here.</p>
+			<EmptyState size="sm" pose="none" testid="slot-empty" title={query.trim() || upgradesOnly ? 'Nothing matches' : 'Nothing this character can use fits here.'} text={query.trim() || upgradesOnly ? 'Clear the name filter or the upgrades switch.' : undefined} />
 		{:else}
 			<ul data-testid="slot-rows" class="max-h-80 overflow-y-auto">
 				{#each shown as r (r.number)}

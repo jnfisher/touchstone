@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Rooms and map: a room by map and room number, the room name finder, the rooms-with-these-exits finder, the
 	// room as a structured panel, and its map beside it.
+	import { EmptyState, ErrorState } from '$lib/components/state';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onDestroy, onMount, untrack } from 'svelte';
@@ -265,7 +266,7 @@
 			onFindExits={(n, e, d) => void findExits(n, e, d)}
 		/>
 
-		{#if error}<p class="text-destructive text-sm" role="alert">{error}</p>{/if}
+		{#if error}<ErrorState inline {error} />{/if}
 		{#if notice}<p class="text-muted-foreground text-sm" data-testid="notice">{notice}</p>{/if}
 		{#if results}
 			<div class="flex min-h-48 flex-1 flex-col gap-1" data-testid="results">
@@ -287,7 +288,7 @@
 		{#if info}
 			<RoomPanel {info} bind:options onOpen={(m, r) => void open(m, r)} onFollow={(t) => void follow(t)} />
 		{:else}
-			<div class="bg-card text-muted-foreground rounded-md border p-3 text-sm" data-testid="room-empty">Enter a map and room number, or find a room by its name, to see its details.</div>
+			<div class="bg-card rounded-md border"><EmptyState size="sm" pose="none" testid="room-empty" title="No room open" text="Enter a map and room number, or find a room by its name, to see its details." /></div>
 		{/if}
 	</div>
 

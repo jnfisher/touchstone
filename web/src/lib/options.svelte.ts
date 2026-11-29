@@ -9,6 +9,7 @@ import { getCharacterStore, type CharacterStore } from './character.svelte';
 import { dialogs } from './dialogs.svelte';
 import { getGlobalFilterStore, type GlobalFilterStore } from './globalfilter.svelte';
 import { getMonsterFilterStore, type MonsterFilterStore } from './monsters.svelte';
+import { notify } from './notify';
 import { canCalculate, damageWho } from './monsterdamage';
 import { getDamageStore, type DamageStore } from './monsterdamage.svelte';
 
@@ -45,7 +46,6 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 	let pasteOpen = $state(false);
 	let reach = $state.raw<ReachabilityStatus>();
 	let reachBusy = $state(false);
-	let notice = $state<string>();
 
 	async function refreshReach() {
 		try {
@@ -67,13 +67,6 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 		},
 		get reachBusy() {
 			return reachBusy;
-		},
-		/** The last message MME would have shown in a MsgBox. */
-		get notice() {
-			return notice;
-		},
-		dismissNotice() {
-			notice = undefined;
 		},
 		/** Whether the vs Char item can run: a class and race are chosen. */
 		get canCalcDamage() {
@@ -100,13 +93,12 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 		async calculateReachability(): Promise<void> {
 			if (reachBusy) return;
 			reachBusy = true;
-			notice = undefined;
 			try {
 				reach = await reachApi.computeReachability();
 				boxes.bumpReach();
-				if (!reach.computed) notice = 'Reachability could not be computed for this database.';
+				if (!reach.computed) notify.error('Reachability could not be computed for this database.');
 			} catch (e) {
-				notice = `Reachability could not be computed: ${message(e)}`;
+				notify.error(`Reachability could not be computed: ${message(e)}`);
 			} finally {
 				reachBusy = false;
 			}

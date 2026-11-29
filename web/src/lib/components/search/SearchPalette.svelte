@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { EmptyState, ErrorState, LoadingState } from '$lib/components/state';
 	import { goto } from '$app/navigation';
 	import { Basil } from '$lib/components/brand';
-	import { Button } from '$lib/components/ui/button';
 	import * as Command from '$lib/components/ui/command';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { getSearchStore } from '$lib/search.svelte';
@@ -24,16 +24,17 @@
 			<Command.Input placeholder="Search records, rooms and pages" data-testid="search-input" bind:value={() => store.query, (v) => store.setQuery(v)} />
 			<Command.List data-testid="search-results">
 				{#if store.status === 'loading'}
-					<div class="flex flex-col items-center gap-2 py-8 text-sm text-muted-foreground" data-testid="search-loading">
-						<Basil pose="working" size={56} />
-						<span>Reading the lists...</span>
-					</div>
+					<LoadingState working verb="Reading" label="the lists" testid="search-loading" />
 				{:else if store.status === 'error'}
-					<div class="flex flex-col items-center gap-2 py-8 text-sm text-muted-foreground">
-						<Basil pose="stumped" size={56} />
-						<span role="alert">The lists could not be read: {store.error}</span>
-						<Button variant="outline" size="sm" onclick={() => { store.refresh(); void store.show(); }}>Try again</Button>
-					</div>
+					<ErrorState
+						what="the lists"
+						error={store.error ?? ''}
+						onretry={() => {
+							store.refresh();
+							void store.show();
+						}}
+						testid="search-error"
+					/>
 				{:else}
 					{#each store.groups as g (g.kind)}
 						<Command.Group heading={g.label}>
@@ -53,10 +54,7 @@
 						</Command.Group>
 					{/each}
 					{#if store.query.trim() !== '' && store.groups.length === 0 && !store.roomsBusy}
-						<div class="flex flex-col items-center gap-2 py-8 text-sm text-muted-foreground" data-testid="search-empty">
-							<Basil pose="stumped" size={56} />
-							<span>Nothing is called that.</span>
-						</div>
+						<EmptyState size="sm" pose="stumped" title="Nothing is called that." testid="search-empty" />
 					{/if}
 				{/if}
 			</Command.List>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/state';
 	import { untrack } from 'svelte';
 	import { api, type ShopPrices } from '$lib/api';
 	import { getCharacterStore } from '$lib/character.svelte';
@@ -78,7 +79,7 @@
 		<GenericBody {pane} {ctx} />
 	{:else}
 		{#if error}
-			<p class="text-destructive text-sm" role="alert">Could not load the prices: {error}</p>
+			<ErrorState what="the prices" {error} pose="none" />
 		{/if}
 		{#if pane.shop.stock.length > 0 || stock.length > 0}
 			<!-- The pane lists the same slots as the prices, so its count stands in until they arrive. -->

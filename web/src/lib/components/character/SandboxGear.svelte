@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Sandbox's gear: the slot grid with MME's red warning flags, "equip anywhere" (InvenEquipItem) and
 	// the equip messages. Every rule runs on the server; a slot's candidates come from the lists.
+	import { ErrorState } from '$lib/components/state';
 	import type { Item } from '$lib/api';
 	import { characterClient, equippableChoices, flaggedSlots, type EquipStateDoc } from '$lib/character';
 	import type { CharacterStore } from '$lib/character.svelte';
@@ -123,5 +124,5 @@
 		</p>
 	{/if}
 	{#each messages as m (m)}<p class="text-muted-foreground text-xs" data-testid="equip-message">{m}</p>{/each}
-	{#if problem}<p class="text-destructive text-xs" data-testid="equip-error">{problem}</p>{/if}
+	{#if problem}<ErrorState inline class="text-xs" error={problem} testid="equip-error" />{/if}
 </div>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	// frmExpCalc: the exp table number for a class and race, and the exp needed at each level.
+	import { ErrorState, LoadingState } from '$lib/components/state';
 	import { api, type ClassRec, type Race } from '$lib/api';
 	import { calcClient, EXP_DEFAULTS, expRequest, type ExpForm } from '$lib/calc';
 	import ToolFrame from './ToolFrame.svelte';
@@ -77,16 +78,16 @@
 				<Field label="Level range: from" bind:value={form.from} testid="exp-from" />
 				<Field label="to" bind:value={form.to} testid="exp-to" />
 			</div>
-			{#if loadError}<p class="text-destructive text-sm" role="alert">{loadError}</p>{/if}
+			{#if loadError}<ErrorState inline error={loadError} />{/if}
 		</div>
 	{/snippet}
 	{#snippet results()}
 		<h3 class={headingCls}>Experience by level</h3>
 		{#if calc.error}
-			<p class="text-destructive text-sm" role="alert">{calc.error}</p>
+			<ErrorState inline error={calc.error} />
 		{:else if result}
 			{#if result.error_text}
-				<p class="text-destructive mb-2 text-sm" role="alert">{result.error_text}</p>
+				<ErrorState inline error={result.error_text} class="mb-2" />
 			{/if}
 			<div class="max-h-[34rem] overflow-auto rounded-md border">
 				<table class="w-full" data-testid="exp-rows">
@@ -109,7 +110,7 @@
 				</table>
 			</div>
 		{:else}
-			<p class="text-muted-foreground text-sm">Working...</p>
+			<LoadingState shape="inline" verb="Calculating" label="the table" testid="exp-working" />
 		{/if}
 	{/snippet}
 </ToolFrame>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Gear Planner (touchstone's own): the worn gear that does the most for one goal, slot by slot beside what
 	// the character wears now, with what each swap is worth, the stats before and after, and where to get it all.
+	import { ErrorState, LoadingState } from '$lib/components/state';
 	import { goto } from '$app/navigation';
 	import { api, type Item, type Monster } from '$lib/api';
 	import { monsterChoices, type MonsterChoice } from '$lib/calc';
@@ -175,9 +176,9 @@
 	{#if !charBody && current.override === undefined && who?.kind === 'realm'}
 		<!-- A realm character always has a class and race: without them here its input is still being read, or was refused. -->
 		{#if active.inputError}
-			<p class="text-destructive text-sm" role="alert" data-testid="gear-error">{active.inputError}</p>
+			<ErrorState inline error={active.inputError} testid="gear-error" />
 		{:else}
-			<p class="text-muted-foreground text-sm">Loading the character...</p>
+			<LoadingState shape="inline" label="the character" testid="gear-loading" />
 		{/if}
 	{:else if !charBody && current.override === undefined}
 		<div class="{cardCls} text-sm" data-testid="gear-no-character">
@@ -286,9 +287,9 @@
 		</section>
 
 		{#if problem}
-			<p class="text-destructive text-sm" role="alert" data-testid="gear-error">{problem}</p>
+			<ErrorState inline error={problem} testid="gear-error" />
 		{:else if !plan}
-			<p class="text-muted-foreground text-sm">Planning...</p>
+			<LoadingState working verb="Planning" label="the gear" testid="gear-planning" />
 		{:else}
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
 				<span class="text-sm" data-testid="gear-summary">
@@ -335,7 +336,7 @@
 				</div>
 			{/if}
 			{#each plan.unmet as u (u)}
-				<p class="text-destructive text-sm" role="alert" data-testid="gear-unmet">Nothing this character can wear meets the limit: {u}.</p>
+				<ErrorState inline error="Nothing this character can wear meets the limit: {u}." testid="gear-unmet" />
 			{/each}
 
 			<div class="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)]">

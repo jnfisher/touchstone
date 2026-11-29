@@ -7,6 +7,7 @@
 	import { evalRequest } from '$lib/character';
 	import { getCharacterStore } from '$lib/character.svelte';
 	import { paneClient, type Pane } from '$lib/detail';
+	import { ErrorState, LoadingState } from '$lib/components/state';
 	import ItemArt from '$lib/components/ItemArt.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { DEFAULT_FILTER } from '$lib/globalfilter';
@@ -145,9 +146,9 @@
 			</dl>
 		{/each}
 		{#if !shown.pane && !shown.failed}
-			<p class="text-muted-foreground mt-1 text-xs">Loading abilities...</p>
+			<LoadingState shape="inline" label="abilities" class="mt-1" testid="hover-loading" />
 		{:else if shown.failed}
-			<p class="text-muted-foreground mt-1 text-xs">The abilities could not be loaded.</p>
+			<ErrorState inline error="The abilities could not be loaded." class="mt-1 text-xs" />
 		{/if}
 	</div>
 {/if}

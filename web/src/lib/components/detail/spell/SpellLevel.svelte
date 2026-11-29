@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Damage, heal, duration and effect text of a spell at a caster level (GetSpellMinDamage,
 	// GetSpellMaxDamage, GetSpellDuration, PullSpellEQ).
+	import { ErrorState } from '$lib/components/state';
 	import { untrack } from 'svelte';
 	import { api, type SpellEffect } from '$lib/api';
 	import { Input } from '$lib/components/ui/input';
@@ -47,7 +48,7 @@
 		/>
 	</label>
 	{#if error}
-		<p class="text-destructive text-sm" role="alert">Could not load the spell numbers: {error}</p>
+		<ErrorState what="the spell numbers" {error} pose="none" />
 	{:else if data}
 		<dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5" data-testid="spell-numbers">
 			{#if data.used_level !== data.level}

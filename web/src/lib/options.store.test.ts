@@ -7,9 +7,14 @@ import { createMonsterFilterStore } from './monsters.svelte';
 import { createDamageStore } from './monsterdamage.svelte';
 import { emptyStatus, type DamageClient } from './monsterdamage';
 import { createOptionsStore } from './options.svelte';
+import { setNotifier, type Notifier } from './notify';
 
+let restoreNotifier: (() => void) | undefined;
 beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+	vi.useRealTimers();
+	restoreNotifier?.();
+});
 
 const reached = (computed: boolean): ReachabilityStatus => ({
 	computed,
@@ -52,9 +57,11 @@ function setup(answers: Record<string, string | undefined> = {}) {
 		reachabilityStatus: vi.fn(async () => reached(false)),
 		computeReachability: vi.fn(async () => reached(reachOk))
 	};
+	const notifier: Notifier = { info: vi.fn(), success: vi.fn(), error: vi.fn() };
+	restoreNotifier = setNotifier(notifier);
 	const opts = createOptionsStore({ chars, damage, boxes, bar, ask, reachability });
 	return {
-		opts, chars, damage, boxes, bar, asked, ask, dmgClient, reachability,
+		opts, notifier, chars, damage, boxes, bar, asked, ask, dmgClient, reachability,
 		failReach: () => (reachOk = false)
 	};
 }
@@ -80,7 +87,7 @@ describe('Options menu actions', () => {
 		x.failReach();
 		x.reachability.reachabilityStatus.mockResolvedValueOnce(reached(false));
 		await x.opts.reachRow();
-		expect(x.opts.notice).toBe('Reachability could not be computed for this database.');
+		expect(x.notifier.error).toHaveBeenCalledWith('Reachability could not be computed for this database.');
 	});
 
 	it('Calculate Reachability computes, tells the Monsters list to ask again, and says when it could not', async () => {
@@ -90,11 +97,11 @@ describe('Options menu actions', () => {
 		expect(x.reachability.computeReachability).toHaveBeenCalledOnce();
 		expect(x.boxes.reachRev).toBe(before + 1);
 		expect(x.opts.reach?.computed).toBe(true);
-		expect(x.opts.notice).toBeUndefined();
+		expect(x.notifier.error).not.toHaveBeenCalled();
 		x.failReach();
 		await x.opts.calculateReachability();
 		// mnuOptionsItems_Click case 1: the MsgBox when ReachIsComputed is false
-		expect(x.opts.notice).toBe('Reachability could not be computed for this database.');
+		expect(x.notifier.error).toHaveBeenCalledWith('Reachability could not be computed for this database.');
 	});
 
 	it('Calc. Monster Dmg vs Char / Party and Clear go through the damage store', async () => {

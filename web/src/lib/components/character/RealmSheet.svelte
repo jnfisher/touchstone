@@ -2,6 +2,7 @@
 	// A realm character's sheet, laid out like the Sandbox's: header, tiles, the gear on the slot grid, then
 	// touchstone's calculation beside the game's stored values (a difference is highlighted, with the cause on
 	// hover), pack, spells, abilities and the derived numbers. Items, spells and the location link to their records.
+	import { ErrorState } from '$lib/components/state';
 	import { goto } from '$app/navigation';
 	import { pathForTarget } from '$lib/follow';
 	import { recordPath, roomPath } from '$lib/recordurl';
@@ -96,7 +97,7 @@
 	{/if}
 
 	{#if detail.sheet_error}
-		<p class="text-destructive text-sm" data-testid="sheet-error">No sheet: {detail.sheet_error}</p>
+		<ErrorState inline title="No sheet" error={detail.sheet_error} testid="sheet-error" />
 	{:else}
 		<SheetSection title="Touchstone beside the game" testid="sheet-compare">
 			{#snippet actions()}

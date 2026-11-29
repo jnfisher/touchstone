@@ -4,6 +4,8 @@
 	// (docs/differences.md, "Chests tab").
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { EmptyState, ErrorState, LoadingState } from '$lib/components/state';
+	import { pickOne } from '$lib/states';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import type { RefTarget } from '$lib/detail';
 	import { pathForTarget } from '$lib/follow';
@@ -128,9 +130,9 @@
 
 	<div class="relative min-h-0 flex-1">
 		{#if store.error}
-			<p class="text-destructive" role="alert">Could not load chests: {store.error}</p>
+			<ErrorState what="chests" error={store.error} onretry={() => void store.load()} />
 		{:else if !store.list}
-			<p class="text-muted-foreground" data-testid="loading">Loading chests...</p>
+			<LoadingState label="chests" />
 		{:else}
 			<SplitPane storageKey="touchstone.split.chests" autoWidth={gridWidth === undefined ? undefined : Math.min(gridWidth, 750)} bind:collapsed>
 				{#snippet left()}
@@ -152,7 +154,7 @@
 				{/snippet}
 				{#snippet right()}
 					{#if store.detailError}
-						<p class="text-destructive" role="alert">Could not load the chest: {store.detailError}</p>
+						<ErrorState what="the chest" error={store.detailError} onretry={() => void store.load()} />
 					{:else if store.detail}
 						{@const d = store.detail}
 						<div class="flex h-full min-h-0 flex-col gap-2" data-testid="chest-detail">
@@ -200,7 +202,7 @@
 							</section>
 						</div>
 					{:else}
-						<div class="text-muted-foreground bg-card h-full rounded-md border p-3 text-[13px]">Select a chest to see what it gives.</div>
+						<div class="bg-card h-full rounded-md border"><EmptyState {...pickOne('chest')} /></div>
 					{/if}
 				{/snippet}
 			</SplitPane>

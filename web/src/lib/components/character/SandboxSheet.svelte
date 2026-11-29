@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Sandbox as a character sheet, laid out like a realm character's: header, tiles, then sections with
 	// the gear first. The five editing panels are placed here as they are.
+	import { confirmer } from '$lib/confirm.svelte';
 	import type { ClassRec, Item, Race } from '$lib/api';
 	import { getActiveCharacter, type CharacterStore } from '$lib/character.svelte';
 	import { StatTiles } from '$lib/components/detail';
@@ -35,8 +36,9 @@
 	const names = $derived(new Map(items.map((i) => [i.number, i.name])));
 	const carried = $derived(carriedRows(doc, (n) => names.get(n)));
 
-	function clearCarried() {
-		if (!confirm('Clear the carried and stashed items?')) return;
+	async function clearCarried() {
+		const ok = await confirmer.ask({ title: 'Clear the carried and stashed items?', confirmLabel: 'Clear', destructive: true });
+		if (!ok) return;
 		store.edit((d) => {
 			d.carried = [];
 			d.stash = [];

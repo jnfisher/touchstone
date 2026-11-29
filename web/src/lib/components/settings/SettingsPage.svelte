@@ -2,6 +2,7 @@
 	// MME's Settings window as a page. What a person changes often is on top and takes effect at once;
 	// the exp/hr models, knobs and simulation rounds sit under "Advanced" with a Save of their own,
 	// because their numbers are clamped and the page shows what will be stored before it is.
+	import { ErrorState } from '$lib/components/state';
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { Button } from '$lib/components/ui/button';
@@ -120,11 +121,9 @@
 		<h1 class="text-lg font-semibold">Settings</h1>
 		<!-- Sticky: a save can fail while the top of a long page is scrolled away. No room is kept for it while
 		     there is nothing to say. -->
-		<p
-			class="text-destructive bg-background sticky top-0 z-10 rounded-md py-1 text-xs empty:hidden"
-			role="alert"
-			data-testid="settings-problem"
-		>{problem}</p>
+		{#if problem}
+			<ErrorState inline class="bg-background sticky top-0 z-10 rounded-md py-1 text-xs" error={problem} testid="settings-problem" />
+		{/if}
 
 		<section class={panel} data-testid="settings-appearance">
 			<div>

@@ -2,6 +2,7 @@
 	// The character sheet's Spells section: what the character has learned, and on request the list MME's
 	// Spell Book window made for the sheet's own class, level and alignment. The server decides the list
 	// (`cmdListSpells_Click`) and builds the rows; this shows them.
+	import { EmptyState, ErrorState, LoadingState } from '$lib/components/state';
 	import { goto } from '$app/navigation';
 	import { api, type ClassRec, type SpellBookClass } from '$lib/api';
 	import type { CharacterDoc } from '$lib/character';
@@ -134,8 +135,12 @@
 	</div>
 
 	{#if shown && hasClass}
-		{#if error}<p class="text-destructive text-sm" role="alert">{error}</p>{/if}
-		{#if table && table.rows.length}
+		{#if error}
+			<!-- a failed request leaves the previous answer in `table`; showing it under the error would pass it off as current -->
+			<ErrorState what="the spells" {error} />
+		{:else if !table}
+			<LoadingState label="spells" rows={4} testid="sheet-spells-loading" />
+		{:else if table.rows.length}
 			<div class="h-96">
 				<RowContextMenu items={menuItems} onAction={runMenu} onBefore={() => (ctx = undefined)}>
 					<DataGrid
@@ -148,10 +153,10 @@
 					/>
 				</RowContextMenu>
 			</div>
-		{:else if table}
-			<p class="text-muted-foreground text-sm" data-testid="sheet-spells-empty">No spells for this class at this level.</p>
+		{:else}
+			<EmptyState size="sm" pose="none" testid="sheet-spells-empty" title="No spells for this class at this level." />
 		{/if}
-		{#if table}
+		{#if table && !error}
 			<p class="text-muted-foreground text-xs" data-testid="sheet-spells-count">
 				{table.rows.length.toLocaleString('en-US')} spells
 			</p>

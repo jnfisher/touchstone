@@ -2,6 +2,7 @@
 	// MME's combat setup window (frmPopUpOptions): the attack on one page, the healing on the next
 	// (NMR 1.83+), and the live numbers under the controls. Nothing is computed here; the server
 	// previews the draft and says what Save stores.
+	import { ErrorState, LoadingState } from '$lib/components/state';
 	import type { CharacterStore } from '$lib/character.svelte';
 	import {
 		ATTACK_RADIOS,
@@ -170,7 +171,7 @@
 			{/if}
 		</header>
 
-		{#if error}<p class="text-destructive px-3 pt-2 text-sm" data-testid="combat-error">{error}</p>{/if}
+		{#if error}<ErrorState inline class="px-3 pt-2" {error} testid="combat-error" />{/if}
 
 		{#if form && opts}
 			<div class="min-h-0 flex-1 overflow-auto p-3">
@@ -273,7 +274,7 @@
 							{#if preview.attack.hit_chance !== null}<p class="text-muted-foreground text-xs">{preview.attack.hit_chance}% to hit, {preview.attack.swings} swings/rnd</p>{/if}
 							{#if preview.attack.cast_chance !== null}<p class="text-muted-foreground text-xs">{preview.attack.cast_chance}% cast, {preview.attack.avg_cast} per cast, {preview.attack.mana_cost} mana</p>{/if}
 							<p class="text-muted-foreground mt-1 text-xs" data-testid="combat-name">Button reads: {preview.attack_name}</p>
-						{:else}<p class="text-muted-foreground text-sm">Calculating...</p>{/if}
+						{:else}<LoadingState shape="inline" verb="Calculating" label="the attack" testid="combat-calculating" />{/if}
 					</div>
 					<div>
 						<h3 class="text-muted-foreground mb-1 text-[11px] font-medium tracking-wide uppercase">Healing</h3>
@@ -286,7 +287,7 @@
 				</section>
 			</div>
 		{:else if !error}
-			<p class="text-muted-foreground p-3 text-sm">Loading...</p>
+			<LoadingState shape="inline" label="the combat setup" class="p-3" testid="combat-loading" />
 		{/if}
 
 		<footer class="flex justify-end gap-2 border-t p-3">

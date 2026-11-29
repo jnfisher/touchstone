@@ -4,6 +4,9 @@
 	import { onMount, untrack } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Switch } from '$lib/components/ui/switch';
+	import { EmptyState, ErrorState, LoadingState } from '$lib/components/state';
+	import { buildFailed } from '$lib/states';
+	import { confirmer } from '$lib/confirm.svelte';
 	import { COMPARE_KINDS, COMPARE_LABEL, type CompareKind } from '$lib/compare';
 	import { getCompareStore } from '$lib/compare.svelte';
 	import { getCharacterStore, openLastCharacter } from '$lib/character.svelte';
@@ -85,11 +88,21 @@
 	const side = $derived(table ? sideBySide(kind, pins, table) : undefined);
 	const error = $derived(failed && failed.kind === kind ? failed.message : undefined);
 
-	function unpinThese() {
-		if (confirm(`Unpin all ${pins.length} ${COMPARE_LABEL[kind].toLowerCase()}?`)) cmp.clear(kind);
+	async function unpinThese() {
+		const ok = await confirmer.ask({
+			title: `Unpin all ${pins.length} ${COMPARE_LABEL[kind].toLowerCase()}?`,
+			confirmLabel: 'Unpin',
+			destructive: true
+		});
+		if (ok) cmp.clear(kind);
 	}
-	function unpinAll() {
-		if (confirm('Unpin everything, all four kinds?')) cmp.clearAll();
+	async function unpinAll() {
+		const ok = await confirmer.ask({
+			title: 'Unpin everything, all four kinds?',
+			confirmLabel: 'Unpin all',
+			destructive: true
+		});
+		if (ok) cmp.clearAll();
 	}
 </script>
 
@@ -124,10 +137,14 @@
 	</div>
 
 	{#if pins.length === 0}
-		<p class="text-muted-foreground" data-testid="compare-empty">
-			Nothing pinned here. Use "Pin to compare" on a weapon, a piece of armour, a spell or a monster.
-		</p>
+		<EmptyState
+			testid="compare-empty"
+			title="Nothing pinned here"
+			text={'Use "Pin to compare" on a weapon, a piece of armour, a spell or a monster.'}
+		/>
 	{:else if side}
+		<!-- a refresh that failed leaves the last table up; the line says it is not current -->
+		{#if error}<ErrorState inline title="The comparison could not be refreshed" {error} />{/if}
 		<SideBySide
 			{kind}
 			table={side}
@@ -139,8 +156,8 @@
 			Gold marks the best value of a row. Differences are against the first column.
 		</p>
 	{:else if error}
-		<p role="alert" class="text-destructive">Could not build the comparison: {error}</p>
+		<ErrorState title={buildFailed('the comparison')} {error} />
 	{:else}
-		<p data-testid="loading" class="text-muted-foreground">Loading compare...</p>
+		<LoadingState label="the comparison" />
 	{/if}
 </div>

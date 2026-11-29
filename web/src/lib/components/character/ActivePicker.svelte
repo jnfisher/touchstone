@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The top bar's active-character picker: a searchable list of the realm's characters plus the Sandbox. What
 	// the rest of the app calls "the character" is whichever is picked here.
+	import { LoadingState } from '$lib/components/state';
 	import { getActiveCharacter } from '$lib/character.svelte';
 	import { getRealmStore } from '$lib/realm.svelte';
 	import { fullName, pickerLabel, searchPicker } from '$lib/realm';
@@ -45,7 +46,7 @@
 	>
 		<span class="text-muted-foreground hidden text-xs sm:inline">Active</span>
 		<span class="truncate font-medium" data-testid="active-label">
-			{#if current}{fullName(current)} <span class="text-muted-foreground font-normal">{current.race_name} {current.class_name} L{current.level}</span>{:else if active.choice.kind === 'realm'}Loading...{:else}{sandboxLabel}{sandboxName ? `: ${sandboxName}` : ''}{/if}
+			{#if current}{fullName(current)} <span class="text-muted-foreground font-normal">{current.race_name} {current.class_name} L{current.level}</span>{:else if active.choice.kind === 'realm'}<LoadingState shape="inline" label="the character" testid="active-loading" />{:else}{sandboxLabel}{sandboxName ? `: ${sandboxName}` : ''}{/if}
 		</span>
 		<span aria-hidden="true" class="text-muted-foreground">&#9662;</span>
 	</button>

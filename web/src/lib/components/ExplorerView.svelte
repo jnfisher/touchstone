@@ -53,6 +53,8 @@
 		type FilterOption,
 		type FilterValues
 	} from '$lib/components/filter';
+	import { EmptyState, ErrorState, LoadingState } from '$lib/components/state';
+	import { buildFailed, pickOne, RECORD_NOUN } from '$lib/states';
 	import { AHEAD, listFiltersFor, withAhead } from '$lib/listfilters';
 
 	type Row = TableTypes[TableName];
@@ -554,11 +556,11 @@
 
 	<div class="relative min-h-0 flex-1">
 		{#if error}
-			<p class="text-destructive" role="alert">Could not load {title.toLowerCase()}: {error}</p>
+			<ErrorState what={title.toLowerCase()} {error} />
 		{:else if evalError && !payload}
-			<p class="text-destructive" role="alert">Could not build {title.toLowerCase()}: {evalError}</p>
+			<ErrorState title={buildFailed(title.toLowerCase())} error={evalError} />
 		{:else if !table || (computedTab && !payload)}
-			<p class="text-muted-foreground" data-testid="loading">Loading {title.toLowerCase()}...</p>
+			<LoadingState label={title.toLowerCase()} />
 		{:else}
 			<RowContextMenu items={menuItems} onAction={runMenu} onBefore={() => (ctx = undefined)}>
 			<SplitPane storageKey="touchstone.split.{slug}" autoWidth={gridWidth} bind:collapsed={detailHidden}>
@@ -611,9 +613,7 @@
 							onReachCompute={slug === 'monsters' ? () => void options.reachRow() : undefined}
 						/>
 					{:else}
-						<div class="text-muted-foreground bg-card h-full rounded-md border p-3 text-[13px]">
-							Select a record to see its details.
-						</div>
+						<div class="bg-card h-full rounded-md border"><EmptyState {...pickOne(RECORD_NOUN[slug] ?? 'record')} /></div>
 					{/if}
 				{/snippet}
 			</SplitPane>

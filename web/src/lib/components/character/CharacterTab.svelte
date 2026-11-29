@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Characters page: one list of the Sandbox's characters and the realm's, and the sheet of the picked
 	// one beside it. The address names the sheet (`shown`); with none it is the active character's.
+	import { ErrorState, LoadingState } from '$lib/components/state';
 	import { onMount, tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -192,7 +193,7 @@
 					{/snippet}
 				</FilterBar>
 				{#if realm.error}
-					<p class="text-destructive" role="alert">Could not load the realm: {realm.error}</p>
+					<ErrorState what="the realm" error={realm.error} />
 				{/if}
 				<div class="min-h-0 flex-1">
 					<DataGrid
@@ -217,13 +218,13 @@
 				<div class="h-full overflow-auto"><SandboxView /></div>
 			{:else}
 				<div class="h-full overflow-auto">
-					{#if copyError?.id === sheet.id}<p class="text-destructive mb-2 text-sm" role="alert">{copyError.text}</p>{/if}
+					{#if copyError?.id === sheet.id}<ErrorState inline class="mb-2" error={copyError.text} />{/if}
 					{#if noRealm}
 						<p class="text-muted-foreground text-sm" data-testid="pick-hint">
 							This address names a realm character, and this data source has no realm.
 						</p>
 					{:else if realm.detailError}
-						<p class="text-destructive" role="alert">Could not load the character: {realm.detailError}</p>
+						<ErrorState what="the character" error={realm.detailError} />
 					{:else if realm.detail && realm.detail.id === sheet.id}
 						<RealmSheet
 							detail={realm.detail}
@@ -233,7 +234,7 @@
 							onCopy={() => void copy(sheet.id)}
 						/>
 					{:else}
-						<p class="text-muted-foreground text-sm" data-testid="pick-hint">Loading the character...</p>
+						<LoadingState label="the character" shape="panel" testid="pick-hint" />
 					{/if}
 				</div>
 			{/if}

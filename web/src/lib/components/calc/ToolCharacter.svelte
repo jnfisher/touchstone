@@ -2,6 +2,7 @@
 	// The line every tool carries saying which character it is using, with a link to its sheet and a "use another"
 	// dropdown that borrows a realm character for this tool only. A calculator also gets the switch.
 	import { goto } from '$app/navigation';
+	import { ErrorState, LoadingState } from '$lib/components/state';
 	import { Button } from '$lib/components/ui/button';
 	import { Switch } from '$lib/components/ui/switch';
 	import CharacterDropdown from './CharacterDropdown.svelte';
@@ -46,7 +47,7 @@
 		{#if !noteless}
 			<span class="text-muted-foreground text-sm" data-testid="use-character-note">
 				{#if !has && current.override !== undefined}
-					Loading {src.name}...
+					<LoadingState shape="inline" label={src.name} testid="use-character-loading" />
 				{:else if !has}
 					No character is loaded. Pick one in the top bar, or give the Sandbox a class and race.
 				{:else if toggle && !current.active}
@@ -70,7 +71,7 @@
 			{#if current.override !== undefined}
 				<Button variant="outline" size="sm" data-testid="use-another-reset" onclick={() => current.clearOverride()}>Back to the active character</Button>
 			{/if}
-			{#if current.overrideError}<span class="text-destructive text-xs" role="alert">{current.overrideError}</span>{/if}
+			{#if current.overrideError}<ErrorState inline error={current.overrideError} class="text-xs" />{/if}
 		{/if}
 	</div>
 {/if}

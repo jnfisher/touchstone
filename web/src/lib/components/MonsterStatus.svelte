@@ -2,6 +2,7 @@
 	// The Monsters list's calculations: a Calculate menu (monster damage against the character or the party,
 	// reachability, and clearing the damage), then their progress and result. The menu sits beside the status it
 	// produces; the actions themselves are the options store's.
+	import { ErrorState } from '$lib/components/state';
 	import { getCharacterStore } from '$lib/character.svelte';
 	import { getDamageStore } from '$lib/monsterdamage.svelte';
 	import { getMonsterFilterStore } from '$lib/monsters.svelte';
@@ -80,7 +81,7 @@
 	{:else if damage.note}
 		<span class="text-muted-foreground text-sm" data-testid="damage-note">{damage.note}</span>
 	{:else if damage.error}
-		<span class="text-destructive text-sm" role="alert" data-testid="damage-error">{damage.error}</span>
+		<ErrorState inline error={damage.error} testid="damage-error" />
 	{/if}
 	{#if state}
 		<span class="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs" data-testid="damage-state">Damage calculated vs {state}</span>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// MME's graphical map (frmMain's map frame and the external frmMap window, here the large map page) as one component. The host owns the
 	// start room; this asks `/api/map` for it, draws it, and reports every move through `onNavigate`.
+	import { EmptyState, ErrorState } from '$lib/components/state';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button';
@@ -334,7 +335,7 @@
 		{#if busy}<span class="text-muted-foreground text-xs">Drawing...</span>{/if}
 	</div>
 
-	{#if error}<p class="text-destructive text-sm" role="alert" data-testid="map-error">{error}</p>{/if}
+	{#if error}<ErrorState inline {error} testid="map-error" />{/if}
 	{#if notice}<p class="text-sm" data-testid="map-notice">{notice}</p>{/if}
 
 	<div class="flex min-h-0 flex-wrap gap-3">
@@ -349,7 +350,7 @@
 					</div>
 				{/if}
 			{:else if !start}
-				<p class="text-muted-foreground text-sm" data-testid="map-empty">Show a room to draw its map.</p>
+				<EmptyState size="sm" pose="none" testid="map-empty" title="Show a room to draw its map." />
 			{/if}
 		</div>
 

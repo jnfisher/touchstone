@@ -1,6 +1,8 @@
 <script lang="ts">
 	// The Sandbox: MME's Char tab as a what-if editor. The toolbar on top (the saved characters are the Characters list's), then the sheet. It edits its
 	// own character; the header's active character decides whether the rest of the app reads it.
+	import { confirmer } from '$lib/confirm.svelte';
+	import { ErrorState } from '$lib/components/state';
 	import { api, type ClassRec, type Item, type Race } from '$lib/api';
 	import { getSandboxStore, getActiveCharacter, openLastCharacter, rememberLastCharacter } from '$lib/character.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -72,10 +74,9 @@
 			type="button"
 			class="border-input h-8 rounded-md border px-3 text-sm disabled:opacity-50"
 			disabled={!store.storedName}
-			onclick={() => {
-				if (confirm(`Delete ${store.storedName}?`)) {
-					void store.remove();
-				}
+			onclick={async () => {
+				const ok = await confirmer.ask({ title: `Delete ${store.storedName}?`, confirmLabel: 'Delete', destructive: true });
+				if (ok) void store.remove();
 			}}
 			data-testid="char-delete">Delete</button
 		>
@@ -104,9 +105,9 @@
 		<span class="text-muted-foreground ml-auto text-xs" data-testid="char-status">{statusText}</span>
 	</div>
 
-	{#if loadError}<p class="text-destructive mb-2 text-sm">{loadError}</p>{/if}
-	{#if store.saveError}<p class="text-destructive mb-2 text-sm" data-testid="char-save-error">{store.saveError}</p>{/if}
-	{#if store.evalError}<p class="text-destructive mb-2 text-sm" data-testid="char-eval-error">{store.evalError}</p>{/if}
+	{#if loadError}<ErrorState inline class="mb-2" error={loadError} />{/if}
+	{#if store.saveError}<ErrorState inline class="mb-2" error={store.saveError} testid="char-save-error" />{/if}
+	{#if store.evalError}<ErrorState inline class="mb-2" error={store.evalError} testid="char-eval-error" />{/if}
 
 	<SandboxSheet {store} {classes} {races} {items} />
 </div>
