@@ -386,19 +386,23 @@ clamped and the page shows what will be stored first.
 
 **Screen widths.** Three layouts, set in `web/src/lib/layout.ts` (`PHONE_BELOW`, `RAIL_FROM`,
 `SIDE_BY_SIDE_FROM`). Below 768 px (a phone) a list fills the screen, its detail opens as a bottom sheet
-when a row is tapped or Enter or Space is pressed on it, and the grid pins the name column while the others scroll sideways. From 768 to
-1099 px the detail sits under the list; from 1100 px the two sit side by side. The navigation rail starts
-at 1024 px; below it the bottom bar holds the five groups. `web/src/lib/phone.test.ts` keeps the rules
-that can be read from source (no fixed width wider than a phone, fixed grid tracks behind a breakpoint,
-dynamic viewport units, a sheet for every split, the safe area).
+when a row is tapped or Enter or Space is pressed on it, and the grid pins the name column while the
+others scroll sideways. From 768 to 1099 px the detail sits under the list; from 1100 px the two sit side
+by side. The navigation rail starts at 1024 px; below it the bottom bar holds the five groups.
+`web/src/lib/phone.test.ts` keeps the rules that can be read from source (no fixed width wider than a
+phone, fixed grid tracks behind a breakpoint, dynamic viewport units, a sheet for every split, the safe
+area).
 
-**Accessibility.** Hints open after 400 ms on hover and at once on keyboard focus; `Hint` hands the trigger's
-handlers to the control as an attachment, so a site's own `onclick` does not replace them. A table that scrolls
-sideways sits in a `scroll-x` box (`app.css`), whose padding keeps a first-column focus ring from being clipped.
-Badge tints are mixed with `--card` rather than laid over the surface, so their text keeps 4.5:1 on any panel, and
-no text sits on `--input` or is dimmed with opacity. Dialogs, menus and hints animate on bits-ui's `data-state` in
-100 ms (none under reduced motion), and the confirmation dialog opens above any other overlay. `web/src/lib/a11y.test.ts`
-and `tokens.test.ts` hold these as source lints and contrast checks.
+**Accessibility.** Hints open after 400 ms on hover and at once on keyboard focus; `Hint` hands the
+trigger's handlers to the control as an attachment, so a site's own `onclick` does not replace them. A
+table that scrolls sideways sits in a `scroll-x` box (`app.css`), whose padding on the left, top and bottom
+keeps a focus ring in the first column or an end row from being clipped; a capped box that scrolls a table
+is itself a named, focusable region. Badge tints are mixed with `--card` rather than laid over the surface,
+so their text keeps 4.5:1 on any panel, and no text sits on `--input` or is dimmed with opacity. Dialogs,
+menus and hints animate on bits-ui's `data-state` in 100 ms (none under reduced motion), and the
+confirmation dialog opens above any other overlay. When a paste run ends, focus that fell to the page goes
+to Apply, or to the text box when there is nothing to apply. `web/src/lib/a11y.test.ts` and
+`tokens.test.ts` hold what can be read from source as lints and contrast checks.
 
 **Browser check.** `tools/ui-check.sh` opens every page in dark and light at desktop and phone width and walks a few fixed flows; see "Browser check (manual)" in `docs/testing.md`.
 

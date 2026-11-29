@@ -216,9 +216,33 @@ describe('accessibility', () => {
 		// whose cells are padded.
 		const bad = allTags
 			.filter((t) => /class="[^"]*\boverflow-x-auto\b/.test(t.attrs))
-			.filter((t) => t.path !== '/src/lib/components/filter/FilterBar.svelte' && !/class="[^"]*\bborder\b/.test(t.attrs))
+			// `border` itself, not border-b or border-input: a rule under a row is not a card
+			.filter((t) => t.path !== '/src/lib/components/filter/FilterBar.svelte' && !/class="(?:[^"]*\s)?border(?:\s[^"]*)?"/.test(t.attrs))
 			.map(where);
 		expect(bad, 'use the scroll-x class').toEqual([]);
+		const boxes = allTags.filter((t) => /class="(?:[^"]*\s)?scroll-x(?:\s[^"]*)?"/.test(t.attrs));
+		expect(boxes.length).toBeGreaterThan(10);
+		// scroll-x sets its own margin and padding: a spacing class beside it would win or lose by source order
+		expect(boxes.filter((t) => !/class="scroll-x"/.test(t.attrs)).map(where), 'scroll-x stands alone; space it with a wrapper').toEqual([]);
+	});
+
+	it('a capped box that scrolls a table takes keyboard focus', () => {
+		// axe's scrollable-region-focusable: the Exp Calculator's list, and the same list on a class or race page,
+		// scrolled under a mouse only. A table in a box with a height cap and its own scrolling has nothing in it
+		// to tab to, so the box itself is the named, focusable thing.
+		const capped = allTags.filter(
+			(t, i) =>
+				t.name === 'div' &&
+				/class="[^"]*\bmax-h-/.test(t.attrs) &&
+				/class="[^"]*\boverflow(?:-y)?-auto\b/.test(t.attrs) &&
+				allTags[i + 1]?.path === t.path &&
+				allTags[i + 1].name === 'table'
+		);
+		expect(capped.length).toBeGreaterThanOrEqual(2);
+		const bad = capped
+			.filter((t) => !/\stabindex="0"/.test(t.attrs) || !/\srole="(?:region|group)"/.test(t.attrs) || !/\saria-label(?:ledby)?=/.test(t.attrs))
+			.map(where);
+		expect(bad, 'tabindex="0", role="region" and a name').toEqual([]);
 	});
 
 	it('overlay animations follow bits-ui\'s data-state and stay short', () => {

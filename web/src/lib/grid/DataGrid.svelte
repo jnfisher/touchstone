@@ -203,11 +203,13 @@
 		const target = e.target as HTMLElement;
 		if (target.closest('input, textarea, select, .ag-popup')) return;
 		const cur = api?.getFocusedCell()?.rowIndex ?? 0;
-		if (keyOpensRow(e.key, phone) && target.closest('.ag-row')) {
+		// Only where a row click does something: in a grid without one, Enter and Space stay the grid's own.
+		if (onRowClick && keyOpensRow(e.key, phone) && target.closest('.ag-row')) {
 			const focused = api?.getFocusedCell();
-			const node = focused ? api?.getDisplayedRowAtIndex(focused.rowIndex) : undefined;
-			if (node?.data && !node.rowPinned) {
-				onRowClick?.(node.data);
+			// a pinned row has its own index, which would name some other row of the list
+			const node = focused && !focused.rowPinned ? api?.getDisplayedRowAtIndex(focused.rowIndex) : undefined;
+			if (node?.data) {
+				onRowClick(node.data);
 				e.preventDefault();
 				e.stopPropagation();
 			}

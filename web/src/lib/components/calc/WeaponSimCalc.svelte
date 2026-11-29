@@ -332,11 +332,11 @@
 					<!-- the button is disabled, and a disabled button takes no pointer events or focus: the reason sits on a wrapper -->
 					<Hint text="This character's class and race cannot backstab">
 						{#snippet children(props)}
-							<span {...props} class="rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">{@render backstabTab()}</span>
+							<span {...props} class="rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">{@render backstabButton()}</span>
 						{/snippet}
 					</Hint>
 				{:else}
-					{@render backstabTab()}
+					{@render backstabButton()}
 				{/if}
 			</div>
 			<Input type="search" placeholder="Search..." aria-label="Search weapons" bind:value={search} class="w-full sm:w-48" />
@@ -475,7 +475,7 @@
 	{/if}
 </ToolFrame>
 
-{#snippet backstabTab()}
+{#snippet backstabButton()}
 	<Button
 		variant={view === 'backstab' ? 'secondary' : 'ghost'}
 		size="sm"

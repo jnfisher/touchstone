@@ -198,16 +198,18 @@
 	}
 }
 
-/* The one class every number in a list, tile or table uses, so columns of figures line up. */
 /* A table's sideways scroll box. A scrolling box clips whatever is drawn outside it, so a focus ring (3 px) on
-   a link in the first column or row lost its edge; the padding is that room and the margin gives it back, so
-   the table stays where it was. web/src/lib/a11y.test.ts keeps bare overflow-x-auto wrappers out. */
+   a link in the first column, or in the first or last row, lost its edge; the padding is that room and the
+   margin gives it back, so the table stays where it was. Not on the right: a box wider than its parent there
+   makes a scrolling ancestor without padding (the paste preview, a dialog's list) scroll sideways by 4 px.
+   web/src/lib/a11y.test.ts keeps bare overflow-x-auto wrappers out. */
 @utility scroll-x {
 	overflow-x: auto;
-	margin: -4px;
-	padding: 4px;
+	margin: -4px 0 -4px -4px;
+	padding: 4px 0 4px 4px;
 }
 
+/* The one class every number in a list, tile or table uses, so columns of figures line up. */
 @utility num {
 	font-family: var(--font-mono);
 	font-variant-numeric: tabular-nums;

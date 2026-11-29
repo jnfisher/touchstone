@@ -225,8 +225,13 @@ describe('theme tokens', () => {
 	it('badge text on its tint is at least 4.5:1', () => {
 		// The badge's tint is `color-mix(in oklab, var(--x) N%, var(--card))`, one mix per theme, so it is the
 		// same colour on any surface; this reads the mixes from the component and checks the text on each.
-		const variants = [...badge.matchAll(/^\s*(\w+): "([^"]*)",?$/gm)].filter(([, , cls]) => cls.includes('color-mix'));
+		const every = [...badge.matchAll(/^\s*(\w+): "([^"]*)",?$/gm)];
+		const variants = every.filter(([, , cls]) => cls.includes('color-mix'));
 		expect(variants.map(([, name]) => name)).toEqual(['streak', 'positive', 'destructive', 'info', 'warning']);
+		// A see-through fill (bg-x/15) takes the colour of whatever is behind it, which no case here can check; the
+		// two plain variants (bg-muted, no fill) are whole tokens, whose pairs the case above holds.
+		const seeThrough = every.filter(([, , cls]) => /(?:^|[\s:])bg-[\w-]+\/\d/.test(cls)).map(([, name]) => name);
+		expect(seeThrough).toEqual([]);
 		const low: string[] = [];
 		for (const [, name, cls] of variants) {
 			const text = /(?:^|\s)text-([\w-]+)/.exec(cls)?.[1];

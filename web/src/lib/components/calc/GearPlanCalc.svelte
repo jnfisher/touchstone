@@ -564,7 +564,8 @@
 	<Dialog.Content class="max-h-[85vh] max-w-3xl gap-3 p-4 text-[13px]" data-testid="gear-where-dialog" aria-describedby={undefined}>
 		{#if plan}
 			<Dialog.Title>Where to get the suggested gear</Dialog.Title>
-			<div class="flex min-h-0 flex-col gap-4 overflow-auto">
+			<!-- padded (and pulled back) so this scrolling box does not clip the focus ring of a first-column link -->
+			<div class="-m-1 flex min-h-0 flex-col gap-4 overflow-auto p-1">
 				<section data-testid="gear-kill-list">
 					<h3 class={headingCls}>Kill list ({kills.length} {kills.length === 1 ? 'monster' : 'monsters'})</h3>
 					{#if kills.length}

@@ -70,7 +70,13 @@
 	{#if error}
 		<ErrorState what="the exp table" {error} pose="none" />
 	{:else if rows.length > 0}
-		<div class="max-h-96 overflow-auto rounded-md border">
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrollable region must take focus to scroll by keyboard) -->
+		<div
+			class="max-h-96 overflow-auto rounded-md border outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+			role="region"
+			aria-label="Experience by level"
+			tabindex="0"
+		>
 			<table class="w-max min-w-full">
 				<thead>
 					<tr>

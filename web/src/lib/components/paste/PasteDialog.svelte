@@ -1,6 +1,7 @@
 <script lang="ts">
 	// MME's Paste Character window (frmPasteChar): paste the game's stat / inventory / spells output,
 	// see what it would change and every box MME would show, then Apply.
+	import { tick } from 'svelte';
 	import { ErrorState, LoadingState } from '$lib/components/state';
 	import { api, type ClassRec, type Item, type Race } from '$lib/api';
 	import type { CharacterStore } from '$lib/character.svelte';
@@ -63,24 +64,25 @@
 				title,
 				resolve: (a) => {
 					question = undefined;
-					refocus = true;
 					resolve(a);
 				}
 			};
 		});
 	}
 
-	// The question closes onto the control that started the paste, which is disabled while the paste runs, so
-	// focus fell to the page. Once the paste is done it lands on Apply, or on the text box when there is
-	// nothing to apply.
-	let refocus = $state(false);
+	// The button that starts a paste is disabled while it runs, and a question closes onto that button, so
+	// focus fell to the page. When the run ends it lands on Apply, or on the text box when there is nothing to
+	// apply. At the end of the run, not when a question closes: "Clear paste area first?" is answered before
+	// the run starts, and Apply is disabled again a moment later. Focus the user moved meanwhile is left alone.
 	let textBox = $state<HTMLTextAreaElement | null>(null);
 	let applyButton = $state<HTMLElement | null>(null);
-	$effect(() => {
-		if (!refocus || question || busy) return;
-		refocus = false;
+	async function restoreFocus() {
+		// after the DOM shows the result, so Apply is enabled when it can be
+		await tick();
+		const at = document.activeElement;
+		if (question || (at !== null && at !== document.body)) return;
 		(applyButton && !applyButton.hasAttribute('disabled') ? applyButton : textBox)?.focus();
-	});
+	}
 	function close() {
 		question?.resolve(undefined);
 		onclose();
@@ -96,6 +98,7 @@
 			error = e instanceof Error ? e.message : String(e);
 		} finally {
 			busy = false;
+			void restoreFocus();
 		}
 	}
 
