@@ -331,7 +331,11 @@ level under it, and Use for my character as the action.
 
 **Monster view.** A monster shows typed tables for its attacks, the damage it deals, its facts and
 its drops from `pane.monster`, and the framework's `LinesTable` only for the sections MME works out
-deep in its code: `damage`, `scripting`, `lair` and `reach`.
+deep in its code: `damage`, `scripting`, `lair` and `reach`. Those lines keep MME's labels and
+text on the wire (what "Copy details" copies); `LinesTable` shows them through `lineWording` and
+`cellWording` in `web/src/lib/wording.ts`, which hold the words for each label, with a hint where
+the label alone cannot say what the figure is, and plain words for the few fixed texts that name
+MME's controls. A cell with a figure in it is never reworded.
 
 **Compare.** A weapon, piece of armour, spell or monster is pinned from its detail action row, its
 page or the right-click menu. Pins are record numbers per kind (twelve at most), kept in this

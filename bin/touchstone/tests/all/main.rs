@@ -16,6 +16,7 @@ mod map;
 mod monster_damage;
 mod monster_sim;
 mod monsters;
+mod pane_labels;
 mod panes;
 mod party;
 mod paste;

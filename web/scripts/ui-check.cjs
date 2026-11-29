@@ -246,6 +246,39 @@ async function main() {
 			}
 		},
 		{
+			// The browser fails the list's build itself: "aborted" is the one failure the checks do not count as a
+			// problem, and the app still takes it as a failed request.
+			name: 'list-retry',
+			desktop: true,
+			async run(page) {
+				const builds = '**/api/evaluate/armour';
+				// ErrorState names its button after its own id
+				const retry = `${tid('eval-error')} button`;
+				const failBuilds = () => page.route(builds, (route) => route.abort('aborted'));
+				const failed = () => page.waitForEvent('requestfailed', (r) => r.url().includes('/api/evaluate/armour'));
+				await failBuilds();
+				await page.goto(`${args.base}/armour`);
+				// Try again asks the server again: it fails as long as the browser fails it
+				const again = failed();
+				await page.locator(retry).first().click({ timeout: 30000 });
+				await again;
+				await page.locator(retry).first().waitFor({ timeout: 30000 });
+				await page.unroute(builds);
+				await page.locator(retry).first().click();
+				await page.locator('.ag-row').first().waitFor({ timeout: 30000 });
+				// a later build that fails keeps the list, with the line and its Try again above it
+				await failBuilds();
+				const later = failed();
+				await page.locator(tid('facet-slot-head')).first().click();
+				await later;
+				await page.locator(retry).first().waitFor({ timeout: 30000 });
+				if (!(await page.locator('.ag-row').first().isVisible())) throw new Error('the list went away when its rebuild failed');
+				await page.unroute(builds);
+				await page.locator(retry).first().click();
+				await page.locator(tid('eval-error')).first().waitFor({ state: 'detached', timeout: 30000 });
+			}
+		},
+		{
 			name: 'slot-chip',
 			desktop: true,
 			async run(page) {

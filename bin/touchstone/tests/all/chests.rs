@@ -21,7 +21,7 @@ fn stock_sqlite() -> std::path::PathBuf {
     )
 }
 
-fn serve() -> (axum::Router, TempDir) {
+pub(crate) fn serve() -> (axum::Router, TempDir) {
     let path = stock_sqlite();
     assert!(
         path.is_file(),

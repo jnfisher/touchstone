@@ -52,4 +52,16 @@ describe('lists with no rows', () => {
 	it("give the explorer's first load a retry", () => {
 		expect(source('ExplorerView.svelte')).toContain('onretry={() => void load()}');
 	});
+	it('give a list that failed to build a retry, above the kept list when there is one', () => {
+		const text = source('ExplorerView.svelte');
+		// the evaluate effect reruns on the counter Try again moves
+		expect(text).toMatch(/\$effect\(\(\) => \{\s*const tab = computedTab;[\s\S]{0,80}const again = rebuilds !== seenRebuilds;/);
+		// and sends what the failed build sent: after a Clear by hand that is a list that does not ask to calculate
+		expect(text).toMatch(/const ask = handClears === seenHandClears && \(!again \|\| lastAsk\);[\s\S]{0,80}lastAsk = ask;/);
+		expect(text).toMatch(/function rebuild\(\) \{\s*evalError = undefined;\s*rebuilds\+\+;/);
+		// a success clears the error
+		expect(text).toMatch(/await evaluateClient\.evaluate\(tab, body, ctl\.signal\);\s*evalError = undefined;/);
+		expect(text).toMatch(/\{:else if evalError && !payload\}\s*<ErrorState [^>]*onretry=\{rebuild\}/);
+		expect(text).toMatch(/\{#if evalError && payload\}[\s\S]{0,120}<ErrorState inline [^>]*onretry=\{rebuild\}/);
+	});
 });

@@ -1,6 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import rs from '../../../bin/touchstone/src/evaluate.rs?raw';
-import { BANNED_TERMS, COLUMN_WORDS, HEADER_WORDS, columnWording, copyHeader } from './wording';
+import {
+	BANNED_TERMS,
+	CELL_WORDS,
+	COLUMN_WORDS,
+	HEADER_WORDS,
+	LINE_WORDS,
+	cellWording,
+	columnWording,
+	copyHeader,
+	lineWording,
+	type CalcSection
+} from './wording';
+
+// The web project has no Node typings, so the fixture is read from disk through Node's built-in lookup, as
+// tokens.test.ts reads app.css.
+type NodeFs = { readFileSync(path: URL, encoding: 'utf8'): string };
+const { process } = globalThis as unknown as {
+	process: { getBuiltinModule(id: 'node:fs'): NodeFs };
+};
+const lineLabels = JSON.parse(
+	process.getBuiltinModule('node:fs').readFileSync(new URL('../../../fixtures/data/monster_line_labels.json', import.meta.url), 'utf8')
+) as { labels: { section: CalcSection; label: string }[] };
+
+// Labels of the calculated sections that are words already: they are shown as the server sends them.
+const PLAIN_LABELS = new Set(['scripting:Scripting']);
 
 const raw = import.meta.glob<string>('/src/**/*.{svelte,ts}', {
 	query: '?raw',
@@ -184,6 +208,56 @@ describe('wording', () => {
 		expect(columnWording('monsters', { id: 'zz', header: 'Zed' }).label).toBe('Zed');
 		// an id that is a property every object inherits is still an unknown column
 		expect(columnWording('monsters', { id: 'constructor', header: 'Zed' })).toEqual({ label: 'Zed' });
+	});
+
+	it('every calculated line the server sends has words', () => {
+		// fixtures/data/monster_line_labels.json: the labels of the stock monsters (bin/touchstone/tests/all/pane_labels.rs)
+		expect(lineLabels.labels.length).toBeGreaterThan(25);
+		// through the function the pane uses; a label kept as it is (Reachable) counts once it has a hint
+		const unworded = ({ section, label }: { section: CalcSection; label: string }) => {
+			const words = lineWording(section, label);
+			return words.label === label && !words.hint;
+		};
+		const missing = lineLabels.labels
+			.filter((l) => unworded(l) && !PLAIN_LABELS.has(`${l.section}:${l.label}`))
+			.map(({ section, label }) => `${section}: ${label}`);
+		expect(missing).toEqual([]);
+		// the list of plain labels holds nothing that has words or that the server no longer sends
+		const sent = new Set(lineLabels.labels.filter(unworded).map((l) => `${l.section}:${l.label}`));
+		expect([...PLAIN_LABELS].filter((l) => !sent.has(l))).toEqual([]);
+		const texts = [
+			...Object.values(LINE_WORDS).flatMap((t) => Object.values(t).flatMap((x) => [x.label, x.hint ?? ''])),
+			...Object.values(CELL_WORDS)
+		];
+		expect(texts.filter((t) => BANNED_TERMS.some((b) => b.pattern.test(t)))).toEqual([]);
+		// a text with a figure in it is a calculated value: none is listed to be reworded
+		expect(Object.keys(CELL_WORDS).filter((k) => /\d/.test(k))).toEqual([]);
+	});
+
+	it('words for the calculated lines', () => {
+		// PullMonsterDetail's lair stats label
+		expect(lineWording('lair', 'AVG DMG/mob')).toEqual({
+			label: 'Damage per monster',
+			hint: 'Average damage one monster of a lair deals a round'
+		});
+		// a label outside the calculated sections is the server's
+		expect(lineWording('attributes', 'Charm LVL')).toEqual({ label: 'Charm LVL' });
+		expect(lineWording(undefined, 'AVG HP')).toEqual({ label: 'AVG HP' });
+		expect(lineWording('lair', 'Zed')).toEqual({ label: 'Zed' });
+		expect(lineWording('lair', 'constructor')).toEqual({ label: 'constructor' });
+		// AddMonsterReachRows' row before anything is computed: a button here
+		expect(cellWording('reach', '(double-click to compute)')).toBe('Calculate');
+		// AddMonsterReachRows' "Yes" row with no route: nothing opens from it
+		expect(cellWording('reach', 'Yes - Double-Click for Detail')).toBe('Yes');
+		// a cell with a figure keeps the server's text, whatever it says about clicking
+		const computed = 'Yes (12 steps from Bank of Godfrey) - Double-Click for Detail';
+		expect(cellWording('reach', computed)).toBe(computed);
+		// PullMonsterDetail's scripting heading without a character in use
+		expect(cellWording('scripting', '(global filter inactive. default stats used.)')).toBe(
+			'No character is in use, so default stats were used.'
+		);
+		expect(cellWording('attacks', '(double-click to compute)')).toBe('(double-click to compute)');
+		expect(cellWording('lair', '12 / 40')).toBe('12 / 40');
 	});
 
 	it("copyHeader keeps MME's header", () => {

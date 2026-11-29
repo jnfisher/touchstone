@@ -222,6 +222,9 @@
 	// same question is acted on once.
 	let tried: string | undefined;
 	let seenHandClears = untrack(() => damage.handClears);
+	// What the last build sent for `ask_damage`, and the Try again it has answered: a retry sends the same.
+	let lastAsk = true;
+	let seenRebuilds = 0;
 	async function calculateFirst(q: DamagePrompt) {
 		// a run is under way: it bumps damage.version when it ends and the list asks again
 		if (damage.busy) return;
@@ -237,6 +240,12 @@
 	}
 	let evaluated = $state.raw<{ tab: string; table: EvalTable }>();
 	let evalError = $state<string>();
+	// Try again asks for the same list: the evaluate effect reads this, and nothing else changed to rerun it.
+	let rebuilds = $state(0);
+	function rebuild() {
+		evalError = undefined;
+		rebuilds++;
+	}
 	const payload = $derived(evaluated && evaluated.tab === computedTab ? evaluated.table : undefined);
 	const evalRows = $derived(payload?.rows ?? []);
 	// The sort as a string first: the address changes with every selected row, and a new list of sorts each
@@ -267,6 +276,8 @@
 	$effect(() => {
 		const tab = computedTab;
 		void monsterBoxes.reachRev;
+		const again = rebuilds !== seenRebuilds;
+		seenRebuilds = rebuilds;
 		// record numbers in the cells follow the Settings window
 		void settings.current.hide_record_numbers;
 		if (!tab) return;
@@ -276,8 +287,10 @@
 		if (isMonsters) void damage.version;
 		// the first list after a Clear by hand shows the cleared damage; the next change of the inputs asks again
 		const handClears = isMonsters ? damage.handClears : seenHandClears;
-		const ask = handClears === seenHandClears;
+		// Try again is not a change of the inputs: the list a Clear by hand was waiting for still does not ask
+		const ask = handClears === seenHandClears && (!again || lastAsk);
 		seenHandClears = handClears;
+		lastAsk = ask;
 		const body = evaluateBody(
 			$state.snapshot(store.doc),
 			$state.snapshot(bar.filter),
@@ -590,11 +603,16 @@
 		</div>
 	{/if}
 
+	{#if evalError && payload}
+		<!-- a rebuild that failed leaves the last list up; the line says it is not current -->
+		<ErrorState inline title="The list could not be refreshed" error={evalError} onretry={rebuild} testid="eval-error" />
+	{/if}
+
 	<div class="relative min-h-0 flex-1">
 		{#if error}
 			<ErrorState what={title.toLowerCase()} {error} onretry={() => void load()} />
 		{:else if evalError && !payload}
-			<ErrorState title={buildFailed(title.toLowerCase())} error={evalError} />
+			<ErrorState title={buildFailed(title.toLowerCase())} error={evalError} onretry={rebuild} testid="eval-error" />
 		{:else if !table || (computedTab && !payload)}
 			<LoadingState label={title.toLowerCase()} />
 		{:else}

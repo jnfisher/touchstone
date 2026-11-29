@@ -14,6 +14,7 @@
 	import { createMenuActions } from '$lib/menuactions.svelte';
 	import { getDamageStore } from '$lib/monsterdamage.svelte';
 	import { getMonsterFilterStore } from '$lib/monsters.svelte';
+	import { getOptionsStore } from '$lib/options.svelte';
 	import type { SectionSlug } from '$lib/sections';
 	import { getSettingsStore } from '$lib/settings.svelte';
 	import { EmptyState } from '$lib/components/state';
@@ -38,6 +39,7 @@
 	const bar = getGlobalFilterStore();
 	const monsterBoxes = getMonsterFilterStore();
 	const damage = getDamageStore();
+	const options = getOptionsStore();
 	// the pane is worked out for the character the lists use
 	onMount(() => {
 		void settings.load();
@@ -114,5 +116,6 @@
 		openHref={mode === 'panel' ? openHrefFor(page.url.pathname, slug, number) : undefined}
 		extraActions={actions}
 		{onLink}
+		onReachCompute={slug === 'monsters' ? () => void options.reachRow() : undefined}
 	/>
 {/if}
