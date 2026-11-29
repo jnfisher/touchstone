@@ -9,12 +9,12 @@
 	import { roomsView } from '$lib/explorer-state.svelte';
 	import { pathForTarget } from '$lib/follow';
 	import { getGlobalFilterStore } from '$lib/globalfilter.svelte';
+	import { createMenuActions } from '$lib/menuactions.svelte';
 	import { getDamageStore } from '$lib/monsterdamage.svelte';
 	import { getMonsterFilterStore } from '$lib/monsters.svelte';
 	import type { SectionSlug } from '$lib/sections';
 	import { getSettingsStore } from '$lib/settings.svelte';
 	import DetailView from './DetailView.svelte';
-	import { createMenuActions } from '$lib/menuactions.svelte';
 	import { clipLines, copyAction, copyPaneText, openHrefFor, roomListOf } from './host';
 	import { createPaneLoader } from './pane.svelte';
 	import type { DetailContext } from './view';

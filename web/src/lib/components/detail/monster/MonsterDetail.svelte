@@ -38,18 +38,31 @@
 		onRoute: ctx.onRoute ?? ((alt) => void openRoute({ monster: ctx.number, alt }))
 	});
 
-	// Keyed by record so that a note from one monster is not shown on the next.
-	let note = $state<{ number: number; text: string } | undefined>();
-	const noteText = $derived(note && note.number === ctx.number ? note.text : '');
+	// The body outlives the record it shows (the host swaps the pane under it), so the note is tied to
+	// the record: cleared when the reader leaves it, or it would be there again on their return.
+	const number = $derived(ctx.number);
+	let note = $state('');
+	$effect(() => {
+		void number;
+		note = '';
+	});
 
 	async function oncounters(spell: number, tag: string) {
-		const number = ctx.number;
-		const out = await createMenuActions().run('findCounters', {
-			list: 'monsterDetail',
-			number,
-			line: { kind: 'spell', number: spell, tag }
-		});
-		note = { number, text: out ?? '' };
+		const asked = number;
+		let text: string;
+		try {
+			const out = await createMenuActions().run('findCounters', {
+				list: 'monsterDetail',
+				number: asked,
+				line: { kind: 'spell', number: spell, tag }
+			});
+			text = out ?? '';
+		} catch (e) {
+			// as the action row and the context menu do: a failed lookup says so instead of doing nothing
+			text = e instanceof Error ? e.message : String(e);
+		}
+		// an answer that arrives after the reader moved on belongs to no record on screen
+		if (asked === number) note = text;
 	}
 </script>
 
@@ -152,7 +165,7 @@
 			</DetailSection>
 		{/if}
 
-		<p role="status" data-testid="monster-note" class="text-muted-foreground">{noteText}</p>
+		<p role="status" data-testid="monster-note" class="text-muted-foreground">{note}</p>
 	{/if}
 
 	{#if calc.lines.length}

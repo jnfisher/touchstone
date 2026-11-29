@@ -1,17 +1,23 @@
+import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import DetailView from './components/detail/DetailView.svelte';
 import { kindLogic } from './components/detail/registry';
-import type { MonsterAttackFact, MonsterFacts, PaneLine } from './detail';
+import type { MonsterAttackFact, MonsterFacts, Pane, PaneLine } from './detail';
 import { SAMPLE_MONSTER_PANE } from './detail.samples';
 import {
 	CALC_SECTIONS,
 	attackRows,
+	betweenRows,
 	calcLines,
+	damageRows,
 	dodgeOf,
 	itemTarget,
 	itemTargets,
 	monsterActionList,
 	monsterFacts,
+	monsterTarget,
 	monsterTiles,
+	spellTarget,
 	vsMobOf
 } from './monsterdetail';
 
@@ -23,13 +29,38 @@ const NONE = { versus: 'none' as const, avg: 6.5, max: 18, note: 'stored' };
 const CHAR = { versus: 'character' as const, avg: 4.25, max: null, note: 'vs you' };
 const PARTY = { versus: 'party' as const, avg: 12, max: 30, note: 'vs party' };
 
+const PHYSICAL: MonsterAttackFact = {
+	name: 'bites',
+	kind: 'physical',
+	chance: 70,
+	min: 2,
+	max: 9,
+	accuracy: 60,
+	spell: null,
+	energy: 500,
+	max_per_round: 2,
+	hit_spell: { spell: { number: 9105, name: 'venom' }, effect: 'Poison 3' }
+};
+const SPELL: MonsterAttackFact = {
+	name: 'zaps',
+	kind: 'spell',
+	chance: 30,
+	min: null,
+	max: null,
+	accuracy: null,
+	spell: { spell: { number: 9101, name: 'spark' }, effect: 'Damage 2 to 6', level: 8, success: 90 },
+	energy: 1000,
+	max_per_round: null,
+	hit_spell: null
+};
+
 function plainLine(section: PaneLine['section'], target: PaneLine['target'] = null): PaneLine {
 	return { label: String(section), kind: 'plain', cells: [{ text: 'x' }], target, section };
 }
 
 describe('monster detail', () => {
 	it('builds at most six tiles in order', () => {
-		const tiles = monsterTiles(monster({ regen_hours: 2, damage: [NONE] }));
+		const tiles = monsterTiles(monster({ hp: 120, hp_regen: 10, regen_hours: 2, damage: [NONE] }));
 		expect(ids(tiles)).toEqual(['exp', 'hp', 'defence', 'mr', 'damage', 'regen']);
 		const regen = tiles.find((t) => t.id === 'regen');
 		expect(regen).toMatchObject({ label: 'Regen time', value: '2', unit: 'h' });
@@ -55,31 +86,7 @@ describe('monster detail', () => {
 	});
 
 	it('words a physical and a spell attack', () => {
-		const physical: MonsterAttackFact = {
-			name: 'bites',
-			kind: 'physical',
-			chance: 70,
-			min: 2,
-			max: 9,
-			accuracy: 60,
-			spell: null,
-			energy: 500,
-			max_per_round: 2,
-			hit_spell: { spell: { number: 9105, name: 'venom' }, effect: 'Poison 3' }
-		};
-		const spell: MonsterAttackFact = {
-			name: 'zaps',
-			kind: 'spell',
-			chance: 30,
-			min: null,
-			max: null,
-			accuracy: null,
-			spell: { spell: { number: 9101, name: 'spark' }, effect: 'Damage 2 to 6', level: 8, success: 90 },
-			energy: 1000,
-			max_per_round: null,
-			hit_spell: null
-		};
-		const [p, s] = attackRows(monster({ attacks: [physical, spell] }));
+		const [p, s] = attackRows(monster({ attacks: [PHYSICAL, SPELL] }));
 		expect(p).toEqual({
 			name: 'bites',
 			kind: 'physical',
@@ -106,6 +113,20 @@ describe('monster detail', () => {
 		});
 	});
 
+	it('words the damage it deals and its between-rounds spells', () => {
+		expect(damageRows(monster({ damage: [NONE, CHAR] }))).toEqual([
+			{ versus: 'none', label: 'Before defences', avg: '6.5', max: '18', note: 'stored' },
+			{ versus: 'character', label: 'Against you', avg: '4.25', max: '', note: 'vs you', tone: 'violet' }
+		]);
+		expect(damageRows(monster({ damage: [PARTY] }))[0]).toMatchObject({ label: 'Against your party', tone: 'violet' });
+		const mend = { spell: { number: 9102, name: 'mend' }, effect: 'Heal 5 to 10', level: 5, chance: 10 };
+		expect(betweenRows(monster({ between_rounds: [mend] }))).toEqual([
+			{ chance: '10%', spell: { number: 9102, name: 'mend' }, level: 5, effect: 'Heal 5 to 10' }
+		]);
+		const rob: MonsterAttackFact = { ...PHYSICAL, kind: 'rob', min: 1, max: 4, accuracy: 55, max_per_round: null };
+		expect(attackRows(monster({ attacks: [rob] }))[0]).toMatchObject({ kind: 'rob', damage: '1-4', accuracy: '55', energy: '500' });
+	});
+
 	it('lists the facts that apply', () => {
 		const bare = monster({ game_limit: 0, attacks: [], cash: null, hostile: 'yes', follow_pct: 5, charm_level: 12 });
 		expect(monsterFacts(bare)).toEqual([
@@ -116,7 +137,7 @@ describe('monster detail', () => {
 		const full = monster({
 			game_limit: 3,
 			energy: 1000,
-			attacks: base.attacks,
+			attacks: [PHYSICAL],
 			cash: { copper: 250, text: '2.5 Gold' },
 			hostile: 'no'
 		});
@@ -196,5 +217,93 @@ describe('monster detail', () => {
 		};
 		expect(ids(logic.tiles?.(SAMPLE_MONSTER_PANE, ctx) ?? [])).toEqual(ids(monsterTiles(base)));
 		expect(ids(logic.actions?.(SAMPLE_MONSTER_PANE, ctx) ?? [])).toEqual(['hit-calc', 'vs-weapons', 'vs-spells']);
+	});
+
+	// Vitest has no DOM: what the view shows is read off the server-rendered markup.
+	const shown = (pane: Pane) =>
+		render(DetailView, { props: { kind: 'monsters', slug: 'monsters', number: 9201, pane, mode: 'page' } }).body;
+	const has = (html: string, id: string) => html.includes(`data-testid="${id}"`);
+	const SECTIONS: NonNullable<PaneLine['section']>[] = [
+		'attributes',
+		'drops',
+		'attacks',
+		'damage',
+		'scripting',
+		'lair',
+		'reach',
+		'spawns'
+	];
+
+	it('shows the typed parts and only the calculated lines', () => {
+		const lines = SECTIONS.map((s) =>
+			plainLine(s, s === 'drops' ? { table: 'items', number: 7, section: 'weapons' } : null)
+		);
+		const html = shown({
+			...SAMPLE_MONSTER_PANE,
+			lines,
+			monster: monster({
+				attacks: [PHYSICAL, SPELL],
+				between_rounds: [{ spell: { number: 9102, name: 'mend' }, effect: 'Heal 5 to 10', level: 5, chance: 10 }],
+				damage: [NONE],
+				weapon: { number: 7, name: 'fang' },
+				create_spell: { spell: { number: 9103, name: 'howl' }, effect: 'Fear' },
+				abilities: [{ ability: 34, value: 10, name: 'Dodge', text: 'Dodge +10' }],
+				guards: [{ number: 9202, name: 'cub' }],
+				drops: [
+					{ item: { number: 7, name: 'fang' }, chance: 10 },
+					{ item: { number: 8, name: 'pelt' }, chance: 5 }
+				]
+			})
+		});
+		for (const id of [
+			'monster-detail',
+			'monster-attacks-section',
+			'monster-attacks',
+			'monster-between-rounds',
+			'monster-damage-in',
+			'monster-facts',
+			'monster-links',
+			'monster-abilities',
+			'monster-guards',
+			'monster-drops',
+			'monster-note',
+			'lines-damage',
+			'lines-scripting',
+			'lines-lair',
+			'lines-reach',
+			'action-hit-calc',
+			'action-vs-weapons',
+			'action-vs-spells',
+			'tile-exp',
+			'tile-damage'
+		]) {
+			expect(has(html, id), id).toBe(true);
+		}
+		for (const id of ['lines-attributes', 'lines-drops', 'lines-attacks', 'lines-spawns']) {
+			expect(has(html, id), id).toBe(false);
+		}
+		// one beside the attack's spell, its hit spell and the between-rounds spell; none beside the create spell
+		expect(html.split('data-testid="monster-counters"').length - 1).toBe(3);
+		// the weapon and the first drop take their list from the line's target; the item no line names has no address
+		expect(html.split('href="/weapons/7"').length - 1).toBe(2);
+		expect(html).not.toMatch(/href="[^"]*\/8"/);
+		expect(html).toContain('href="/monsters/9202"');
+		expect(html).toContain('href="/spells/9103"');
+	});
+
+	it('shows only the calculated lines without the typed fields', () => {
+		const { monster: _typed, ...rest } = SAMPLE_MONSTER_PANE;
+		const html = shown({ ...rest, lines: SECTIONS.map((s) => plainLine(s)) });
+		expect(has(html, 'monster-detail')).toBe(true);
+		expect(has(html, 'lines-reach')).toBe(true);
+		for (const id of ['monster-attacks-section', 'monster-facts', 'monster-note', 'lines-attributes', 'action-vs-weapons']) {
+			expect(has(html, id), id).toBe(false);
+		}
+		expect(has(html, 'action-hit-calc')).toBe(true);
+	});
+
+	it('names the spell and monster lists in its links', () => {
+		expect(spellTarget(3)).toEqual({ table: 'spells', number: 3, section: 'spells' });
+		expect(monsterTarget(4)).toEqual({ table: 'monsters', number: 4, section: 'monsters' });
 	});
 });
