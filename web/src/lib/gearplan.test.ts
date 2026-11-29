@@ -10,6 +10,7 @@ import {
 	goalSwings,
 	itemNote,
 	killList,
+	levelsAheadLabel,
 	num,
 	orderedSlots,
 	otherText,
@@ -18,6 +19,7 @@ import {
 	shopList,
 	signed,
 	skipItem,
+	typedLevelsAhead,
 	type Acquisition,
 	type GearPlanForm,
 	type GearPlanResult,
@@ -80,6 +82,7 @@ const plan = (slots: PlanSlot[]): GearPlanResult => ({
 	evaluations: 500,
 	passes: 2,
 	level: 25,
+	level_ahead: 0,
 	skipped: [],
 	unmet: [],
 	elapsed_ms: 20
@@ -92,6 +95,7 @@ describe('request', () => {
 		expect(gearPlanRequest(form(), { class: 8 })).toEqual({
 			character: { class: 8 },
 			goal: 'melee',
+			level_ahead: 0,
 			ignore_level: false,
 			ignore_alignment: false,
 			include_limited: true,
@@ -109,6 +113,23 @@ describe('request', () => {
 		expect(body.locked).toEqual([0, 4, 9]);
 		expect(gearPlanRequest(form({ maxEncum: '33.5', minAc: '-2' }), {})).toMatchObject({ max_encum: 33.5 });
 		expect('min_ac' in gearPlanRequest(form({ minAc: '-2' }), {})).toBe(false);
+	});
+
+	it('sends levels ahead as a number, and any as the level switch', () => {
+		const sent = (levelsAhead: number | 'any') => {
+			const r = gearPlanRequest(form({ levelsAhead }), {});
+			return [r.level_ahead, r.ignore_level];
+		};
+		expect([sent(0), sent(5), sent('any')]).toEqual([[0, false], [5, false], [0, true]]);
+	});
+
+	it('words levels ahead', () => {
+		expect([0, 5, 'any' as const].map((levelsAhead) => levelsAheadLabel({ levelsAhead }, 30))).toEqual([
+			'',
+			'for level 35 (5 ahead)',
+			'for any level'
+		]);
+		expect(['', ' 7 ', 'x', '-3', '5000', '2.9'].map(typedLevelsAhead)).toEqual([0, 7, 0, 0, 999, 2]);
 	});
 
 	it('skips items for "next best", once each', () => {

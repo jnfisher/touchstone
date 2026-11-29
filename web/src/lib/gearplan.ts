@@ -24,7 +24,8 @@ export const PLAN_TARGET_FIELDS: TargetField[] = ['ac', 'dr', 'dodge', 'bs_defen
 
 export interface GearPlanForm {
 	goal: GoalValue;
-	ignoreLevel: boolean;
+	/** Levels above the character's own to plan for; 'any' lifts the level rule altogether. */
+	levelsAhead: number | 'any';
 	ignoreAlignment: boolean;
 	includeLimited: boolean;
 	onlyObtainable: boolean;
@@ -50,7 +51,7 @@ export function skipItem(skipped: number[], item: number): number[] {
 
 export const GEAR_PLAN_DEFAULTS: GearPlanForm = {
 	goal: 'melee',
-	ignoreLevel: false,
+	levelsAhead: 0,
 	ignoreAlignment: false,
 	includeLimited: true,
 	onlyObtainable: true,
@@ -71,6 +72,18 @@ function limit(text: string): number | undefined {
 	return Number.isFinite(n) && n >= 0 ? Math.min(n, 100_000) : undefined;
 }
 
+/** The summary's words for the levels the plan looks ahead: nothing for 0. */
+export function levelsAheadLabel(form: Pick<GearPlanForm, 'levelsAhead'>, level: number): string {
+	if (form.levelsAhead === 'any') return 'for any level';
+	return form.levelsAhead > 0 ? `for level ${level + form.levelsAhead} (${form.levelsAhead} ahead)` : '';
+}
+
+/** What the levels-ahead box holds for a typed text: whole levels, 0 to 999, blank for none. */
+export function typedLevelsAhead(text: string): number {
+	const n = Math.trunc(Number(text.trim() || '0'));
+	return Number.isFinite(n) ? Math.min(999, Math.max(0, n)) : 0;
+}
+
 /** `POST /api/calc/gear-plan`; `character` is the evaluate body of the character in use. */
 export function gearPlanRequest(form: GearPlanForm, character: object) {
 	const { ac, dr, dodge, bs_defense } = targetOf(form);
@@ -79,7 +92,8 @@ export function gearPlanRequest(form: GearPlanForm, character: object) {
 	return {
 		character,
 		goal: form.goal,
-		ignore_level: form.ignoreLevel,
+		level_ahead: form.levelsAhead === 'any' ? 0 : form.levelsAhead,
+		ignore_level: form.levelsAhead === 'any',
 		ignore_alignment: form.ignoreAlignment,
 		include_limited: form.includeLimited,
 		only_obtainable: form.onlyObtainable,
@@ -156,6 +170,7 @@ export interface GearPlanResult {
 	evaluations: number;
 	passes: number;
 	level: number;
+	level_ahead: number;
 	skipped: { number: number; name: string }[];
 	unmet: string[];
 	elapsed_ms: number;

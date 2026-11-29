@@ -21,6 +21,7 @@
 		gearPlanRequest,
 		goalSwings,
 		itemNote,
+		levelsAheadLabel,
 		killList,
 		num,
 		orderedSlots,
@@ -30,6 +31,7 @@
 		shopList,
 		signed,
 		skipItem,
+		typedLevelsAhead,
 		type GearPlanForm,
 		type GoalValue,
 		type PlanItem,
@@ -199,10 +201,6 @@
 				<div class="flex flex-col gap-1.5">
 					<span class={labelCls}>Which items</span>
 					<div class="flex flex-wrap gap-x-4 gap-y-1">
-						<label class={check} title="Keep items above the character's level, to plan ahead. The stats still use the character's level as it is now.">
-							<Checkbox bind:checked={form.ignoreLevel} data-testid="gear-ignore-level" />
-							Ignore level
-						</label>
 						<label class={check} title="Keep items the character's alignment cannot wear">
 							<Checkbox bind:checked={form.ignoreAlignment} data-testid="gear-ignore-alignment" />
 							Ignore alignment
@@ -219,6 +217,28 @@
 							<Checkbox bind:checked={form.secondWrist} data-testid="gear-second-wrist" />
 							Second wrist
 						</label>
+					</div>
+					<div class="flex flex-col gap-1 text-sm">
+						<div class="flex flex-wrap items-center gap-2">
+							<label for="gear-levels-ahead" class="text-muted-foreground text-xs">Levels ahead</label>
+							<Input
+								id="gear-levels-ahead"
+								numeric
+								inputmode="numeric"
+								autocomplete="off"
+								data-testid="gear-levels-ahead"
+								placeholder={form.levelsAhead === 'any' ? 'any' : 'none'}
+								class="w-20"
+								maxlength={3}
+								value={form.levelsAhead === 'any' || form.levelsAhead === 0 ? '' : String(form.levelsAhead)}
+								oninput={(e) => (form.levelsAhead = typedLevelsAhead(e.currentTarget.value))}
+								onchange={(e) => (e.currentTarget.value = form.levelsAhead === 'any' || form.levelsAhead === 0 ? '' : String(form.levelsAhead))}
+							/>
+							<Button variant="outline" size="sm" data-testid="gear-levels-ahead-5" onclick={() => (form.levelsAhead = 5)}>+5</Button>
+							<Button variant="outline" size="sm" data-testid="gear-levels-ahead-10" onclick={() => (form.levelsAhead = 10)}>+10</Button>
+							<Button variant="outline" size="sm" data-testid="gear-levels-ahead-any" onclick={() => (form.levelsAhead = 'any')}>Any</Button>
+						</div>
+						<span class="text-muted-foreground text-xs">Keeps items that need up to that many levels more. The stats still use the character's level as it is now.</span>
 					</div>
 				</div>
 				<div class="flex flex-col gap-1">
@@ -263,6 +283,7 @@
 					<span class="text-muted-foreground">{plan.metric}</span>
 					<span class="font-semibold font-mono tabular-nums">{num(plan.before)} to {num(plan.after)}</span>
 					{#if changePct(plan.before, plan.after)}<span class="text-positive font-mono tabular-nums">{changePct(plan.before, plan.after)}</span>{/if}
+					{#if levelsAheadLabel(form, plan.level)}<span class="text-muted-foreground" data-testid="gear-levels-label">{levelsAheadLabel(form, plan.level)},</span>{/if}
 					<span class="text-muted-foreground">
 						with {changes.length} {changes.length === 1 ? 'change' : 'changes'}; {plan.evaluations.toLocaleString('en-US')} sets tried from {plan.candidates} items in {Math.round(plan.elapsed_ms)} ms
 					</span>
