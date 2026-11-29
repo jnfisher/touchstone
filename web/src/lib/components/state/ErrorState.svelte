@@ -29,7 +29,13 @@
 	const heading = $derived(title ?? (what ? loadFailed(what) : 'Something went wrong.'));
 </script>
 
-{#if inline}
+{#if inline && onretry}
+	<!-- a <p> cannot hold the button, so only the line with one is a block -->
+	<div role="alert" data-slot="error-state" data-testid={testid} class={cn('flex flex-wrap items-center gap-2 text-sm', className)}>
+		<p class="text-destructive">{title ? `${title}: ${error}` : error}</p>
+		<Button variant="outline" size="xs" data-testid="{testid}-retry" onclick={onretry}>Try again</Button>
+	</div>
+{:else if inline}
 	<p role="alert" data-slot="error-state" data-testid={testid} class={cn('text-destructive text-sm', className)}>
 		{title ? `${title}: ${error}` : error}
 	</p>

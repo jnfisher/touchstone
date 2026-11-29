@@ -156,6 +156,7 @@
     "gear-slots",
     "room-title",
     "map-svg",
-    "sandbox-sheet"
+    "sandbox-sheet",
+    "eval-error"
   ]
 }

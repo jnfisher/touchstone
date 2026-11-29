@@ -1,5 +1,6 @@
-// Words for the lists' columns. The server's headers are MME's `ColumnHeaders.Add` text, which
-// fixtures pin, so the words live here, keyed by tab and column id.
+// Words for the lists' columns and the monster pane's calculated lines. The server's headers and labels
+// are MME's own text, which fixtures pin (and "Copy details" copies), so the words live here.
+import type { PaneLine } from './detail';
 import type { EvalTab } from './evaluate';
 
 export interface Wording {
@@ -140,6 +141,92 @@ export function copyHeader(def: { headerName?: string; colId?: string; context?:
 		return ctx.mmeHeader;
 	}
 	return def.headerName ?? def.colId ?? '';
+}
+
+export type CalcSection = 'damage' | 'scripting' | 'lair' | 'reach';
+
+/**
+ * The monster pane's calculated lines, keyed by section and the server's exact label (PullMonsterDetail's
+ * and AddMonsterReachRows' `ListItems.Add` text). fixtures/data/monster_line_labels.json lists the labels
+ * the stock database shows; the labels only old databases show are here too.
+ */
+export const LINE_WORDS: Record<CalcSection, Record<string, Wording>> = {
+	damage: {
+		'Damage vs Mob': w('Damage to it', 'Damage a round your attack deals to this monster alone, and the rounds to kill it'),
+		'Damage vs Lair': w('Damage to its lair', 'Damage a round your attack deals to its average lair, and the rounds to clear it')
+	},
+	scripting: {
+		'Scripting vs MOB': w('Scripting this monster', 'Exp an hour from killing it each time it respawns'),
+		'Scripting vs Lair': w('Scripting its lairs', 'Exp an hour from clearing the lairs it spawns in'),
+		'Scripting Estimate': w('Exp per hour', "Estimated exp an hour; in a party, each member's share follows"),
+		// old databases (before 1.83) only
+		'Exp/((Dmg*2)+HP)': w('Exp value', 'Exp divided by its damage times two plus hit points, times 100'),
+		'Script Value': w('Script value', 'Exp value adjusted for the size of its lairs and how many there are')
+	},
+	lair: {
+		'Lair Stats': w('Lair averages', 'Averages over the lairs it spawns in'),
+		'Total Lairs': w('Lairs', 'Lairs it spawns in'),
+		'AVG # Mobs/Lair': w('Monsters per lair', 'Average monsters in a lair, with its chance to spawn in one where the data has it'),
+		'Avg # Mobs / Lair': w('Monsters per lair', 'Average monsters in a lair'),
+		'Avg Spawn Chance': w('Spawn chance', 'Its chance to spawn in a lair'),
+		'AVG DMG/mob': w('Damage per monster', 'Average damage one monster of a lair deals a round'),
+		'AVG Rounds': w('Rounds', 'Average rounds to kill one monster (RTK) and to clear a lair (RTC)'),
+		'AVG DMG/clear': w('Damage per clear', 'Average damage taken a round while clearing a lair, and over the whole clear'),
+		'AVG Regen': w('Regen time', 'Average time a lair takes to respawn, and how many lairs that leaves time to clear'),
+		'AVG Walk': w('Walk', 'Average rooms walked from one lair to the next'),
+		'AVG Exp': w('Exp per lair', 'Average exp of a lair, and of one monster in it'),
+		'ACC Maj/Max': w('Attack accuracy', "Accuracy of the lairs' attacks: the most common value, then the highest"),
+		'AVG HP': w('Hit points per lair', 'Average hit points of a lair, and of one monster in it'),
+		'AVG AC/DR': w('AC / DR', 'Average armour class and damage resistance'),
+		'AVG Dodge': w('Dodge', 'Average dodge; with a character, its chance to dodge at your accuracy'),
+		'AVG BS Defense': w('Backstab defence', 'Average backstab defence'),
+		'AVG MR': w('Magic resistance', 'Average magic resistance'),
+		'AVG Anti-Magic': w('Anti-magic', "Share of the lairs' monsters with anti-magic"),
+		'AVG EL. Resist': w('Elemental resistance', 'Average resistance to cold, fire, stone, lightning and water'),
+		'Effective MagicLVL': w('Magic level', "Magic level a weapon needs to hit the lairs' monsters, and the highest in them"),
+		'Effective SpellImmu': w('Spell immunity', "Spells below this level do not affect the lairs' monsters; the highest in them follows"),
+		'Effective Undead': w('Undead', "Share of the lairs' monsters that are undead"),
+		'Effective Living': w('Living', "Share of the lairs' monsters that are living"),
+		'Effective Animals': w('Animals', "Share of the lairs' monsters that are animals"),
+		'Other Lair Mobs': w('Other monsters in its lairs')
+	},
+	reach: {
+		Reachable: w('Reachable', 'Whether a walk from the Bank of Godfrey gets there at your level')
+	}
+};
+
+/**
+ * Cell texts of the calculated sections that name MME's controls, by the server's exact text. A cell with
+ * a figure in it is never reworded: that is a calculated value.
+ */
+export const CELL_WORDS: Record<string, string> = {
+	'(global filter inactive. default stats used.)': 'No character is in use, so default stats were used.',
+	'(double-click to compute)': 'Work it out',
+	'Old or base damage utilized where missing. Calculate from options menu.':
+		'Old or base damage is used where it is missing. Calculate it from the Calculate menu of the Monsters list.',
+	'Old or base damage utilized where missing. Recalculate from the from options menu.':
+		'Old or base damage is used where it is missing. Recalculate it from the Calculate menu of the Monsters list.',
+	'Monster damage vs Party defense sims may be incomplete. Calculate from options menu.':
+		'Monster damage against the party may be incomplete. Calculate it from the Calculate menu of the Monsters list.',
+	'Calculated damage vs character defenses not utilized because global filter is disabled':
+		'No character is in use, so damage against your defences was not used.'
+};
+
+function isCalcSection(section: PaneLine['section']): section is CalcSection {
+	return section === 'damage' || section === 'scripting' || section === 'lair' || section === 'reach';
+}
+
+/** The words for a line's label; a label (or a section) with none comes back as the server sent it. */
+export function lineWording(section: PaneLine['section'], label: string): Wording {
+	if (!isCalcSection(section)) return { label };
+	const table = LINE_WORDS[section];
+	// a label is the server's text: one that names an inherited property has no words
+	return Object.hasOwn(table, label) ? table[label] : { label };
+}
+
+/** A cell's text as the calculated sections show it. */
+export function cellWording(section: PaneLine['section'], text: string): string {
+	return isCalcSection(section) && Object.hasOwn(CELL_WORDS, text) ? CELL_WORDS[text] : text;
 }
 
 /** MME shorthand that must not appear in visible text, with the words to use. */

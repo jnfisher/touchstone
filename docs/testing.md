@@ -16,6 +16,13 @@ no Windows, no MME and no servers, and the whole suite runs in seconds.
 4. **Data fixtures.** `fixtures/data/*.json`: record counts and sampled records from the stock
    `.mdb`, which the loader must reproduce. The silvermere adapter is tested against a small
    SQLite file built in the test from vendored silvermere migrations.
+   `fixtures/data/monster_line_labels.json` lists the labels of the monster pane's calculated
+   sections over the stock monsters in five states (no character, three attack choices, a party of
+   two), and the monsters that show each first. `bin/touchstone/tests/all/pane_labels.rs` asks for
+   those monsters in CI and fails, printing the new file, when the labels change; the web's
+   `wording.test.ts` fails for a label in it that has no words. Refresh it with
+   `cargo test --release -p touchstone --test all pane_labels::sweep -- --ignored --nocapture` (every
+   stock monster, about two minutes in release) and write the printed JSON to the file.
 5. **Web.** `svelte-check` and Vitest for logic; no browser end-to-end in CI.
 
 ## The oracle

@@ -1,0 +1,135 @@
+{
+  "about": "The labels (digits as 0, blank labels left out) of the monster pane's damage, scripting, lair and reach sections over every stock monster, with no character, a character (one-shot, weapon with backstab, martial arts) and a party of two. monsters: the first monster to show each label, which the CI test asks for. Made by the ignored test pane_labels::sweep in bin/touchstone/tests/all/pane_labels.rs; web/src/lib/wording.test.ts reads it.",
+  "labels": [
+    {
+      "label": "Damage vs Lair",
+      "section": "damage"
+    },
+    {
+      "label": "Damage vs Mob",
+      "section": "damage"
+    },
+    {
+      "label": "ACC Maj/Max",
+      "section": "lair"
+    },
+    {
+      "label": "AVG # Mobs/Lair",
+      "section": "lair"
+    },
+    {
+      "label": "AVG AC/DR",
+      "section": "lair"
+    },
+    {
+      "label": "AVG Anti-Magic",
+      "section": "lair"
+    },
+    {
+      "label": "AVG BS Defense",
+      "section": "lair"
+    },
+    {
+      "label": "AVG DMG/clear",
+      "section": "lair"
+    },
+    {
+      "label": "AVG DMG/mob",
+      "section": "lair"
+    },
+    {
+      "label": "AVG Dodge",
+      "section": "lair"
+    },
+    {
+      "label": "AVG EL. Resist",
+      "section": "lair"
+    },
+    {
+      "label": "AVG Exp",
+      "section": "lair"
+    },
+    {
+      "label": "AVG HP",
+      "section": "lair"
+    },
+    {
+      "label": "AVG MR",
+      "section": "lair"
+    },
+    {
+      "label": "AVG Regen",
+      "section": "lair"
+    },
+    {
+      "label": "AVG Rounds",
+      "section": "lair"
+    },
+    {
+      "label": "AVG Walk",
+      "section": "lair"
+    },
+    {
+      "label": "Effective Animals",
+      "section": "lair"
+    },
+    {
+      "label": "Effective Living",
+      "section": "lair"
+    },
+    {
+      "label": "Effective MagicLVL",
+      "section": "lair"
+    },
+    {
+      "label": "Effective SpellImmu",
+      "section": "lair"
+    },
+    {
+      "label": "Effective Undead",
+      "section": "lair"
+    },
+    {
+      "label": "Lair Stats",
+      "section": "lair"
+    },
+    {
+      "label": "Other Lair Mobs",
+      "section": "lair"
+    },
+    {
+      "label": "Total Lairs",
+      "section": "lair"
+    },
+    {
+      "label": "Reachable",
+      "section": "reach"
+    },
+    {
+      "label": "Scripting",
+      "section": "scripting"
+    },
+    {
+      "label": "Scripting Estimate",
+      "section": "scripting"
+    },
+    {
+      "label": "Scripting vs Lair",
+      "section": "scripting"
+    },
+    {
+      "label": "Scripting vs MOB",
+      "section": "scripting"
+    }
+  ],
+  "monsters": [
+    1,
+    8,
+    11,
+    13,
+    14,
+    182,
+    503,
+    526
+  ]
+}

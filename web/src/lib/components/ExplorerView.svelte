@@ -237,6 +237,12 @@
 	}
 	let evaluated = $state.raw<{ tab: string; table: EvalTable }>();
 	let evalError = $state<string>();
+	// Try again asks for the same list: the evaluate effect reads this, and nothing else changed to rerun it.
+	let rebuilds = $state(0);
+	function rebuild() {
+		evalError = undefined;
+		rebuilds++;
+	}
 	const payload = $derived(evaluated && evaluated.tab === computedTab ? evaluated.table : undefined);
 	const evalRows = $derived(payload?.rows ?? []);
 	// The sort as a string first: the address changes with every selected row, and a new list of sorts each
@@ -267,6 +273,7 @@
 	$effect(() => {
 		const tab = computedTab;
 		void monsterBoxes.reachRev;
+		void rebuilds;
 		// record numbers in the cells follow the Settings window
 		void settings.current.hide_record_numbers;
 		if (!tab) return;
@@ -590,11 +597,16 @@
 		</div>
 	{/if}
 
+	{#if evalError && payload}
+		<!-- a rebuild that failed leaves the last list up; the line says it is not current -->
+		<ErrorState inline title="The list could not be refreshed" error={evalError} onretry={rebuild} testid="eval-error" />
+	{/if}
+
 	<div class="relative min-h-0 flex-1">
 		{#if error}
 			<ErrorState what={title.toLowerCase()} {error} onretry={() => void load()} />
 		{:else if evalError && !payload}
-			<ErrorState title={buildFailed(title.toLowerCase())} error={evalError} />
+			<ErrorState title={buildFailed(title.toLowerCase())} error={evalError} onretry={rebuild} testid="eval-error" />
 		{:else if !table || (computedTab && !payload)}
 			<LoadingState label={title.toLowerCase()} />
 		{:else}
