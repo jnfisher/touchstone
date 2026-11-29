@@ -91,10 +91,11 @@
 	// Rows on screen after filtering; undefined until the grid has drawn its data once.
 	let displayed = $state<number>();
 	let gridFiltered = $state(false);
-	let headerHeight = $state(0);
-	// The last key or pointer press, for a short while after it. The grid moves its focus a few milliseconds
-	// after an arrow key, not inside the key's event, so a cell focused with no press just before it is the
-	// grid's own doing (focus put back after new rows) and does not move the selection.
+	// Where the header ends, from the top of the grid's box: the empty state starts there.
+	let headerEnd = $state(0);
+	// The last key or pointer press, for a short while after it. The grid names no source event for a cell it
+	// focuses on an arrow key, so a cell focused with no press just before it is taken for the grid's own doing
+	// (focus put back after new rows), which does not move the selection.
 	let input: Event | undefined;
 	let inputTimer: ReturnType<typeof setTimeout> | undefined;
 	const INPUT_MS = 100;
@@ -357,7 +358,6 @@
 				onCount?.(n);
 				displayed = n;
 				gridFiltered = e.api.isAnyFilterPresent();
-				if (n === 0) headerHeight = host.querySelector<HTMLElement>('.ag-header')?.offsetHeight ?? 0;
 			},
 			onSortChanged: (e) => {
 				if (e.source === 'uiColumnSorted') onSort?.(sortsOf(e.api.getColumnState()));
@@ -395,6 +395,17 @@
 	$effect(() => {
 		void phone;
 		pinName();
+	});
+	// While the empty state is up it follows the header, whose height changes with the density and with grouped columns.
+	$effect(() => {
+		if (!empty || displayed !== 0) return;
+		const header = host.querySelector<HTMLElement>('.ag-header');
+		if (!header) return;
+		const measure = () => (headerEnd = Math.round(header.getBoundingClientRect().bottom - host.getBoundingClientRect().top));
+		measure();
+		const seen = new ResizeObserver(measure);
+		seen.observe(header);
+		return () => seen.disconnect();
 	});
 	$effect(() => {
 		void filterReset.epoch;
@@ -435,7 +446,7 @@
 	<div bind:this={host} class="h-full w-full"></div>
 	{#if empty && displayed === 0}
 		<!-- below the header, so a header filter that hid every row can still be reached and changed -->
-		<div class="bg-card absolute inset-x-px bottom-px overflow-auto" style:top="{headerHeight}px" data-testid="grid-empty">
+		<div class="bg-card absolute inset-x-px bottom-px overflow-auto" style:top="{headerEnd}px" data-testid="grid-empty">
 			{@render empty({ filtered: gridFiltered, clear: clearHeaderFilters })}
 		</div>
 	{/if}

@@ -466,7 +466,7 @@
 		const n = Number(selectedId);
 		if (compareKind && n > 0) {
 			const k = compareKind;
-			out.push(compareAction(cmp.has(k, n), () => menuActions.addToCompare(k, n)));
+			out.push(compareAction(cmp.has(k, n), () => menuActions.addToCompare(k, n, true)));
 		}
 		return out;
 	});

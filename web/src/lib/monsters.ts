@@ -219,4 +219,3 @@ export function writeControls(storage: Pick<Storage, 'setItem'> | undefined, c: 
 		// Private window or blocked storage: the boxes last for this page only.
 	}
 }
-

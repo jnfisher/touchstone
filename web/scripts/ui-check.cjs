@@ -233,6 +233,19 @@ async function main() {
 			}
 		},
 		{
+			// Ends on the empty state, so the checks that follow a flow run on it.
+			name: 'empty-list',
+			async run(page) {
+				const nothing = `${args.base}/weapons?q=zzzzqq`;
+				await page.goto(nothing);
+				await page.locator(tid('list-empty')).first().waitFor({ timeout: 30000 });
+				await page.locator(tid('list-empty-clear')).first().click();
+				await page.locator('.ag-row').first().waitFor({ timeout: 30000 });
+				await page.goto(nothing);
+				await page.locator(tid('list-empty')).first().waitFor({ timeout: 30000 });
+			}
+		},
+		{
 			name: 'slot-chip',
 			desktop: true,
 			async run(page) {

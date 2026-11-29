@@ -78,8 +78,13 @@
 		void store.ensure();
 	});
 
-	// A file removed after the index was read: show the glyph instead of a broken image, until the index is read again.
+	// A file removed after the index was read: show the glyph instead of a broken image. The failure says the index
+	// is out of date, so it is read again, and what it then lists is tried afresh.
 	let failed = $state.raw<ArtFailure>();
+	function broken(url: string) {
+		failed = { url, index: store.index };
+		void store.stale(url);
+	}
 	const url = $derived(artToShow(store.index, number, failed));
 	const glyph = $derived(glyphFor(kind));
 	const px = $derived(ART_SIZES[size]);
@@ -99,7 +104,7 @@
 			data-testid="item-art"
 			data-art="image"
 			class="bg-muted shrink-0 rounded-md object-cover {sizeClass} {className}"
-			onerror={() => (failed = { url, index: store.index })}
+			onerror={() => broken(url)}
 		/>
 	{/key}
 {:else}

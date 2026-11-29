@@ -326,7 +326,6 @@ export function coinText(coins: readonly number[]): string {
 	return parts.length ? parts.join(', ') : 'none';
 }
 
-/** MME's equipment slots in the order the sheet lists worn gear: head to feet, then the weapon. */
 /** How many of the compared values differ with no known cause: the ones worth a second look. */
 export function unexplained(comparison: readonly RealmComparison[]): number {
 	return comparison.filter((c) => c.differs && c.cause === undefined).length;

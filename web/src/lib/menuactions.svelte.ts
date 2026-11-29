@@ -74,10 +74,12 @@ export function createMenuActions(deps: Deps = {}) {
 
 	/**
 	 * `CompareAddItem` and its siblings as pins: pinned means unpinned, otherwise pinned. The answer is
-	 * the message for a pin taken off or a kind that is full.
+	 * the message for a pin taken off or a kind that is full. `shown` is for a control that shows the pin
+	 * itself (the pane's pressed button): taking a pin off there needs no saying.
 	 */
-	async function addToCompare(kind: CompareKind, n: number): Promise<string | undefined> {
-		return pinMessage(kind, cmp.toggle(kind, n));
+	async function addToCompare(kind: CompareKind, n: number, shown = false): Promise<string | undefined> {
+		const result = cmp.toggle(kind, n);
+		return shown && result === 'unpinned' ? undefined : pinMessage(kind, result);
 	}
 
 	async function copy(res: ClipResult): Promise<string> {

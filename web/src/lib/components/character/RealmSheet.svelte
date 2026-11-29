@@ -3,7 +3,7 @@
 	// touchstone's calculation beside the game's stored values (a difference is highlighted, with the cause on
 	// hover), pack, spells, abilities and the derived numbers. Items, spells and the location link to their records.
 	import { Hint, HintTerm } from '$lib/components/ui/hint';
-	import { ErrorState } from '$lib/components/state';
+	import { EmptyState, ErrorState } from '$lib/components/state';
 	import { goto } from '$app/navigation';
 	import { pathForTarget } from '$lib/follow';
 	import { recordPath, roomPath } from '$lib/recordurl';
@@ -149,7 +149,7 @@
 					<span class="text-muted-foreground tabular-nums">{it.readied ? 'readied ' : ''}{it.uses >= 0 ? `${it.uses} uses` : ''}</span>
 				</div>
 			{:else}
-				<p class="text-muted-foreground text-sm">Empty.</p>
+				<EmptyState size="sm" pose="none" testid="sheet-inventory-empty" title="Empty." />
 			{/each}
 		</SheetSection>
 		<SheetSection title="Spells" testid="sheet-spells" count={detail.spellbook.length}>
@@ -163,13 +163,13 @@
 					<span class="text-muted-foreground tabular-nums">{s.rounds} rounds{s.bless_slot === null || s.bless_slot === undefined ? ', no bless slot' : ''}</span>
 				</div>
 			{:else}
-				<p class="text-muted-foreground text-sm">None running.</p>
+				<EmptyState size="sm" pose="none" testid="sheet-active-empty" title="None running." />
 			{/each}
 			<h4 class={sub}>Abilities ({detail.abilities.length})</h4>
 			{#each detail.abilities as a (a.ability)}
 				<div class="flex justify-between gap-2 border-b py-0.5 text-sm"><span>{a.name}</span><span class="text-muted-foreground tabular-nums">{a.value}</span></div>
 			{:else}
-				<p class="text-muted-foreground text-sm">None.</p>
+				<EmptyState size="sm" pose="none" testid="sheet-abilities-empty" title="None." />
 			{/each}
 		</SheetSection>
 	</div>

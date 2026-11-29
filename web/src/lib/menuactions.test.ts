@@ -44,6 +44,10 @@ describe('menu actions', () => {
 		const a = createMenuActions({ ...(x.d as object), cmp: off } as never);
 		const line = { list: 'monsterDetail' as const, number: 7, line: { kind: 'monster', number: 4 } };
 		expect(await a.run('monsterList', line)).toBe(pinMessage('monsters', 'unpinned'));
+		// the pane's button shows the pin by its pressed state, so it says nothing; a full kind is still said
+		expect(await a.addToCompare('monsters', 4, true)).toBeUndefined();
+		const full = createMenuActions({ ...(x.d as object), cmp: { ...off, toggle: () => 'full' } } as never);
+		expect(await full.addToCompare('monsters', 4, true)).toBe(fullMessage('monsters'));
 	});
 
 	it('pins a pane line by what it stands for, an item by its type in the items table', async () => {

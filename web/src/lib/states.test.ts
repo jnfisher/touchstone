@@ -39,9 +39,10 @@ const lists = import.meta.glob<string>(
 const source = (name: string) => Object.entries(lists).find(([p]) => p.endsWith(name))?.[1] ?? '';
 
 describe('lists with no rows', () => {
-	// the web tests have no DOM to mount AG Grid in, so the wiring is read from the source
+	// The web tests have no DOM to mount AG Grid in, so the wiring is read from the source; the browser check's
+	// `empty-list` flow is where the state is drawn and its button pressed.
 	it('draw the empty state with a Clear filters button in place of the grid overlay', () => {
-		expect(source('DataGrid.svelte')).toContain("suppressOverlays: empty !== undefined ? ['noRows', 'noMatchingRows'] : []");
+		expect(source('DataGrid.svelte')).toMatch(/suppressOverlays:[^\n]*'noRows'[^\n]*'noMatchingRows'/);
 		for (const page of ['ExplorerView.svelte', 'ChestsTab.svelte', 'CharacterTab.svelte']) {
 			const text = source(page);
 			expect(text, page).toContain('listEmpty(');

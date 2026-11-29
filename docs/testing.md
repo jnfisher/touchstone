@@ -83,7 +83,8 @@ those pages and flows, and `--no-axe` leaves the accessibility check out.
   `undefined`, `NaN` or `[object Object]` in the page's text; no serious or critical axe violation
   (the grid's own markup is excluded). Other axe findings go to the report only.
 - **Flows.** A list opens a detail and the arrow key moves it (weapons, monsters, spells), a record page
-  opens from a detail, a slot chip sets the address, the search palette finds a result, the Sandbox
+  opens from a detail, a search that matches nothing shows the empty state and its Clear filters brings the
+  rows back, a slot chip sets the address, the search palette finds a result, the Sandbox
   sheet opens a slot's candidates and the planner, and a room shows its map. Each ends with the error
   and scroll checks.
 - **Known failures.** `web/scripts/ui-check-known.json` lists failures that belong to the app, each

@@ -86,7 +86,7 @@
 	const cmp = getCompareStore();
 	const actions = $derived([
 		...(pinKind
-			? [compareAction(cmp.has(pinKind, number), () => createMenuActions().addToCompare(pinKind, number))]
+			? [compareAction(cmp.has(pinKind, number), () => createMenuActions().addToCompare(pinKind, number, true))]
 			: []),
 		// A monster's pane has no text: the copy is the list's "Copy Details" of its lines.
 		copyAction(() => {

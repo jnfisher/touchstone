@@ -42,7 +42,7 @@ export function createMonsterFilterStore(storage: Pick<Storage, 'getItem' | 'set
 		applyFilters(part: Omit<MonsterControls, 'party' | 'ask_damage'>) {
 			controls = { ...controls, ...part };
 			keep();
-		},
+		}
 	};
 }
 
