@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onDestroy, onMount, untrack } from 'svelte';
-	import { api, type Item, type Shop, type Spell, type TableName, type TableTypes } from '$lib/api';
+	import { api, type Shop, type Spell, type TableName, type TableTypes } from '$lib/api';
 	import ClassRaceBuilder from '$lib/components/ClassRaceBuilder.svelte';
 	import { DetailView } from '$lib/components/detail';
 	import { clipLines, compareAction, copyAction, copyActionId, copyPaneText, openHrefFor, roomListOf } from '$lib/components/detail/host';
@@ -26,8 +26,6 @@
 	import { getGlobalFilterStore } from '$lib/globalfilter.svelte';
 	import { getMonsterFilterStore } from '$lib/monsters.svelte';
 	import { filterReset, roomsView, shopView } from '$lib/explorer-state.svelte';
-	import { dialogs } from '$lib/dialogs.svelte';
-	import { chestRows } from '$lib/spelltools';
 	import { getDamageStore } from '$lib/monsterdamage.svelte';
 	import { damageWho, promptAction, promptId, type DamagePrompt } from '$lib/monsterdamage';
 	import { DEFAULT_CONTROLS } from '$lib/monsters';
@@ -527,27 +525,6 @@
 		const to = await pathForTarget(t);
 		if (to) void goto(to);
 	}
-	// The Items tab's chest button (cmdSundryChests): enabled for a container; the contents list opens as a dialog.
-	const isChest = $derived(slug === 'items' && !list && selected !== undefined && (selected as Item).item_type === 8);
-	async function chests() {
-		const n = Number(selectedId);
-		const out = await api.itemChest(n);
-		if (out.message) chestNote = out.message;
-		else if (out.rows.length === 0) chestNote = 'Nothing.';
-		else {
-			chestNote = '';
-			dialogs.showResults({
-				title: `Chest contents: ${(selected as Item).name} (${n})`,
-				columns: ['Chance', 'Item'],
-				rows: chestRows(out)
-			});
-		}
-	}
-	let chestNote = $state('');
-	$effect(() => {
-		void selectedId;
-		chestNote = '';
-	});
 	const facetCounts = $derived(
 		Object.fromEntries(Object.entries(spec?.facets ?? {}).map(([id, key]) => [id, payload?.facets?.[key]]))
 	);
@@ -626,17 +603,6 @@
 				>
 					Clear
 				</button>
-			{/if}
-			{#if isChest}
-				<button
-					type="button"
-					class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm"
-					data-testid="chests"
-					onclick={chests}
-				>
-					Chests
-				</button>
-				{#if chestNote}<span class="text-muted-foreground text-sm" role="status" data-testid="chest-note">{chestNote}</span>{/if}
 			{/if}
 			{#if slug === 'spells' && !list}
 				<Button variant="outline" size="sm" onclick={() => spellBook.show()} data-testid="spell-book-open">Spell book</Button>

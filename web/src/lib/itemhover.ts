@@ -1,8 +1,6 @@
 // The item popover (touchstone's own): what hovering an item's name shows. The facts come from the items table
-// the page already holds; the abilities, the damage line and the comparison with what is worn come from the
-// item's detail pane (`/api/detail/items/{n}`), which is MME's text for the active character.
+// the page already holds; the rest comes from the item's detail pane (`/api/detail/items/{n}`).
 import type { Item } from './api';
-import type { Pane } from './detail';
 import { armourType, itemType, weaponType, wornType } from './enums';
 
 export interface HoverLine {
@@ -36,14 +34,6 @@ export function itemFacts(i: Item): HoverLine[] {
 	add('Weight', i.encum);
 	if (i.limit) add('Limit', i.limit);
 	return lines;
-}
-
-/** The pane's labelled rows (damage, abilities, casts, class and race limits) and its comparisons, in order. */
-export function paneLines(p: Pane): HoverLine[] {
-	return [
-		...p.rows.filter((r) => r.label && r.value).map((r) => ({ label: r.label, value: r.value })),
-		...p.compare.map((c) => ({ label: c.label, value: c.text }))
-	];
 }
 
 export interface Box {

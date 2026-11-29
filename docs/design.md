@@ -297,7 +297,7 @@ pane through `pane.svelte.ts` with the body the list's panel sends, less the sho
 text), "Add to compare", "Open page" and the Rooms list a link to several rooms opens. The old
 `DetailPane` is gone.
 
-**Item, spell, shop, class and race views.** Not written yet (U-031).
+**Item, spell, shop, class and race views.** An item (`kinds/items.ts` and `kinds/items.svelte`, the body in `item/ItemDetail.svelte`, the words in `itemdetail.ts`) shows tiles with its own numbers, then whether the character can use it, its requirements marked met or unmet, the comparison with each worn item, the weapon damage table, abilities as chips, casts as a table, class, race and negate restrictions as chips, and its properties and flags, with Equip (Unequip when worn), Set as backstab weapon and, for a container, Chest contents as its actions.
 
 **Monster view.** Not written yet (U-032).
 
@@ -399,8 +399,8 @@ one-at-a-time queue as the Weapon Simulator.
 ## Item popover
 
 Resting the pointer on an item's name shows a card with the item's own numbers (from the items table the page
-holds), its abilities and damage line, and how it compares with what the active character wears (the item's pane,
-`POST /api/detail/items/{n}`). One component, `ItemHover.svelte`, is mounted in the layout and listens on the
+holds), then its damage per round, abilities, unmet requirements and the stats that change against what the active
+character wears, all from the typed `item` of its pane (`POST /api/detail/items/{n}`, worded by `hoverSummary`). One component, `ItemHover.svelte`, is mounted in the layout and listens on the
 document; a page opts in by marking a name with `data-item="<number>"`, or a grid whose row ids are item numbers with
 `data-item-rows` (the name cell then answers). Marked so far: the Gear Planner, the Weapon Simulator, the Chests
 tab's contents, the item links of the detail panes, and the Character tab's equipment (each slot's pick, the rows of

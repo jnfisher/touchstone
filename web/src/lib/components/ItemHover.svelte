@@ -1,13 +1,15 @@
 <script lang="ts">
 	// One popover for the whole app: resting the pointer on an item's name (anything marked `data-item`, or the
 	// name cell of a grid marked `data-item-rows`) shows the item's numbers, abilities and how it compares with
-	// what the active character wears. Mounted once in the layout; pages only mark their item names.
+	// what the active character wears, from the pane's typed fields. Mounted once in the layout; pages only mark their item names.
 	import { api, type Item } from '$lib/api';
 	import { evalRequest } from '$lib/character';
 	import { getCharacterStore } from '$lib/character.svelte';
 	import { paneClient, type Pane } from '$lib/detail';
+	import { Badge } from '$lib/components/ui/badge';
 	import { DEFAULT_FILTER } from '$lib/globalfilter';
-	import { hoveredItem, itemFacts, paneLines, placeCard } from '$lib/itemhover';
+	import { hoverSummary } from '$lib/itemdetail';
+	import { hoveredItem, itemFacts, placeCard } from '$lib/itemhover';
 
 	/** Long enough that sweeping the pointer across a list shows nothing. */
 	const DELAY = 350;
@@ -90,7 +92,8 @@
 	});
 
 	const facts = $derived(shown ? itemFacts(shown.item) : []);
-	const lines = $derived(shown?.pane ? paneLines(shown.pane) : []);
+	const summary = $derived(shown?.pane ? hoverSummary(shown.pane) : undefined);
+	const VERDICT_CLASS = { better: 'text-positive', worse: 'text-destructive', same: '' } as const;
 </script>
 
 <svelte:document onmouseover={over} onmousedown={hide} onkeydown={hide} />
@@ -112,11 +115,30 @@
 				<dt class="text-muted-foreground">{f.label}</dt>
 				<dd class="tabular-nums">{f.value}</dd>
 			{/each}
-			{#each lines as l, k (k)}
-				<dt class="text-muted-foreground {l.label.startsWith('Compared') ? 'col-span-2 mt-1.5 text-[11px] font-medium tracking-wide uppercase' : ''}">{l.label}</dt>
-				<dd class="break-words {l.label.startsWith('Compared') ? 'col-span-2' : ''}">{l.value}</dd>
-			{/each}
+			{#if summary?.damage}
+				<dt class="text-muted-foreground">Damage</dt>
+				<dd class="tabular-nums">{summary.damage}</dd>
+			{/if}
 		</dl>
+		{#if summary?.abilities.length}
+			<div class="mt-1.5 flex flex-wrap gap-1">
+				{#each summary.abilities as a, k (k)}
+					<Badge variant="outline">{a}</Badge>
+				{/each}
+			</div>
+		{/if}
+		{#each summary?.unmet ?? [] as u, k (k)}
+			<p class="text-destructive mt-1">{u}</p>
+		{/each}
+		{#each summary?.compare ?? [] as c, k (k)}
+			<div class="text-muted-foreground mt-1.5 text-[11px] font-medium tracking-wide uppercase">vs {c.name}</div>
+			<dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5">
+				{#each c.rows as r, j (j)}
+					<dt class="text-muted-foreground">{r.label}</dt>
+					<dd class="num text-left {VERDICT_CLASS[r.verdict]}">{r.value}</dd>
+				{/each}
+			</dl>
+		{/each}
 		{#if !shown.pane && !shown.failed}
 			<p class="text-muted-foreground mt-1 text-xs">Loading abilities...</p>
 		{:else if shown.failed}
