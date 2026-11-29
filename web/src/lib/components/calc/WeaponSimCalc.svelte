@@ -35,7 +35,7 @@
 		type WeaponSimForm,
 		type WeaponSimRow
 	} from '$lib/weaponsim';
-	import { DetailView } from '../detail';
+	import { DetailView, INLINE_LINK_CLASS } from '../detail';
 	import SplitPane from '../SplitPane.svelte';
 	import ToolFrame from './ToolFrame.svelte';
 	import { useCurrentCharacter } from './current.svelte';
@@ -368,7 +368,7 @@
 											{#if versus !== undefined && !r.equipped}
 												<span class={Math.round(versus) >= 0 ? 'text-positive' : 'text-destructive'}>{signedPct(versus)}</span> against the weapon in hand in {view === 'backstab' ? 'backstab' : 'regular'} rounds.
 											{/if}
-											<Button variant="link" class="h-auto p-0" data-testid="wsim-open-weapon" onclick={() => openInWeapons(r.number)}>Open in Weapons</Button>
+											<Button variant="link" class={INLINE_LINK_CLASS} data-testid="wsim-open-weapon" onclick={() => openInWeapons(r.number)}>Open in Weapons</Button>
 										</p>
 										<h3 class={headingCls}>Simulated damage a round</h3>
 										<table class="w-full border-collapse text-[13px]">

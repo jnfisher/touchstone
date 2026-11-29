@@ -25,8 +25,12 @@ async function hitShots(browser, theme, errors) {
 	await page.getByTestId('hit-monster').click();
 	await page.getByTestId('hit-monster').fill('adult red dragon');
 	await page.getByRole('option', { name: 'adult red dragon (185)' }).first().click();
+	// The character boxes below are typed, so the current character must not be supplying them.
+	const toggle = page.getByTestId('use-character-toggle');
+	await page.waitForTimeout(500);
+	if (await toggle.isEnabled() && (await toggle.getAttribute('aria-checked')) === 'true') await toggle.click();
 	await page.getByTestId('hit-char-class').click();
-	await page.getByRole('option', { name: 'Thief' }).click();
+	await page.getByRole('option', { name: 'Thief', exact: true }).click();
 	await page.getByTestId('hit-char-stealth').fill('180');
 	await page.getByTestId('hit-char-bs-accuracy').fill('40');
 	await page.getByTestId('hit-char-agility').fill('90');
@@ -105,9 +109,9 @@ async function simShots(browser, errors) {
 	await page.getByTestId('rail-tool-exp').click();
 	await page.getByTestId('calc-exp').waitFor();
 	await page.getByTestId('exp-class').click();
-	await page.getByRole('option', { name: 'Mage' }).click();
+	await page.getByRole('option', { name: 'Mage', exact: true }).click();
 	await page.getByTestId('exp-race').click();
-	await page.getByRole('option', { name: 'Dwarf' }).click();
+	await page.getByRole('option', { name: 'Dwarf', exact: true }).click();
 	await page.getByTestId('exp-to').fill('120');
 	await page.getByTestId('exp-rows').locator('tbody tr').nth(100).waitFor();
 	console.log('exp table', await page.getByTestId('exp-table-number').inputValue());

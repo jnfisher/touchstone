@@ -32,7 +32,8 @@
 	let open = $state(false);
 	let query = $state('');
 	let active = $state(0);
-	let box: HTMLInputElement | undefined = $state();
+	// null, not undefined: Input's `ref` has a fallback, and Svelte refuses `bind:ref={undefined}` on mount.
+	let box = $state<HTMLInputElement | null>(null);
 
 	const selected = $derived(choices.find((c) => c.number === value));
 	const matches = $derived(filterWeapons(choices, query));

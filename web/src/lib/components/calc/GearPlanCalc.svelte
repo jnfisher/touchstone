@@ -39,6 +39,7 @@
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Input } from '$lib/components/ui/input';
 	import { SimpleSelect } from '$lib/components/ui/select';
+	import { INLINE_LINK_CLASS } from '../detail/view';
 	import { useCurrentCharacter } from './current.svelte';
 	import { live } from './live.svelte';
 	import ToolCharacter from './ToolCharacter.svelte';
@@ -128,7 +129,7 @@
 
 {#snippet itemCell(i: PlanItem | null, level: number)}
 	{#if i}
-		<Button variant="link" class="h-auto p-0" data-item={i.number} onclick={(e) => (e.stopPropagation(), openItem(i.number))}>{i.name}</Button>
+		<Button variant="link" class={INLINE_LINK_CLASS} data-item={i.number} onclick={(e) => (e.stopPropagation(), openItem(i.number))}>{i.name}</Button>
 		{#if itemNote(i, level)}<span class="text-muted-foreground text-xs"> ({itemNote(i, level)})</span>{/if}
 	{:else}
 		<span class="text-muted-foreground">(nothing)</span>
@@ -235,7 +236,6 @@
 						<SimpleSelect
 							data-testid="gear-order"
 							class="w-44"
-							aria-label="Order"
 							options={orderOptions}
 							bind:value={() => order, (v) => (order = v as SlotOrder)}
 						/>
@@ -258,7 +258,7 @@
 							{sk.name} ×
 						</Button>
 					{/each}
-					<Button variant="link" class="h-auto p-0" data-testid="gear-skipped-clear" onclick={() => (form.skipped = [])}>Allow all again</Button>
+					<Button variant="link" class={INLINE_LINK_CLASS} data-testid="gear-skipped-clear" onclick={() => (form.skipped = [])}>Allow all again</Button>
 				</div>
 			{/if}
 			{#each plan.unmet as u (u)}
@@ -355,16 +355,16 @@
 											{#each selected.acquisition.sources as src, k (k)}
 												<li>
 													{#if src.kind === 'monster'}
-														Kill <Button variant="link" class="h-auto p-0" onclick={() => openSource(src)}>{src.name}</Button>: {chanceText(src)}
+														Kill <Button variant="link" class={INLINE_LINK_CLASS} onclick={() => openSource(src)}>{src.name}</Button>: {chanceText(src)}
 													{:else if src.kind === 'chest'}
-														Kill <Button variant="link" class="h-auto p-0" onclick={() => openSource(src)}>{src.name}</Button> for
+														Kill <Button variant="link" class={INLINE_LINK_CLASS} onclick={() => openSource(src)}>{src.name}</Button> for
 														{src.chest_name}: {chanceText(src)}
 													{:else if src.kind === 'shop'}
-														Buy at <Button variant="link" class="h-auto p-0" onclick={() => openSource(src)}>{src.name}</Button>{src.one_time ? ' (not restocked)' : ''}
+														Buy at <Button variant="link" class={INLINE_LINK_CLASS} onclick={() => openSource(src)}>{src.name}</Button>{src.one_time ? ' (not restocked)' : ''}
 													{:else if src.kind === 'script'}
 														{otherText(src)}
 													{:else}
-														<Button variant="link" class="h-auto p-0" onclick={() => openSource(src)}>{otherText(src)}</Button>
+														<Button variant="link" class={INLINE_LINK_CLASS} onclick={() => openSource(src)}>{otherText(src)}</Button>
 													{/if}
 												</li>
 											{/each}
@@ -454,12 +454,12 @@
 								{#each kills as k (k.monster)}
 									<tr class="border-b align-top last:border-0">
 										<td class="w-56 py-1 pr-3">
-											<Button variant="link" class="h-auto p-0" onclick={() => open('monsters', k.monster)}>{k.name}</Button>
+											<Button variant="link" class={INLINE_LINK_CLASS} onclick={() => open('monsters', k.monster)}>{k.name}</Button>
 										</td>
 										<td class="py-1">
 											{#each k.drops as d (d.item)}
 												<div>
-													<Button variant="link" class="h-auto p-0" data-item={d.item} onclick={() => openItem(d.item)}>{d.itemName}</Button>
+													<Button variant="link" class={INLINE_LINK_CLASS} data-item={d.item} onclick={() => openItem(d.item)}>{d.itemName}</Button>
 													<span class="text-muted-foreground">({d.slot})</span>:
 													<span class="font-mono tabular-nums">{chanceText(d)}</span>{#if d.chestName}<span class="text-muted-foreground">, in {d.chestName}</span>{/if}
 												</div>
@@ -480,11 +480,11 @@
 							<tbody>
 								{#each shops as s (s.shop)}
 									<tr class="border-b align-top last:border-0">
-										<td class="w-56 py-1 pr-3"><Button variant="link" class="h-auto p-0" onclick={() => open('shops', s.shop)}>{s.name}</Button></td>
+										<td class="w-56 py-1 pr-3"><Button variant="link" class={INLINE_LINK_CLASS} onclick={() => open('shops', s.shop)}>{s.name}</Button></td>
 										<td class="py-1">
 											{#each s.items as i (i.item)}
 												<div>
-													<Button variant="link" class="h-auto p-0" data-item={i.item} onclick={() => openItem(i.item)}>{i.itemName}</Button>
+													<Button variant="link" class={INLINE_LINK_CLASS} data-item={i.item} onclick={() => openItem(i.item)}>{i.itemName}</Button>
 													<span class="text-muted-foreground">({i.slot}{i.oneTime ? ', not restocked' : ''})</span>
 												</div>
 											{/each}
@@ -505,7 +505,7 @@
 								{#each others as w (w.item)}
 									<tr class="border-b align-top last:border-0">
 										<td class="w-56 py-1 pr-3">
-											<Button variant="link" class="h-auto p-0" data-item={w.item} onclick={() => openItem(w.item)}>{w.itemName}</Button>
+											<Button variant="link" class={INLINE_LINK_CLASS} data-item={w.item} onclick={() => openItem(w.item)}>{w.itemName}</Button>
 											<span class="text-muted-foreground">({w.slot})</span>
 										</td>
 										<td class="py-1">
@@ -514,7 +514,7 @@
 											{/if}
 											{#each w.sources as src, k (k)}
 												<div>
-													{#if src.kind === 'script'}{otherText(src)}{:else}<Button variant="link" class="h-auto p-0" onclick={() => openSource(src)}>{otherText(src)}</Button>{/if}
+													{#if src.kind === 'script'}{otherText(src)}{:else}<Button variant="link" class={INLINE_LINK_CLASS} onclick={() => openSource(src)}>{otherText(src)}</Button>{/if}
 												</div>
 											{/each}
 										</td>
