@@ -89,16 +89,7 @@ export interface EvalOptions {
 	upgrades_only?: boolean;
 }
 
-export const EVAL_TABS: readonly EvalTab[] = [
-	'weapons',
-	'armour',
-	'spells',
-	'monsters',
-	'items',
-	'races',
-	'classes',
-	'shops'
-];
+export const EVAL_TABS: readonly EvalTab[] = ['weapons', 'armour', 'spells', 'monsters', 'items', 'races', 'classes', 'shops'];
 
 export function isEvalTab(s: string): s is EvalTab {
 	return (EVAL_TABS as readonly string[]).includes(s);
@@ -213,7 +204,10 @@ export function deltaText(n: number): string {
 	return `${n > 0 ? '+' : '\u2212'}${body}`;
 }
 
-/** Green for a change the better way, red for the other, muted for none; the alignment class is named for the reason `cellClasses` gives. */
+/**
+ * Green for a change the better way, red for the other, muted for none. The alignment class is named for
+ * the reason `cellClasses` gives.
+ */
 export function deltaClasses(n: number, better: 'higher' | 'lower'): string[] {
 	if (n === 0) return ['ag-right-aligned-cell', 'ts-cell-muted'];
 	const good = better === 'higher' ? n > 0 : n < 0;

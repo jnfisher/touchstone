@@ -79,7 +79,7 @@ const cols0 = (list: ReturnType<typeof toColDefs>) => list.filter((d): d is ColD
 
 describe('column mapping', () => {
 	const defs = toColDefs(columns, { col: 'name', dir: 'asc' });
-	const cols = defs.filter((d): d is ColDef<EvalRow> => !('children' in d));
+	const cols = cols0(defs);
 	const get = (i: number, field: 'valueGetter' | 'valueFormatter') =>
 		(cols[i][field] as (p: { data: EvalRow }) => unknown)({ data: row });
 
@@ -118,11 +118,7 @@ describe('column mapping', () => {
 		expect(cellClasses(true, undefined, 'num')).toContain('ts-cell-muted');
 		const cls = cols[0].cellClass as (p: { data: EvalRow }) => string[];
 		expect(cls({ data: row })).toEqual(['ag-right-aligned-cell', 'ts-cell-muted']);
-		expect(cols0(toColDefs(columns, undefined, { hideNumbers: true })).map((d) => d.hide)).toEqual([
-			true,
-			undefined,
-			undefined
-		]);
+		expect(cols0(toColDefs(columns, undefined, { hideNumbers: true })).map((d) => d.hide)).toEqual([true, undefined, undefined]);
 		expect(cols0(toColDefs(columns)).some((d) => 'hide' in d)).toBe(false);
 		expect(cols.some((d) => 'hide' in d)).toBe(false);
 	});
@@ -142,21 +138,14 @@ describe('column mapping', () => {
 		// one spec is a list of one, and no spec leaves no column sorted
 		expect(by('name', defs)).toEqual(['asc', 0]);
 		expect(by('dmg', defs)).toEqual([null, null]);
-		expect(cols0(toColDefs(columns)).map((d) => [d.sort, d.sortIndex])).toEqual([
-			[null, null],
-			[null, null],
-			[null, null]
-		]);
+		expect(cols0(toColDefs(columns)).map((d) => [d.sort, d.sortIndex])).toEqual([[null, null], [null, null], [null, null]]);
 	});
 });
 
 describe('client', () => {
 	it('posts the body and returns the table', async () => {
 		const fetchFn = vi.fn(async () => new Response(JSON.stringify({ columns, rows: [row] })));
-		const t = await createEvaluateClient(fetchFn as unknown as typeof fetch).evaluate('weapons', {
-			global_filter: DEFAULT_FILTER,
-			options: {}
-		});
+		const t = await createEvaluateClient(fetchFn as unknown as typeof fetch).evaluate('weapons', { global_filter: DEFAULT_FILTER, options: {} });
 		expect(t.rows).toHaveLength(1);
 		const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
 		expect(url).toBe('/api/evaluate/weapons');
@@ -164,12 +153,10 @@ describe('client', () => {
 	});
 	it('reports the server reason', async () => {
 		const fetchFn = vi.fn(async () => new Response('pick a class and race', { status: 422 }));
-		await expect(
-			createEvaluateClient(fetchFn as unknown as typeof fetch).evaluate('spells', {
-				global_filter: DEFAULT_FILTER,
-				options: {}
-			})
-		).rejects.toMatchObject({ status: 422, message: 'pick a class and race' });
+		await expect(createEvaluateClient(fetchFn as unknown as typeof fetch).evaluate('spells', { global_filter: DEFAULT_FILTER, options: {} })).rejects.toMatchObject({
+			status: 422,
+			message: 'pick a class and race'
+		});
 		expect(new EvaluateError(400, 'x').name).toBe('EvaluateError');
 	});
 });
@@ -266,8 +253,14 @@ describe('vs worn columns', () => {
 		expect(group.headerName).toBe('vs worn');
 		const kids = group.children as ColDef<EvalRow>[];
 		expect(kids.map((k) => k.colId)).toEqual(['vs_ac', 'vs_enc']);
+		// the page's words, not the server's header ("Enc")
+		expect(kids.map((k) => k.headerName)).toEqual(['AC', 'Weight']);
 		expect(kids.map((k) => k.headerName)).toEqual([VS_WORN_WORDS.ac.label, VS_WORN_WORDS.enc.label]);
 		expect(kids[0].headerTooltip).toBe('Armour class, compared with what is worn in that slot');
+		expect(kids.map((k) => [k.type, k.filter])).toEqual([
+			['rightAligned', 'agNumberColumnFilter'],
+			['rightAligned', 'agNumberColumnFilter']
+		]);
 		expect([kids[1].sort, kids[1].sortIndex]).toEqual(['asc', 0]);
 		expect([kids[0].sort, kids[0].sortIndex]).toEqual([null, null]);
 		expect(kids[0].minWidth).toBe(64);
@@ -288,11 +281,34 @@ describe('vs worn columns', () => {
 		expect((kids[0].cellRenderer as Fn)({ data: worn })).toBe('<span class="ts-badge">worn</span>');
 		expect((kids[0].cellRenderer as Fn)({ data: better, valueFormatted: '+2' })).toBe('+2');
 		expect((kids[1].cellClass as Fn)({ data: better })).toEqual(['ag-right-aligned-cell', 'ts-cell-positive']);
+		expect((kids[0].cellClass as Fn)({ data: better })).toEqual(['ag-right-aligned-cell', 'ts-cell-positive']);
+		expect((kids[1].cellClass as Fn)({ data: withVs(9, [0, 3]) })).toEqual(['ag-right-aligned-cell', 'ts-cell-negative']);
 		expect((kids[1].cellClass as Fn)({ data: noVs })).toEqual(['ag-right-aligned-cell']);
+		// the worn row's zeros are not differences: no tone, and only the badge's column says anything
+		expect((kids[0].cellClass as Fn)({ data: worn })).toEqual(['ag-right-aligned-cell']);
+		expect(get(kids[1], 'valueGetter', worn)).toBe(0);
+		expect(kids[1].cellRenderer).toBeUndefined();
+		expect(kids[1].minWidth).toBeUndefined();
 		expect((kids[0].getQuickFilterText as Fn)({ data: better })).toBe('');
 	});
 
-	it('no group without the server comparison', () => {
+	it('the group follows the Unlocks at column when levels ahead added one', () => {
+		const later: EvalRow = { ...row, number: 8, unlock_level: 35 };
+		const defs = toColDefs(columns, undefined, { table: { ...table, rows: [row, later] } });
+		expect(ids(defs)).toEqual(['num', 'name', 'unlock', 'vs_worn', 'dmg']);
+	});
+
+	it("an id the page has no words for keeps the server's header and gets no hint", () => {
+		const odd = { id: 'toString', header: 'Odd', of: 'dmg', better: 'higher' as const };
+		const defs = toColDefs(columns, undefined, { table: { ...table, vs_worn: { columns: [odd], worn: [] } } });
+		const group = defs[2];
+		if (!('children' in group)) throw new Error('not a group');
+		const kid = group.children[0] as ColDef<EvalRow>;
+		expect([kid.colId, kid.headerName]).toEqual(['vs_toString', 'Odd']);
+		expect('headerTooltip' in kid).toBe(false);
+	});
+
+	it("no group without the server's comparison", () => {
 		const bare = { columns, rows: [row] };
 		expect(ids(toColDefs(columns, undefined, { table: bare }))).toEqual(
 			ids(toColDefs(columns, undefined, { table })).filter((i) => i !== 'vs_worn')

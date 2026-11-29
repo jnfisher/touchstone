@@ -152,34 +152,15 @@ describe('list filters', () => {
 			const ids = defs.map((d) => d.id);
 			expect(new Set(params).size, tab).toBe(params.length);
 			expect(new Set(ids).size, tab).toBe(ids.length);
-			expect(
-				params.filter((p) => shared.includes(p)),
-				tab
-			).toEqual([]);
+			expect(params.filter((p) => shared.includes(p)), tab).toEqual([]);
 		}
 	});
 
 	it("the facet values are the server's keys", () => {
 		// bin/touchstone/src/list_filters.rs: ArmourSlot and WeaponKind as they are named on the wire
 		const armourSlot = [
-			'nowhere',
-			'head',
-			'hands',
-			'finger',
-			'feet',
-			'arms',
-			'back',
-			'neck',
-			'legs',
-			'waist',
-			'torso',
-			'off_hand',
-			'wrist',
-			'ears',
-			'worn',
-			'eyes',
-			'face',
-			'everywhere'
+			'nowhere', 'head', 'hands', 'finger', 'feet', 'arms', 'back', 'neck', 'legs',
+			'waist', 'torso', 'off_hand', 'wrist', 'ears', 'worn', 'eyes', 'face', 'everywhere'
 		];
 		const weaponKind = ['1h_blunt', '2h_blunt', '1h_sharp', '2h_sharp'];
 		const options = (tab: string, id: string) =>

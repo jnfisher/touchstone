@@ -16,7 +16,10 @@ export interface ListFilterSpec {
 	/** Facet def id -> key of the response's `facets`. */
 	facets: Record<string, string>;
 	defs(ctx: SpecContext): FilterDef[];
-	/** `{}` while nothing filters, so an untouched list sends the request it always did. */
+	/**
+	 * Only what the values ask for: `{}` while nothing filters, except that Weapons and Armour always carry
+	 * `vs_worn` (the server answers it only while a character is in use).
+	 */
 	options(values: FilterValues): EvalOptions;
 }
 
@@ -101,6 +104,15 @@ function abilityOptions(defs: FilterDef[], values: FilterValues): EvalOptions {
 	return out;
 }
 
+/** Weapons and Armour: the server's cut to the rows it calls an upgrade on what is worn. */
+const UPGRADES: FilterDef = {
+	id: 'upgrades',
+	param: 'up',
+	kind: 'toggle',
+	label: 'Upgrades only',
+	hint: 'Only items better than what is worn in their slot. Needs a character in Usable by.'
+};
+
 function weaponDefs(ctx: SpecContext): FilterDef[] {
 	return [
 		{
@@ -175,14 +187,6 @@ function weaponDefs(ctx: SpecContext): FilterDef[] {
 		}
 	];
 }
-
-const UPGRADES: FilterDef = {
-	id: 'upgrades',
-	param: 'up',
-	kind: 'toggle',
-	label: 'Upgrades only',
-	hint: 'Only items better than what is worn in their slot. Needs a character in Usable by.'
-};
 
 function weaponOptions(values: FilterValues): EvalOptions {
 	const defs = weaponDefs({ abilities: [] });
