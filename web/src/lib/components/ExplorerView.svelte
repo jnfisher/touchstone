@@ -53,12 +53,11 @@
 		UsableBy,
 		fromQuery,
 		ownParams,
-		setValue,
 		toQuery,
 		type FilterOption,
 		type FilterValues
 	} from '$lib/components/filter';
-	import { AHEAD, listFiltersFor } from '$lib/listfilters';
+	import { AHEAD, listFiltersFor, withAhead } from '$lib/listfilters';
 
 	type Row = TableTypes[TableName];
 	let {
@@ -537,7 +536,7 @@
 	>
 		{#snippet lead()}
 			{#if spec?.usableBy}
-				<UsableBy {ahead} onahead={(n) => changeValues(setValue(defs, values, AHEAD.id, n))} />
+				<UsableBy {ahead} onahead={(n) => changeValues(withAhead(defs, values, n))} />
 			{/if}
 		{/snippet}
 		{#snippet actions()}

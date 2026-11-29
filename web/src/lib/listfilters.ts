@@ -2,7 +2,7 @@
 // values become the evaluate request's options. The server runs MME's filters (FilterWeapons, FilterArmour,
 // FilterSundry); this module only names the boxes and spells out their values on the wire.
 import type { EvalOptions, EvalTab } from './evaluate';
-import { isActive, type FilterDef, type FilterOption, type FilterValues } from './components/filter/model';
+import { isActive, setValue, type FilterDef, type FilterOption, type FilterValues } from './components/filter/model';
 
 export interface SpecContext {
 	abilities: FilterOption[];
@@ -31,6 +31,14 @@ export const AHEAD: FilterDef = {
 	place: 'custom'
 };
 
+/**
+ * `values` with levels ahead set to `n`. None is the def's off value and not 0: to the model a 0 is a limit
+ * like any other, and `ahead=0` would then be written into the address.
+ */
+export function withAhead(defs: FilterDef[], values: FilterValues, n: number): FilterValues {
+	return setValue(defs, values, AHEAD.id, n > 0 ? n : null);
+}
+
 const ATTACKS: FilterOption[] = [
 	{ value: '4', label: 'Backstab' },
 	{ value: '6', label: 'Bash' },
@@ -48,9 +56,12 @@ function abilityDefs(ctx: SpecContext): FilterDef[] {
 			options: ctx.abilities,
 			pill: (value, values) => {
 				const name = ctx.abilities.find((a) => a.value === value)?.label ?? `Ability ${String(value)}`;
-				const n = values.ability_value;
-				if (typeof n !== 'number') return name;
-				return `${name} ${values.ability_most === true ? 'at most' : 'at least'} ${n}`;
+				const most = values.ability_most === true;
+				// Without a value the server compares with 1, as MME's box starts. "At least 1" is having the
+				// ability at all and needs no words; "at most 1" hides most of what has it, so the pill says so.
+				const n = typeof values.ability_value === 'number' ? values.ability_value : most ? 1 : undefined;
+				if (n === undefined) return name;
+				return `${name} ${most ? 'at most' : 'at least'} ${n}`;
 			}
 		},
 		{
@@ -79,7 +90,12 @@ function abilityDefs(ctx: SpecContext): FilterDef[] {
 function abilityOptions(defs: FilterDef[], values: FilterValues): EvalOptions {
 	const on = (id: string) => isActive(defs, values, id);
 	if (!on('ability')) return {};
-	const out: EvalOptions = { ability: Number(values.ability) };
+	// Until the names have loaded the select takes any text from the address. Only what can be a record
+	// number is sent: the server refuses the whole request for anything else, and its -1 is MME's "Negates"
+	// entry, which is not offered.
+	const ability = Number(values.ability);
+	if (!Number.isInteger(ability) || ability < 1 || ability > 32767) return {};
+	const out: EvalOptions = { ability };
 	if (on('ability_value')) out.ability_value = String(values.ability_value);
 	if (on('ability_most')) out.ability_op = 'le';
 	return out;

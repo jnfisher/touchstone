@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyValues, fromQuery, setValue, toQuery, type FilterValues } from './components/filter/model';
-import { AHEAD, LIST_FILTERS, listFiltersFor, type ListFilterSpec } from './listfilters';
+import { AHEAD, LIST_FILTERS, listFiltersFor, withAhead, type ListFilterSpec } from './listfilters';
 import { PARAM } from './urlstate';
 
 const ABILITIES = [
@@ -88,6 +88,20 @@ describe('list filters', () => {
 		expect(pill?.('11', chosen('armour', { ability: '11', ability_value: 5, ability_most: true }))).toBe(
 			'Fire resistance at most 5'
 		);
+		// bin/touchstone/src/evaluate.rs ability_filter: no value is 1, so "at most" alone is "at most 1"
+		expect(pill?.('11', chosen('armour', { ability: '11', ability_most: true }))).toBe('Fire resistance at most 1');
+	});
+
+	it('an ability from the address that cannot be a record number is not sent', () => {
+		// before the names load the select has no options and takes any text; the server answers 400 or 422
+		// for the whole request when the number is not one
+		for (const tab of ['weapons', 'armour', 'items']) {
+			const spec = specOf(tab);
+			const defs = spec.defs({ abilities: [] });
+			const from = (abil: string) => fromQuery(defs, (p) => (p === 'abil' ? abil : p === 'abilval' ? '5' : null));
+			expect(spec.options(from('11')), tab).toEqual({ ability: 11, ability_value: '5' });
+			for (const bad of ['abc', '-1', '0', '1.5', '40000']) expect(spec.options(from(bad)), `${tab} ${bad}`).toEqual({});
+		}
 	});
 
 	it('combat options need the switch', () => {
@@ -148,5 +162,15 @@ describe('list filters', () => {
 		const query = toQuery(defs, values);
 		expect(query.ahead).toBe('5');
 		expect(fromQuery(defs, (p) => query[p] ?? null)).toEqual(values);
+	});
+
+	it('no levels ahead leaves no parameter', () => {
+		const defs = defsOf('weapons');
+		const five = withAhead(defs, emptyValues(defs), 5);
+		expect(toQuery(defs, five)).toEqual({ ahead: '5' });
+		// the popover's Reset and an emptied box both report 0
+		expect(toQuery(defs, withAhead(defs, five, 0))).toEqual({});
+		expect(withAhead(defs, five, 0)).toEqual(emptyValues(defs));
+		expect(toQuery(defs, withAhead(defs, five, 1000))).toEqual({ ahead: '999' });
 	});
 });

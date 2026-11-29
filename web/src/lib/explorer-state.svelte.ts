@@ -12,7 +12,8 @@ export const spellFilters = $state<SpellFilterBoxes>({ ...DEFAULT_SPELL_FILTERS 
 export const roomsView = $state<{ list?: { key: string; rowText: string; percent: string } }>({});
 
 /**
- * "Remove All Filters" (`FilterAll(False)`) asks every explorer to drop what it filters by itself: the search
- * box and the grid's column filters. Each view watches the epoch.
+ * A list's "Clear all" (MME's "Remove All Filters", `FilterAll(False)`) asks the list on screen to drop what its
+ * filter bar cannot see: the grid's column filters, and the search and sort in its address. The view and its grid
+ * watch the epoch.
  */
 export const filterReset = $state({ epoch: 0 });

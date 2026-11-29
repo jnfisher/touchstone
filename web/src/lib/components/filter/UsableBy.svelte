@@ -57,6 +57,12 @@
 	]);
 	const alignmentOptions = ALIGNMENTS.map((a) => ({ value: String(a.value), label: a.label }));
 
+	// The three number boxes put the stored number back when they are left (or on Enter), as the "+ Filter"
+	// fields do: text that changed nothing, "5." over a 5 or a 0 for none, would otherwise stay on show.
+	const levelText = $derived(levelBoxText(shown.level));
+	const minLevelText = $derived(f.min_item_level === 0 ? '' : String(f.min_item_level));
+	const aheadText = $derived(ahead > 0 ? String(ahead) : '');
+
 	function typedAhead(text: string) {
 		const n = Math.trunc(Number(text.trim() || '0'));
 		onahead(Number.isFinite(n) ? Math.min(999, Math.max(0, n)) : 0);
@@ -112,9 +118,11 @@
 					inputmode="numeric"
 					data-testid="gf-level"
 					placeholder="any"
-					value={levelBoxText(shown.level)}
+					maxlength={3}
+					value={levelText}
 					disabled={mirroring}
 					oninput={(e) => bar.set({ level: levelFromBox(e.currentTarget.value) })}
+					onchange={(e) => (e.currentTarget.value = levelText)}
 				/>
 			</label>
 			<label class="grid gap-1 text-sm">
@@ -134,8 +142,10 @@
 					inputmode="numeric"
 					data-testid="gf-min-level"
 					placeholder="any"
-					value={f.min_item_level === 0 ? '' : String(f.min_item_level)}
+					maxlength={3}
+					value={minLevelText}
 					oninput={(e) => bar.set({ min_item_level: boxNumber(e.currentTarget.value) })}
+					onchange={(e) => (e.currentTarget.value = minLevelText)}
 				/>
 			</label>
 			<div class="grid gap-1 text-sm">
@@ -148,9 +158,11 @@
 						data-testid="usable-ahead"
 						placeholder="none"
 						class="w-20"
-						value={ahead > 0 ? String(ahead) : ''}
+						maxlength={3}
+						value={aheadText}
 						disabled={!mirroring}
 						oninput={(e) => typedAhead(e.currentTarget.value)}
+						onchange={(e) => (e.currentTarget.value = aheadText)}
 					/>
 					<Button
 						variant="outline"

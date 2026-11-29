@@ -250,7 +250,7 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
   applies: Calculate Reachability, the two monster damage calculations and Clear Calculated Monster Dmg in the
   Monsters list's "Calculate" menu; Clear Learned Spells and Reset All Character Fields as the Sandbox's "Clear
   learned spells" and "Reset character" buttons, beside "Import from game text" (Paste Character); Remove All Filters
-  as "Clear all filters" on the global filter bar; Settings behind the rail's button; the two checked items as
+  as "Clear all" on each list's filter bar (U-020b); Settings behind the rail's button; the two checked items as
   ticks in the Settings dialog, saved with its Save instead of on click; the Spell Book as a button on the Spells
   list. The bullets below describe the actions, which are unchanged. The two Sandbox buttons are disabled while a
   realm character is the active one: the actions edit the active character, which is then not the Sandbox's.
@@ -261,11 +261,15 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
   character and leaves the stored file alone (MME's Yes answer). The other two questions are kept. MME asks the
   compare-lists question after it has already cleared the learned spells, so a Cancel there leaves half a reset; the
   port asks both questions first and changes nothing on Cancel.
-- Reset All Character Fields also puts the global filter bar back to its defaults, as MME's `CharReset` does with the
-  class, race, level and alignment boxes.
-- Remove All Filters resets the global filter bar and the Monsters boxes, then every explorer's search box and grid
-  column filters. MME's `FilterAll(False)` resets its own per-tab controls (armour types, weapon speed, the ability
-  filters, ...), which the web lists do not have; it leaves the global filter alone.
+- Reset All Character Fields also puts the global filter (the "Usable by" pill's values) back to its defaults, as
+  MME's `CharReset` does with the class, race, level and alignment boxes.
+- Remove All Filters is "Clear all" on a list's filter bar, shown while that list has a filter or a search. It
+  clears that list alone: its chips and "+ Filter" values, its search box and its grid column filters, and it puts
+  the sort back to the list's own. MME's `FilterAll(False)` resets the controls of every tab at once. Like MME's it
+  leaves the global filter alone ("Usable by" has its own Reset); the Monsters and Spells boxes are not cleared by
+  it yet.
+- A list's title is never starred. MME's caption reads `*Monsters*` or `*Spells*` while a filter hides records; the
+  filter bar's pills and its "N of M" count say what filters instead.
 - The two checked items are stored in `settings.json` (`jump_to_compare`, `shops_first`, off when absent as in
   `LoadSettings`). "Jump to Equip/Lists on Add" opens the Compare tab on the list that was added to.
 - The menu shortcuts (Ctrl+P, Ctrl+D, Ctrl+J, Ctrl+F2, Ctrl+F5) are not bound: the browser owns most of them.

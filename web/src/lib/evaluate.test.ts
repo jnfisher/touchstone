@@ -187,5 +187,12 @@ describe('levels ahead column', () => {
 		expect(unlockOrder(null, 35, false)).toBeGreaterThan(0);
 		expect(unlockOrder(null, 35, true)).toBeLessThan(0);
 		expect(unlockOrder(null, null, true)).toBe(0);
+		// the column hands the grid's direction on (its comparator's fifth argument), or a descending sort
+		// would put the rows without a level on top
+		type Order = (a: unknown, b: unknown, nodeA: unknown, nodeB: unknown, descending: boolean) => number;
+		const order = toColDefs(columns, undefined, { table }).find((d) => d.colId === 'unlock')?.comparator as Order;
+		expect(order(null, 35, undefined, undefined, true)).toBeLessThan(0);
+		expect(order(undefined, 35, undefined, undefined, false)).toBeGreaterThan(0);
+		expect(order(31, 35, undefined, undefined, true)).toBeLessThan(0);
 	});
 });

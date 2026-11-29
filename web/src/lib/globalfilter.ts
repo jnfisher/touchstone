@@ -1,6 +1,7 @@
-// The global filter bar (MME's frmGlobalFilter): class, race, level, alignment, "use character" and
-// the minimum item level, applied to every explorer list. The values live in this browser's local
-// storage like the other view options; every access is wrapped because storage can be blocked.
+// The global filter (MME's frmGlobalFilter): class, race, level, alignment, "use character" and the
+// minimum item level, sent by every explorer list and pane and changed from the "Usable by" pill of
+// the Weapons and Armour lists. The values live in this browser's local storage like the other view
+// options; every access is wrapped because storage can be blocked.
 import type { CharacterDoc } from './character';
 
 export const GLOBAL_FILTER_KEY = 'touchstone.globalfilter';

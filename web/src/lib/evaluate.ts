@@ -103,7 +103,7 @@ export interface EvalRequest {
 }
 
 /**
- * The request body. The global filter bar goes along as it stands; the character goes along only
+ * The request body. The global filter goes along as it stands; the character goes along only
  * when the bar mirrors it, which needs class and race picked (otherwise the bar's own values
  * apply). The server's `global_filter` then also stands for MME's `chkGlobalFilter`.
  *
