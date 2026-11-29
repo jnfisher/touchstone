@@ -14,6 +14,7 @@
 	import SheetHeader from './SheetHeader.svelte';
 	import SheetPlanner from './SheetPlanner.svelte';
 	import SheetSection from './SheetSection.svelte';
+	import SheetSpells from './SheetSpells.svelte';
 	import SlotGrid from './SlotGrid.svelte';
 
 	let {
@@ -143,10 +144,8 @@
 				<p class="text-muted-foreground text-sm">Empty.</p>
 			{/each}
 		</SheetSection>
-		<SheetSection title="Spellbook" testid="sheet-spellbook" count={detail.spellbook.length}>
-			<div class="flex flex-wrap gap-x-3 gap-y-0.5 text-sm">
-				{#each detail.spellbook as s (s.spell)}<Button variant="link" class={link} onclick={() => openSpell(s.spell)}>{s.name}</Button>{:else}<span class="text-muted-foreground">No spells learned.</span>{/each}
-			</div>
+		<SheetSection title="Spells" testid="sheet-spells" count={detail.spellbook.length}>
+			<SheetSpells doc={input} learned={detail.spellbook.map((s) => ({ number: s.spell, name: s.name }))} />
 		</SheetSection>
 		<SheetSection title="Active spells and abilities" testid="sheet-active">
 			<h4 class="text-muted-foreground mb-1 text-[11px] font-medium tracking-wide uppercase">Active spells ({detail.active_spells.length})</h4>

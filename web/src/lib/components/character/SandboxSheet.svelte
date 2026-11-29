@@ -14,6 +14,7 @@
 	import SheetHeader from './SheetHeader.svelte';
 	import SheetPlanner from './SheetPlanner.svelte';
 	import SheetSection from './SheetSection.svelte';
+	import SheetSpells from './SheetSpells.svelte';
 	import StatsPanel from './StatsPanel.svelte';
 	import VitalsPanel from './VitalsPanel.svelte';
 
@@ -23,6 +24,8 @@
 	let plannerOpen = $state(false);
 	const active = getActiveCharacter();
 	const doc = $derived(store.doc);
+	// a stored character pads learned_spells with zeros to 100 entries
+	const learned = $derived(store.doc.learned_spells.filter((n) => n > 0));
 	const line = $derived.by(() => {
 		if (doc.class === null || doc.race === null) return 'Pick a class and race';
 		const race = races.find((r) => r.number === doc.race)?.name ?? `Race ${doc.race}`;
@@ -83,6 +86,10 @@
 
 	<SheetSection title="Gear Planner" testid="sheet-planner" collapsible bind:open={plannerOpen}>
 		<SheetPlanner who={{ kind: 'sandbox' }} />
+	</SheetSection>
+
+	<SheetSection title="Spells" testid="sheet-spells" count={learned.length}>
+		<SheetSpells doc={store.doc} learned={learned.map((number) => ({ number }))} chars={store} />
 	</SheetSection>
 
 	<SheetSection title="All numbers" testid="sheet-derived" collapsible open={false}><DerivedPanel ev={store.evaluated} /></SheetSection>

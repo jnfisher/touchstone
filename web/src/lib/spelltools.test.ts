@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Chest, Counters, SpellCasts } from './api';
 import {
-	barIsOn,
-	bookRequest,
-	bookSeed,
 	castRows,
 	chestClipText,
 	chestRows,
@@ -15,7 +12,6 @@ import {
 	DEFAULT_SPELL_FILTERS,
 	spellOptionsEnabled
 } from './spelltools';
-import { DEFAULT_FILTER } from './globalfilter';
 
 describe('the Spells tab option boxes (chkSpellOptions_Click)', () => {
 	it('enables vs MR and vs Anti-Magic only with Calc. Combat', () => {
@@ -111,36 +107,6 @@ describe('Copy Chest', () => {
 });
 
 describe('the Spell Book window', () => {
-	it('opens from the builder at level 999 with the class magery', () => {
-		expect(bookSeed({ action: 'open', class: 9, level: 999, magery: 4, magery_level: 2 })).toEqual({
-			class: 9,
-			level: '999',
-			magery: 4,
-			magery_level: 2
-		});
-		expect(bookSeed({ action: 'no_magic', class: null, level: null, magery: null, magery_level: null })).toBeUndefined();
-	});
-	it('treats the bar as on when it filters something', () => {
-		expect(barIsOn(DEFAULT_FILTER)).toBe(false);
-		expect(barIsOn({ ...DEFAULT_FILTER, class: 3 })).toBe(true);
-		expect(barIsOn({ ...DEFAULT_FILTER, level: 40 })).toBe(true);
-	});
-	it('asks with the form, the bar and the character magery', () => {
-		const req = bookRequest(
-			{ class: 12, level: '30', alignment: 1, magery: 1, magery_level: 3 },
-			{ ...DEFAULT_FILTER, class: 12, level: 30 },
-			{ type: 1, level: 5 }
-		);
-		expect(req).toMatchObject({
-			class: 12,
-			level: '30',
-			filter_on: true,
-			global_class: 12,
-			global_level: '30',
-			char_magery: 1,
-			char_magery_level: 3
-		});
-	});
 	it('sorts Name, Short, Magery and Detail as text', () => {
 		expect([0, 1, 2, 3, 4, 11].map(isTextColumn)).toEqual([false, true, true, true, false, true]);
 	});

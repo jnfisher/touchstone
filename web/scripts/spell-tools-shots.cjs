@@ -15,22 +15,9 @@ const out = '/tmp/P4-32/shots';
 	page.on('pageerror', (e) => errors.push(String(e)));
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
-	// the Spell Book: a mage at level 40
+	// What casts this spell?
 	await page.goto(`${base}/spells`);
 	await page.waitForSelector('.ag-row');
-	await page.getByTestId('spell-book-open').click();
-	await page.getByTestId('spell-book').waitFor();
-	await page.getByTestId('book-class').selectOption({ label: 'Mage' });
-	await page.getByTestId('book-level').fill('40');
-	await page.getByTestId('book-list').click();
-	await page.locator('[data-testid="spell-book"] .ag-row').first().waitFor();
-	await page.waitForTimeout(800);
-	console.log('book', (await page.getByTestId('book-count').innerText()).trim(),
-		await page.getByTestId('book-magery').inputValue(), await page.getByTestId('book-magery-level').inputValue());
-	await page.screenshot({ path: `${out}/spell-book.png` });
-	await page.getByTestId('book-close').click();
-
-	// What casts this spell?
 	await page.getByPlaceholder('Search...').fill('serpent scourge-hits');
 	await page.waitForTimeout(500);
 	const row = page.locator('.ag-row').first();

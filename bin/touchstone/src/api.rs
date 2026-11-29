@@ -49,10 +49,6 @@ pub fn router(state: Arc<AppState>) -> Router {
             post(class_race_builder::equip_route),
         )
         .route(
-            "/api/class-race-builder/spellbook",
-            post(class_race_builder::spellbook_route),
-        )
-        .route(
             "/api/monster-damage/calculate",
             post(monster_damage::calculate_route),
         )
@@ -83,7 +79,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/chests/{item}", get(chests::detail_route))
         .route("/api/spell-book/list", post(spell_tools::book_route))
         .route("/api/spell-book/class", post(spell_tools::class_route))
-        .route("/api/spell-book/copy-global", post(spell_tools::copy_route))
         .route(
             "/api/monsters/{number}/max-damage",
             get(detail::monster_max_damage),

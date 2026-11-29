@@ -68,12 +68,6 @@ describe('computed endpoints', () => {
 
 	it('builds the class/race builder requests', async () => {
 		expect(builderPath(9, 4)).toBe('/api/class-race-builder?class=9&race=4');
-		const f = vi.fn(async (_p: string, _i?: RequestInit) => res(200, { class: 0, race: 0 }));
-		const api = createApi(f as unknown as typeof fetch);
-		await api.builderSpellbook(9);
-		expect(f.mock.calls[0][0]).toBe('/api/class-race-builder/spellbook');
-		expect(f.mock.calls[0][1]?.method).toBe('POST');
-		expect(f.mock.calls[0][1]?.body).toBe('{"class":9}');
 	});
 
 	it('builds the spell tool requests', async () => {

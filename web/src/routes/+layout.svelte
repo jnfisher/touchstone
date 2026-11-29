@@ -19,7 +19,6 @@
 	import TopBar from '$lib/components/shell/TopBar.svelte';
 	import { getOptionsStore } from '$lib/options.svelte';
 	import { getSettingsStore } from '$lib/settings.svelte';
-	import SpellBookDialog from '$lib/components/SpellBookDialog.svelte';
 
 	let { children } = $props();
 
@@ -99,7 +98,6 @@
 			<button type="button" class="border-input hover:bg-accent h-6 rounded-md border px-2 text-xs" onclick={() => options.dismissNotice()}>OK</button>
 		</div>
 	{/if}
-	<SpellBookDialog />
 	<SearchPalette />
 	{#if options.pasteOpen}
 		<PasteDialog store={character} onclose={() => (options.pasteOpen = false)} />

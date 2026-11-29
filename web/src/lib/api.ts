@@ -384,15 +384,6 @@ export interface BuilderEquip {
 	race: number | null;
 }
 
-/** The Spellbook button: `no_magic` is MME's "No Magic" box, `open` opens the book at level 999. */
-export interface BuilderSpellbook {
-	action: 'nothing' | 'no_magic' | 'open';
-	class: number | null;
-	level: number | null;
-	magery: number | null;
-	magery_level: number | null;
-}
-
 /** `POST /api/spells/counters`: the spells and items that negate, dispel or kill a spell. */
 export interface CounterRow {
 	table: 'items' | 'spells';
@@ -460,11 +451,6 @@ export interface SpellBookList {
 export interface SpellBookClass {
 	magery_level: number | null;
 	magery: number | null;
-}
-export interface SpellBookCopy {
-	alignment: number | null;
-	level: string | null;
-	class: number | null;
 }
 
 /** `GET /api/abilities/{table}/{n}`: MME's ability text for a record, one line per printed slot. */
@@ -603,9 +589,6 @@ export function createApi(fetchFn: FetchFn = (...a) => fetch(...a)) {
 		async builderEquip(cls: number, race: number): Promise<BuilderEquip> {
 			return postJson('/api/class-race-builder/equip', { class: cls, race });
 		},
-		async builderSpellbook(cls: number): Promise<BuilderSpellbook> {
-			return postJson('/api/class-race-builder/spellbook', { class: cls });
-		},
 		async spellCounters(req: CountersRequest): Promise<Counters> {
 			return postJson('/api/spells/counters', req);
 		},
@@ -625,15 +608,6 @@ export function createApi(fetchFn: FetchFn = (...a) => fetch(...a)) {
 		},
 		async spellBookClass(cls: number): Promise<SpellBookClass> {
 			return postJson('/api/spell-book/class', { class: cls });
-		},
-		async spellBookCopy(req: {
-			filter_on: boolean;
-			alignment: number;
-			level_text: string;
-			class_index: number;
-			class: number;
-		}): Promise<SpellBookCopy> {
-			return postJson('/api/spell-book/copy-global', req);
 		},
 		async abilities(table: AbilityTable, n: number): Promise<Abilities> {
 			return getJson(abilitiesPath(table, n));

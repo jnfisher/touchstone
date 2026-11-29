@@ -214,35 +214,6 @@ async fn buttons_follow_the_selection() {
     )
     .await;
     assert_eq!(v, json!({"class": 3, "race": null}));
-    // fixtures/rules/class_race_builder.json spellbook-09: Bard, magery 4, level 2
-    let (_, v) = call(
-        &app,
-        "POST",
-        "/api/class-race-builder/spellbook",
-        Some(&json!({"class": 9})),
-    )
-    .await;
-    assert_eq!(
-        v,
-        json!({"action": "open", "class": 9, "level": 999, "magery": 4, "magery_level": 2})
-    );
-    // spellbook-01: Warrior has no magery
-    let (_, v) = call(
-        &app,
-        "POST",
-        "/api/class-race-builder/spellbook",
-        Some(&json!({"class": 1})),
-    )
-    .await;
-    assert_eq!(v["action"], "no_magic");
-    let (_, v) = call(
-        &app,
-        "POST",
-        "/api/class-race-builder/spellbook",
-        Some(&json!({"class": 0})),
-    )
-    .await;
-    assert_eq!(v["action"], "nothing");
 }
 
 #[tokio::test]

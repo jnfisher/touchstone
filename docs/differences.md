@@ -186,6 +186,9 @@ Planner on the character sheet is what the sheet offers instead. The notes below
   dialog sorted by chance (stable), so the order of equal chances may differ from the Windows ListView.
 - "Copy Chest to Clipboard" copies only the chances, one per line, as MME does (the item names are sub-items it does not read).
 - The Spell Book takes the character's magery from the global filter's class, not from items that grant magery.
+- The Spell Book is no longer a window: the character sheet's Spells section asks the same list for the sheet's own
+  class, level and alignment, so MME's free choice of class, magery and level in that window, "Use filter bar" and the
+  builder's Spellbook button have no counterpart.
 
 ## Chests tab (CH-001)
 

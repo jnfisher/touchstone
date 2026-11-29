@@ -350,6 +350,10 @@ Each row shows its differences from what the server compared it with, and the po
 item, since for a paired slot it may be the other ring or wrist. In the Sandbox "Wear" posts
 `/api/character/equip` with the slot; a realm sheet has the same popover without it, built from the
 character's mapped input (`GET /api/realm/characters/{id}/input`).
+The Spells section lists the learned spells as links and, on a button, the spells the sheet's own class
+can cast at its level (or at every level): `POST /api/spell-book/class` for the magery boxes the
+class sets, `POST /api/spell-book/list` for the numbers, then `POST /api/evaluate/spells` with
+`numbers` for the rows, in the grid and with the row menu the Spell Book window had.
 The Characters page is one list and a sheet: `characters.ts` merges the Sandbox's saved characters
 (and the open unsaved one) with the realm's into one grid with one filter bar, whose values live in
 the query string. A sheet has an address, `/character/sandbox` or `/character/realm/<id>`, one route

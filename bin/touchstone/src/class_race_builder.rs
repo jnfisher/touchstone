@@ -1,5 +1,5 @@
-//! The Classes/Races builder endpoints: the text of MME's Build view and the Equip and Spellbook
-//! buttons. The rules are `touchstone_rules::class_race_builder`; this module supplies the tables
+//! The Classes/Races builder endpoints: the text of MME's Build view and the Equip
+//! button. The rules are `touchstone_rules::class_race_builder`; this module supplies the tables
 //! and `gAvgLevelMaxSingleStat` and shapes the JSON.
 
 use std::sync::Arc;
@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use touchstone_rules::RulesError;
 use touchstone_rules::ability_text::AbilityEnv;
 use touchstone_rules::attack::{AttackEnv, EquippedGlobals};
-use touchstone_rules::class_race_builder::{self as builder, BuiltStep, Spellbook};
+use touchstone_rules::class_race_builder::{self as builder, BuiltStep};
 use touchstone_rules::stats::compute_avg_level_max_stats;
 
 use crate::calc::{ApiResult, Body, json, vb_error_text};
@@ -168,51 +168,4 @@ pub async fn equip_route(
         class: out.class,
         race: out.race,
     })
-}
-
-#[derive(Serialize)]
-struct SpellbookJson {
-    /// `nothing` (no class selected), `no_magic` (MME's "No Magic" box) or `open`.
-    action: &'static str,
-    class: Option<i32>,
-    level: Option<i32>,
-    magery: Option<i32>,
-    magery_level: Option<i32>,
-}
-
-/// The Spellbook button: what the spell book form is opened with.
-pub async fn spellbook_route(
-    State(state): State<Arc<AppState>>,
-    Body(sel): Body<Selection>,
-) -> ApiResult {
-    let loaded = state.current();
-    let out = match builder::spellbook(&loaded.world.classes, sel.class) {
-        Spellbook::Nothing => SpellbookJson {
-            action: "nothing",
-            class: None,
-            level: None,
-            magery: None,
-            magery_level: None,
-        },
-        Spellbook::NoMagic => SpellbookJson {
-            action: "no_magic",
-            class: None,
-            level: None,
-            magery: None,
-            magery_level: None,
-        },
-        Spellbook::Open {
-            class,
-            level,
-            magery,
-            magery_level,
-        } => SpellbookJson {
-            action: "open",
-            class: Some(class),
-            level: Some(level),
-            magery: Some(magery),
-            magery_level: Some(magery_level),
-        },
-    };
-    json(&out)
 }

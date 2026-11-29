@@ -36,7 +36,6 @@
 	} from '$lib/explorers';
 	import { openRoute } from '$lib/routeactions.svelte';
 	import { getOptionsStore } from '$lib/options.svelte';
-	import { spellBook } from '$lib/spellbook.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Chip } from '$lib/components/ui/chip';
 	import { pathForTarget } from '$lib/follow';
@@ -527,9 +526,6 @@
 			>
 				{detailHidden ? 'Show details' : 'Hide details'}
 			</button>
-			{#if slug === 'spells'}
-				<Button variant="outline" size="sm" onclick={() => spellBook.show()} data-testid="spell-book-open">Spell book</Button>
-			{/if}
 			{#if explorer.pending.length}
 				<span class="text-muted-foreground text-xs" data-testid="pending">
 					Needs a character, coming later: {explorer.pending.join(', ')}
