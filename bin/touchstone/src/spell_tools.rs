@@ -1,4 +1,5 @@
-//! The Spells explorer's lookups, the Spell Book window and chest contents (card P4-32).
+//! The Spells explorer's lookups, the lists of MME's Spell Book window (shown by the character
+//! sheet's Spells section since U-040d) and chest contents (card P4-32).
 //!
 //! The rules are `touchstone_rules::{spell_tools, spell_book, chests}`; this module reads the tables and
 //! shapes the JSON. Lists MME shows in its Results window (counters, what casts a spell) come back as rows the

@@ -305,10 +305,14 @@ pub(crate) fn only_ahead<T>(
     let mut held: HashSet<i32> = base.iter().filter_map(&record).collect();
     let mut out = Vec::new();
     for pass in passes {
+        let from = out.len();
         out.extend(
             pass.into_iter()
-                .filter(|e| record(e).is_some_and(|n| held.insert(n))),
+                .filter(|e| record(e).is_some_and(|n| !held.contains(&n))),
         );
+        // marked after the pass: a filter may list a record more than once (the maximum-effort
+        // weapon list has a row per attack), and a new record keeps all of its entries
+        held.extend(out[from..].iter().filter_map(&record));
     }
     out
 }
@@ -699,3 +703,27 @@ pub(crate) type Counts = BTreeMap<&'static str, u32>;
 
 /// A response's facets: the facet's name, then its counts.
 pub(crate) type Facets = BTreeMap<&'static str, Counts>;
+
+#[cfg(test)]
+mod tests {
+    use super::only_ahead;
+
+    // touchstone's own: an entry is (record, row), record 0 standing for a row without a record
+    #[test]
+    fn later_passes_add_whole_records_once() {
+        let record = |e: &(i32, char)| (e.0 > 0).then_some(e.0);
+        let base = [(1, 'a'), (0, 'p')];
+        let passes = vec![
+            // 1 is held; 2 is new and keeps both of its rows; a row without a record is the
+            // first pass's alone
+            vec![(1, 'a'), (2, 'a'), (2, 'b'), (0, 'p')],
+            // 2 came with an earlier pass; 3 is new
+            vec![(2, 'a'), (3, 'a')],
+        ];
+        assert_eq!(
+            only_ahead(&base, passes, record),
+            [(2, 'a'), (2, 'b'), (3, 'a')]
+        );
+        assert_eq!(only_ahead(&base, Vec::new(), record), []);
+    }
+}

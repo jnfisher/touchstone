@@ -3,6 +3,7 @@ import { kindLogic } from './components/detail/registry';
 import type { SpellFacts } from './detail';
 import { SAMPLE_SPELL_PANE } from './detail.samples';
 import {
+	durationText,
 	rangeText,
 	spellActionList,
 	spellFacts,
@@ -21,6 +22,13 @@ describe('spell detail', () => {
 	it('writes a range', () => {
 		expect(rangeText({ min: 5, max: 5 })).toBe('5');
 		expect(rangeText({ min: 5, max: 9 })).toBe('5 - 9');
+	});
+
+	it('writes a duration', () => {
+		// the level picker's duration is the unraised one, so 0 is an instant spell and 1 is one round
+		expect(durationText(0)).toBe('Instant');
+		expect(durationText(1)).toBe('1 round');
+		expect(durationText(6)).toBe('6 rounds');
 	});
 
 	it('builds the tiles in order', () => {

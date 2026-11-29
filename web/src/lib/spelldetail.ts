@@ -10,6 +10,7 @@ export function rangeText(r: { min: number; max: number }): string {
 }
 
 export function durationText(rounds: number): string {
+	if (rounds === 1) return '1 round';
 	return rounds > 0 ? `${rounds} rounds` : 'Instant';
 }
 

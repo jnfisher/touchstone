@@ -295,7 +295,7 @@ impl CharacterDto {
         rows: &[touchstone_rules::game_text::ListRow],
     ) -> Result<(), String> {
         let (carried, stash) = touchstone_rules::item_manager::saved_stacks(rows)
-            .map_err(|e| format!("cannot save the Item Manager: {e}"))?;
+            .map_err(|e| format!("cannot record what the character carries: {e}"))?;
         let conv = |v: Vec<ItemStack>| -> Vec<StackDto> {
             v.into_iter()
                 .map(|s| StackDto {
@@ -488,7 +488,8 @@ pub struct StateJson {
 }
 
 /// The `Tag`s of `lblInvenCharStat` (0 while empty) and the `nGlobalChar*` / `nGlobalAttack*` values
-/// that frmHitCalc, frmSwingCalc and frmBSCalc read, so the page does not recompute them.
+/// that MME's calculator windows read (frmHitCalc; its frmSwingCalc and frmBSCalc have no page
+/// since U-003a), so the page does not recompute them.
 #[derive(Serialize)]
 struct CalcJson {
     stat_tags: Vec<f64>,
