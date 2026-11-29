@@ -203,6 +203,9 @@ def load_style(path):
         raise UsageError(f"{path}: needs prefix, negative and scaffolds")
     if not isinstance(s["scaffolds"], dict) or "other" not in s["scaffolds"]:
         raise UsageError(f"{path}: scaffolds.other is missing")
+    redo = s.setdefault("describe", {})
+    if not isinstance(redo, dict) or not all(k.isdigit() and isinstance(v, str) for k, v in redo.items()):
+        raise UsageError(f"{path}: describe maps item numbers to text")
     return s
 
 
@@ -212,8 +215,11 @@ def build_prompt(style, item):
     scaffold = sc.get(key) or sc.get(key.split(":")[0]) or sc["other"]
     # str.replace, not format: names may hold braces.
     parts = [style["prefix"], scaffold.replace("{name}", item.name)]
-    if item.description:
-        parts.append(item.description)
+    # Some look texts ask for what the prefix forbids ("take both your hands to lift"); the
+    # model follows the description, so those items get their own wording.
+    description = style.get("describe", {}).get(str(item.number), item.description)
+    if description:
+        parts.append(description)
     return " ".join(p for p in parts if p), style["negative"]
 
 
