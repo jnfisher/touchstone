@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { Info } from './api';
-import { infoLines, isQuicksilver, profileBadge, profileBadgeTitle, profileLines, versionLabel } from './info';
+import {
+	infoLines,
+	isQuicksilver,
+	profileBadge,
+	profileBadgeTitle,
+	profileLines,
+	sourceLabel,
+	statusLabel,
+	statusState,
+	versionLabel
+} from './info';
 
 const base: Info = {
 	counts: { rooms: 12000, items: 3000 },
@@ -57,5 +67,28 @@ describe('rules profile', () => {
 			{ label: 'Balance overrides', value: 'crit_knee, scalecap' }
 		]);
 		expect(profileLines(stock).map((l) => l.value)).toEqual(['Stock', 'auto', 'none', 'none']);
+	});
+});
+
+describe('status control', () => {
+	const quiet = { info: undefined, error: undefined, reloading: false, reloadError: undefined };
+	it('reads the state of the data source', () => {
+		// a reload in progress wins over whatever the last one said
+		expect(statusState({ ...quiet, info: qs, reloading: true, reloadError: 'locked' })).toBe('reloading');
+		expect(statusState({ ...quiet, reloading: true })).toBe('reloading');
+		expect(statusState({ ...quiet, error: 'HTTP 502' })).toBe('error');
+		expect(statusState(quiet)).toBe('loading');
+		expect(statusState({ ...quiet, info: qs, reloadError: 'locked' })).toBe('error');
+		expect(statusState({ ...quiet, info: qs })).toBe('ok');
+		// a failed poll keeps the last good read on screen, so it is not an error yet
+		expect(statusState({ ...quiet, info: qs, error: 'HTTP 502' })).toBe('ok');
+	});
+	it('labels the status control', () => {
+		expect(statusLabel(qs, 'ok')).toBe(profileBadge(qs));
+		expect(statusLabel(stock, 'error')).toBe('Stock');
+		expect(statusLabel(undefined, 'loading')).toBe('Connecting...');
+		expect(statusLabel(undefined, 'error')).toBe('No data');
+		expect(sourceLabel(base)).toBe('Database file');
+		expect(sourceLabel({ ...base, source: { kind: 'silvermere', path: '/srv/game.db' } })).toBe('Live realm');
 	});
 });

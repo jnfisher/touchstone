@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The header's active-character picker: a searchable list of the realm's characters plus the Sandbox. What
+	// The top bar's active-character picker: a searchable list of the realm's characters plus the Sandbox. What
 	// the rest of the app calls "the character" is whichever is picked here.
 	import { getActiveCharacter } from '$lib/character.svelte';
 	import { getRealmStore } from '$lib/realm.svelte';
@@ -34,23 +34,23 @@
 
 <svelte:window onclick={onWindowClick} />
 
-<div class="relative" bind:this={box} data-testid="active-picker">
+<div class="relative min-w-0" bind:this={box} data-testid="active-picker">
 	<button
 		type="button"
-		class="bg-background border-input hover:bg-accent flex h-8 max-w-80 items-center gap-2 rounded-md border px-3 text-sm"
+		class="bg-background border-input hover:bg-accent flex h-8 max-w-full items-center sm:max-w-80 gap-2 rounded-md border px-3 text-sm"
 		aria-haspopup="listbox"
 		aria-expanded={open}
 		data-testid="active-picker-button"
 		onclick={() => (open = !open)}
 	>
-		<span class="text-muted-foreground text-xs">Active</span>
+		<span class="text-muted-foreground hidden text-xs sm:inline">Active</span>
 		<span class="truncate font-medium" data-testid="active-label">
 			{#if current}{fullName(current)} <span class="text-muted-foreground font-normal">{current.race_name} {current.class_name} L{current.level}</span>{:else if active.choice.kind === 'realm'}Loading...{:else}{sandboxLabel}{sandboxName ? `: ${sandboxName}` : ''}{/if}
 		</span>
 		<span aria-hidden="true" class="text-muted-foreground">&#9662;</span>
 	</button>
 	{#if open}
-		<div class="bg-popover text-popover-foreground absolute top-full left-0 z-50 mt-1 w-96 max-w-[90vw] rounded-md border p-2 shadow-md" data-testid="active-picker-panel">
+		<div class="bg-popover text-popover-foreground absolute top-full right-0 z-50 mt-1 w-96 max-w-[calc(100vw-5rem)] rounded-md border p-2 shadow-md" data-testid="active-picker-panel">
 			<input
 				bind:this={input}
 				bind:value={text}

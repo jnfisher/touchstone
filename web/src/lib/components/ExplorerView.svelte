@@ -404,6 +404,7 @@
 		</span>
 		<input
 			type="search"
+			data-list-filter
 			placeholder="Search..."
 			aria-label="Search {title}"
 			bind:value={search}

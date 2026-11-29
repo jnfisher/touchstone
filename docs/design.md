@@ -220,10 +220,13 @@ Debug builds and tests serve `web/build` from disk if present and do not need No
 
 SvelteKit in SPA mode, TypeScript, Tailwind, shadcn-svelte for chrome, AG Grid Community for
 every list (column filters, multi-sort, resize, pinning, virtual scrolling, copy). Dark by
-default with a light toggle. Layout follows MME: one tab per explorer (Weapons, Armour, Spells,
-Monsters, Shops, Items, Races, Classes, Rooms, Character, Compare), keyboard shortcuts F1 to F11, a
-detail pane beside each list, and a compare pane. Columns, filters and the meaning of each value
-copy MME one to one; the look is modern.
+default with a light toggle. The frame is a left rail of five groups (Gear, World, Lore, You,
+Tools) from 1024 px and a bottom bar with the same groups below it, each group opening a sheet
+with its sections; both are drawn from `web/src/lib/nav.ts`, and every entry is a plain link. One
+top bar holds the active character and the data-source status control (rules profile, database
+version and row counts, and the reload of a live database). There are no F-key bindings; `/`
+focuses the list filter. Each list has a detail pane beside it, and there is a compare pane.
+Columns, filters and the meaning of each value copy MME one to one; the look is modern.
 
 ## Deployment
 

@@ -1,5 +1,5 @@
-// Local smoke test, not run in CI: loads every explorer tab against a running `touchstone serve`
-// and checks the grid is populated, a record selects, and the arrow keys move the selection.
+// Local smoke test, not run in CI: opens every explorer list from the rail against a running
+// `touchstone serve` and checks the grid is populated, a record selects, and the arrow keys move the selection.
 //   node web/scripts/smoke.cjs [baseUrl]   (default http://127.0.0.1:8370)
 const { chromium } = require('playwright');
 
@@ -13,11 +13,11 @@ async function main() {
 	page.on('pageerror', (e) => errors.push(String(e)));
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
-	// Reaching the page by tab key (F1..F9) also checks the shortcuts.
+	// Reaching each page through the rail also checks its links.
 	await page.goto(`${base}/weapons`);
 	let failed = false;
 	for (const [i, tab] of tabs.entries()) {
-		if (i > 0) await page.keyboard.press(`F${i + 1}`);
+		if (i > 0) await page.getByTestId(`rail-${tab}`).click();
 		await page.waitForURL(`**/${tab}`);
 		await page.waitForSelector('.ag-row', { timeout: 20000 });
 		const rendered = await page.locator('.ag-row').count();
@@ -37,7 +37,7 @@ async function main() {
 		console.log(`${ok ? 'ok  ' : 'FAIL'} ${tab.padEnd(8)} ${count.padEnd(16)} rendered=${rendered} "${first}" -> "${second}" [${headers.join(' | ')}]`);
 	}
 	// Selection is kept per tab.
-	await page.keyboard.press('F1');
+	await page.getByTestId('rail-weapons').click();
 	await page.waitForURL('**/weapons');
 	await page.waitForSelector('.ag-row-selected');
 	console.log('ok   weapons selection restored');

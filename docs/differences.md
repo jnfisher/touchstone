@@ -250,12 +250,12 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
   applies: Calculate Reachability, the two monster damage calculations and Clear Calculated Monster Dmg in the
   Monsters list's "Calculate" menu; Clear Learned Spells and Reset All Character Fields as the Sandbox's "Clear
   learned spells" and "Reset character" buttons, beside "Import from game text" (Paste Character); Remove All Filters
-  as "Clear all filters" on the global filter bar; Settings behind the header's button; the two checked items as
+  as "Clear all filters" on the global filter bar; Settings behind the rail's button; the two checked items as
   ticks in the Settings dialog, saved with its Save instead of on click; the Spell Book as a button on the Spells
   list. The bullets below describe the actions, which are unchanged. The two Sandbox buttons are disabled while a
   realm character is the active one: the actions edit the active character, which is then not the Sandbox's.
-- Not ported: Import Character from NMR, Export Character to NMR and Reload MME. The header's refresh button reads a
-  live game database again.
+- Not ported: Import Character from NMR, Export Character to NMR and Reload MME. The status control's Reload game
+  data button reads a live game database again.
 - Reset All Character Fields does not ask "Unload character file first (no save)?". The browser autosaves the open
   character, so a reset that stayed linked to the file would overwrite it; the port always starts a blank, unsaved
   character and leaves the stored file alone (MME's Yes answer). The other two questions are kept. MME asks the
@@ -272,8 +272,11 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
 - Back/forward history keeps the tab and the record selected on it. MME keeps only a back stack of 50 tabs (mouse
   back button); the port adds a forward direction, Alt+Left/Alt+Right and toolbar buttons. A move replaces the browser
   history entry, so the browser's back button keeps its own list.
-- The data version (`LoadInfo`'s version label, creation date, NMR version) is shown in an info popover, with the row
-  counts. MME's "this database lacks features" warnings for old NMR versions are not shown.
+- The data version (`LoadInfo`'s version label, creation date, NMR version), the row counts and the reload of a live
+  database are in the top bar's status control. MME's "this database lacks features" warnings for old NMR versions
+  are not shown.
+- MME's F1 to F12 tab keys are not bound (U-010b): F5 and F11 belong to the browser. The sections are links in the
+  left rail, or in the bottom bar's sheets on a narrow screen, and `/` focuses the list's search box.
 
 ## Quicksilver: rest and meditate regeneration (Q-008)
 

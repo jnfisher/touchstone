@@ -1,4 +1,4 @@
-// Local helper, not run in CI: dark screenshots of the rules-profile badge, the info popover and the
+// Local helper, not run in CI: dark screenshots of the status control, its popover and the
 // Monsters pane against a running `touchstone serve`.
 //   node web/scripts/profile-shots.cjs <baseUrl> <outDir> <prefix: qs|stock>
 const { chromium } = require('playwright');
@@ -21,11 +21,12 @@ const character = process.argv[5] ?? 'Warrior50';
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
 	await page.goto(`${base}/monsters`);
+	// the control is there from the start and reads "Connecting..." until the server has answered
+	await page.locator('[data-testid=status-control][data-state=ok]').waitFor();
 	const badge = page.getByTestId('profile-badge');
-	await badge.waitFor();
 	console.log('badge:', (await badge.innerText()).trim());
 	await page.waitForSelector('.ag-row');
-	await page.getByTestId('info-button').click();
+	await page.getByTestId('status-control').click();
 	await page.getByTestId('info-popover').waitFor();
 	await page.getByTestId('profile-lines').waitFor();
 	await page.waitForTimeout(300);

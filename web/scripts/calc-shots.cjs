@@ -18,8 +18,7 @@ async function hitShots(browser, theme, errors) {
 	page.on('pageerror', (e) => errors.push(String(e)));
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	await page.goto(`${base}/weapons`);
-	await page.getByTestId('calc-menu').click();
-	await page.getByTestId('calc-link-hit').click();
+	await page.getByTestId('rail-tool-hit').click();
 	await page.getByTestId('calc-hit').waitFor();
 	await page.getByTestId('hit-stats').waitFor();
 	// Pick a real monster through the picker, as a person would.
@@ -50,8 +49,7 @@ async function simShots(browser, errors) {
 	page.on('pageerror', (e) => errors.push(String(e)));
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	await page.goto(`${base}/weapons`);
-	await page.getByTestId('calc-menu').click();
-	await page.getByTestId('calc-link-monster-sim').click();
+	await page.getByTestId('rail-tool-monster-sim').click();
 	await page.getByTestId('calc-monster-sim').waitFor();
 	await page.getByTestId('sim-monster').click();
 	await page.getByTestId('sim-monster').fill('adult red dragon');
@@ -101,10 +99,9 @@ async function simShots(browser, errors) {
 	page.on('pageerror', (e) => errors.push(String(e)));
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	const shot = (name) => page.screenshot({ path: path.join(out, `${name}.png`) });
-	// Reach the calculator through the shell's menu, as a person would.
+	// Reach the calculator through the rail, as a person would.
 	await page.goto(`${base}/weapons`);
-	await page.getByTestId('calc-menu').click();
-	await page.getByTestId('calc-link-exp').click();
+	await page.getByTestId('rail-tool-exp').click();
 	await page.getByTestId('calc-exp').waitFor();
 	await page.getByTestId('exp-class').selectOption({ label: 'Mage' });
 	await page.getByTestId('exp-race').selectOption({ label: 'Dwarf' });

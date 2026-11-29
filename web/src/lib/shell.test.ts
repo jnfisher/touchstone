@@ -8,8 +8,9 @@ const raw = import.meta.glob<string>('/src/**/*.{svelte,ts}', {
 	eager: true
 });
 
+// controls-legacy.ts lists files by name and keeps the names of deleted ones on purpose, so it is not a source here.
 const sources = Object.entries(raw)
-	.filter(([path]) => !path.endsWith('.test.ts'))
+	.filter(([path]) => !path.endsWith('.test.ts') && path !== '/src/lib/controls-legacy.ts')
 	.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 
 /** The sources that contain `needle` (a string) or match it (a pattern). */
@@ -32,6 +33,42 @@ describe('app shell', () => {
 		];
 		for (const needle of gone) {
 			expect(having(needle), `${String(needle)} is still in`).toEqual([]);
+		}
+	});
+
+	it('the layout has its landmarks', () => {
+		const layout = raw['/src/routes/+layout.svelte'];
+		for (const needle of ['data-testid="rail"', 'data-testid="bottom-bar"', 'data-testid="top-bar"', 'id="main"']) {
+			expect(layout, needle).toContain(needle);
+		}
+		// one navigation landmark for the rail and one for the bottom bar
+		expect(layout.split('aria-label="Sections"')).toHaveLength(3);
+	});
+
+	it('the old chrome is gone', () => {
+		const gone: string[] = [
+			'Profile' + 'Badge',
+			'Info' + 'Popover',
+			'Refresh' + 'Button',
+			// quoted: the Monsters list's own "monster-calc-menu" stays
+			'"calc' + '-menu"',
+			'calc' + '-link-',
+			'data-testid="' + 'tabs"',
+			'info' + '-button',
+			'h-' + 'screen'
+		];
+		for (const needle of gone) {
+			expect(having(needle), `${needle} is still in`).toEqual([]);
+		}
+	});
+
+	it('no section keys', () => {
+		expect(having(new RegExp('section' + 'ForKey|key' + 'ForSection|key' + 'Lines'))).toEqual([]);
+	});
+
+	it('the rail and the bar draw the same groups', () => {
+		for (const file of ['Rail.svelte', 'BottomBar.svelte']) {
+			expect(raw[`/src/lib/components/shell/${file}`], file).toContain('NAV_GROUPS');
 		}
 	});
 });
