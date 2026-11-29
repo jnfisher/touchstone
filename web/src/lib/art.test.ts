@@ -196,6 +196,23 @@ describe("wiring", () => {
       expect(text).toContain(`@lucide/svelte/icons/${g}'`);
   });
 
+  it("ItemArt zooms on click when asked: a labelled button, a dialog with a close X", () => {
+    const text = src("ItemArt.svelte");
+    expect(text).toContain("zoom = false");
+    expect(text).toContain('data-testid="item-art-zoom"');
+    expect(text).toContain("cursor-zoom-in");
+    expect(text).toContain("<Dialog.Root bind:open={zoomed}>");
+    expect(text).toContain("<Dialog.Title");
+    expect(text).toContain('data-testid="item-art-close"');
+    expect(text).toContain('aria-label="Close"');
+  });
+
+  it("only the detail view zooms: the slot grid's art is inside a button, the popover closes on leave", () => {
+    expect(src("DetailView.svelte")).toMatch(/<ItemArt[^>]*\bzoom\b[^>]*name=\{header\.name\}/);
+    expect(src("SlotGrid.svelte")).not.toMatch(/<ItemArt[^>]*\bzoom\b/);
+    expect(src("ItemHover.svelte")).not.toMatch(/<ItemArt[^>]*\bzoom\b/);
+  });
+
   it("the detail view and the popover show ItemArt", () => {
     expect(src("DetailView.svelte")).toContain("<ItemArt");
     expect(src("ItemHover.svelte")).toContain("<ItemArt");

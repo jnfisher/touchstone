@@ -89,7 +89,7 @@
 </script>
 
 {#snippet itemMedia()}
-	<ItemArt {number} kind={kindOfFacts(pane?.item)} size={mode === 'page' ? 'xl' : 'lg'} />
+	<ItemArt {number} kind={kindOfFacts(pane?.item)} size={mode === 'page' ? 'xl' : 'lg'} zoom name={header.name} />
 {/snippet}
 
 <article

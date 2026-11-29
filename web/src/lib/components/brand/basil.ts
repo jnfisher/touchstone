@@ -77,3 +77,9 @@ export const POSE_PARTS: Record<Pose, Part[]> = {
 		...LOUPE_RAISED
 	]
 };
+
+/**
+ * Below this many pixels the painted Basil turns to mush, so smaller sizes keep the hand-drawn SVG above (the
+ * search palette's 20 px icon); the mark, favicon and app icon stay SVG at every size.
+ */
+export const PAINTING_MIN_PX = 32;

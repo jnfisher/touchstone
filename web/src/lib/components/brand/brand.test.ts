@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
-import { BRAND, BRAND_HEX, FEET, POSES, POSE_PARTS, STONE_PATH, STREAK_PATH } from './basil';
+import { BRAND, BRAND_HEX, FEET, PAINTING_MIN_PX, POSES, POSE_PARTS, STONE_PATH, STREAK_PATH } from './basil';
 import { Basil, Mark, Wordmark } from './index';
 // Vitest runs in Node with no DOM: the standalone files and the "no literal colour" rule are checked as
 // text, and what the props do is checked on the server-rendered markup.
@@ -106,11 +106,33 @@ describe('brand', () => {
 		expect(named).toContain('width="2rem" height="2rem"');
 		expect(named).not.toContain('aria-hidden');
 
-		expect(render(Basil, { props: {} }).body).toContain('data-pose="assaying"');
-		expect(render(Basil, { props: {} }).body).toContain('width="96" height="96"');
-		expect(render(Basil, { props: { title: 'Basil' } }).body).toContain('<title>Basil</title>');
+		// From PAINTING_MIN_PX up, Basil is the painting for the pose; a number below it gets the drawing.
+		const painting = render(Basil, { props: {} }).body;
+		expect(painting).toMatch(/<img\b/);
+		expect(painting).toContain('data-slot="basil"');
+		expect(painting).toContain('data-pose="assaying"');
+		expect(painting).toContain('width="96" height="96"');
+		expect(painting).toContain('alt=""');
+		expect(painting).toContain('aria-hidden="true"');
+		expect(painting).not.toContain('<svg');
+		const namedPainting = render(Basil, { props: { title: 'Basil' } }).body;
+		expect(namedPainting).toContain('alt="Basil"');
+		expect(namedPainting).not.toContain('aria-hidden');
+		expect(render(Basil, { props: { size: PAINTING_MIN_PX } }).body).toMatch(/<img\b/);
+		expect(render(Basil, { props: { size: '4rem' } }).body).toMatch(/<img\b/);
+		expect(render(Basil, { props: { size: PAINTING_MIN_PX - 1 } }).body).toMatch(/<svg\b/);
 		for (const pose of POSES) {
-			const out = render(Basil, { props: { pose } }).body;
+			const img = render(Basil, { props: { pose, size: 72 } }).body;
+			expect(img, pose).toContain(`data-pose="${pose}"`);
+			expect(img, pose).toMatch(new RegExp(`src="[^"]*${pose}[^"]*\\.webp"`));
+			// Only the working pose moves.
+			expect(img.includes('basil-working'), pose).toBe(pose === 'working');
+		}
+
+		const small = { size: 20 };
+		expect(render(Basil, { props: { ...small, title: 'Basil' } }).body).toContain('<title>Basil</title>');
+		for (const pose of POSES) {
+			const out = render(Basil, { props: { pose, ...small } }).body;
 			expect(out, pose).toContain(`data-pose="${pose}"`);
 			// Later shapes paint over earlier ones: feet under the stone, the face and the loupe on top.
 			const order = [

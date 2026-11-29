@@ -30,6 +30,9 @@
 	import Package from '@lucide/svelte/icons/package';
 	import Scroll from '@lucide/svelte/icons/scroll';
 	import Box from '@lucide/svelte/icons/box';
+	import XIcon from '@lucide/svelte/icons/x';
+	import { Button } from '$lib/components/ui/button';
+	import * as Dialog from '$lib/components/ui/dialog';
 	import { ART_SIZES, artToShow, glyphFor, type ArtFailure, type ArtKind, type ArtSize, type Glyph } from '$lib/art';
 	import { getArtStore } from '$lib/art.svelte';
 
@@ -37,8 +40,21 @@
 		number,
 		kind,
 		size = 'md',
+		zoom = false,
+		name,
 		class: className = ''
-	}: { number: number; kind?: ArtKind; size?: ArtSize; class?: string } = $props();
+	}: {
+		number: number;
+		kind?: ArtKind;
+		size?: ArtSize;
+		/** Click (or Enter) to see the picture large over the page. Off where the art sits inside another control. */
+		zoom?: boolean;
+		/** The item's name, for the enlarged picture's label. */
+		name?: string;
+		class?: string;
+	} = $props();
+
+	let zoomed = $state(false);
 
 	const ICONS: Record<Glyph, typeof Box> = {
 		'hammer': Hammer,
@@ -94,18 +110,58 @@
 {#if url}
 	<!-- A new element for each picture: a reused <img> keeps showing the last item's picture until the next arrives. -->
 	{#key url}
-		<img
-			src={url}
-			alt=""
-			width={px}
-			height={px}
-			loading="lazy"
-			decoding="async"
-			data-testid="item-art"
-			data-art="image"
-			class="bg-muted shrink-0 rounded-md object-cover {sizeClass} {className}"
-			onerror={() => broken(url)}
-		/>
+		{#snippet picture()}
+			<img
+				src={url}
+				alt=""
+				width={px}
+				height={px}
+				loading="lazy"
+				decoding="async"
+				data-testid="item-art"
+				data-art="image"
+				class="bg-muted shrink-0 rounded-md object-cover {sizeClass} {zoom ? '' : className}"
+				onerror={() => broken(url)}
+			/>
+		{/snippet}
+		{#if zoom}
+			<Button
+				variant="ghost"
+				data-testid="item-art-zoom"
+				aria-label={name ? `Enlarge the picture of ${name}` : 'Enlarge the picture'}
+				class="h-auto cursor-zoom-in border-0 p-0 hover:bg-transparent {className}"
+				onclick={() => (zoomed = true)}
+			>
+				{@render picture()}
+			</Button>
+			<Dialog.Root bind:open={zoomed}>
+				<Dialog.Content
+					data-testid="item-art-zoomed"
+					aria-describedby={undefined}
+					class="w-[min(90vw,85dvh,768px)] max-w-none gap-0 bg-transparent p-0 shadow-none ring-0"
+				>
+					<Dialog.Title class="sr-only">{name ?? 'Item picture'}</Dialog.Title>
+					<!-- The X, Esc and a click on the dimmed page close it. -->
+					<img
+						src={url}
+						alt={name ?? ''}
+						class="bg-muted aspect-square w-full rounded-xl object-cover shadow-2xl"
+					/>
+					<Button
+						variant="outline"
+						size="icon-lg"
+						data-testid="item-art-close"
+						aria-label="Close"
+						class="bg-background/80 absolute top-2 right-2 rounded-full shadow-md backdrop-blur"
+						onclick={() => (zoomed = false)}
+					>
+						<XIcon class="size-5" />
+					</Button>
+				</Dialog.Content>
+			</Dialog.Root>
+		{:else}
+			{@render picture()}
+		{/if}
 	{/key}
 {:else}
 	{@const Icon = ICONS[glyph]}

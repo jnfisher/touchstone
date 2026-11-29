@@ -86,6 +86,7 @@ mod disk {
             Some("json") => "application/json",
             Some("svg") => "image/svg+xml",
             Some("png") => "image/png",
+            Some("webp") => "image/webp",
             Some("ico") => "image/x-icon",
             Some("woff2") => "font/woff2",
             Some("txt") => "text/plain; charset=utf-8",
@@ -129,6 +130,11 @@ mod disk {
             assert_eq!(res.status(), StatusCode::OK);
             assert_eq!(res.headers()[header::CONTENT_TYPE], "text/javascript");
             assert_eq!(body_of(res).await, b"export {};");
+
+            // The painted mascot is WebP; the browser will not draw an image sent as octet-stream.
+            std::fs::write(dir.path().join("_app/basil.webp"), b"RIFF").unwrap();
+            let res = respond(dir.path(), "/_app/basil.webp").await;
+            assert_eq!(res.headers()[header::CONTENT_TYPE], "image/webp");
 
             for path in ["/api/nope", "/api", "/../index.html"] {
                 let res = respond(dir.path(), path).await;
