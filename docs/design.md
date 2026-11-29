@@ -392,7 +392,7 @@ at 1024 px; below it the bottom bar holds the five groups. `web/src/lib/phone.te
 that can be read from source (no fixed width wider than a phone, fixed grid tracks behind a breakpoint,
 dynamic viewport units, a sheet for every split, the safe area).
 
-**Browser check.** Not written yet (U-053).
+**Browser check.** `tools/ui-check.sh` opens every page in dark and light at desktop and phone width and walks a few fixed flows; see "Browser check (manual)" in `docs/testing.md`.
 
 ## Deployment
 

@@ -1,0 +1,46 @@
+{
+  "known": [
+    {
+      "view": "desktop-dark",
+      "page": "character",
+      "check": "axe:color-contrast",
+      "reason": "11px muted text in the sheet falls under 4.5:1 in the dark theme"
+    },
+    {
+      "view": "desktop-dark",
+      "page": "sandbox",
+      "check": "axe:color-contrast",
+      "reason": "11px muted text in the sheet falls under 4.5:1 in the dark theme"
+    },
+    {
+      "view": "*",
+      "page": "tool-weapon-sim",
+      "check": "axe:aria-required-children",
+      "reason": "the tab list on the Weapon Simulator holds no tab children"
+    },
+    {
+      "view": "desktop-light",
+      "page": "tool-weapon-sim",
+      "check": "axe:color-contrast",
+      "reason": "the positive-tinted badge text is under 4.5:1 in the light theme"
+    },
+    {
+      "view": "*",
+      "page": "tool-hit",
+      "check": "axe:color-contrast",
+      "reason": "the muted caption of a disabled (half-opacity) group is under 4.5:1"
+    },
+    {
+      "view": "*",
+      "page": "tool-hit",
+      "check": "axe:label",
+      "reason": "the five damage boxes of the Hit calculator have no accessible name"
+    },
+    {
+      "view": "*",
+      "page": "tool-exp",
+      "check": "axe:scrollable-region-focusable",
+      "reason": "the Exp calculator result list scrolls but takes no keyboard focus"
+    }
+  ]
+}

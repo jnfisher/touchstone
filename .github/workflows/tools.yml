@@ -1,5 +1,6 @@
 name: tools
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "tools/**"
@@ -15,3 +16,50 @@ jobs:
         with:
           python-version: "3.13"
       - run: python3 -I -m unittest discover -s tools -p 'test_*.py'
+  ui-check:
+    # Manual only: a browser never runs in PR CI (CLAUDE.md rule 7).
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      # Same cache key as the rust job in ci.yml: the converted stock database.
+      - name: Stock database cache
+        id: mdb
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/touchstone/mdb
+          key: stock-mdb-eba20f06af8dc08df755eb6dcd9763b023794f12e809cbab6762236d64d7345f
+      - name: Convert the stock database
+        if: steps.mdb.outputs.cache-hit != 'true'
+        run: |
+          # apt on the runner at times cannot resolve the Ubuntu mirrors for an hour or more. The
+          # same three packages are then taken from another mirror and checked against their sha256.
+          if ! sudo apt-get install -y --no-install-recommends mdbtools; then
+            dir="$(mktemp -d)"
+            base="https://mirrors.kernel.org/ubuntu/pool/universe/m/mdbtools"
+            ver="1.0.0+dfsg-1.2ubuntu1_amd64"
+            while read -r sum name; do
+              curl -fsSL --retry 3 -o "$dir/$name.deb" "$base/${name}_$ver.deb"
+              echo "$sum  $dir/$name.deb" | sha256sum -c -
+            done <<'DEBS'
+          c1572263501841288014a1d160645ad87093b3b8c9bd419645b03566e24b90e7 libmdb3t64
+          5f8ecf104cf108d9af529978518c28eb0cce5f330603c54b93b5a30a6b5fc351 libmdbsql3t64
+          b1abc8087ad327543b70f96b9a6eeb3f37154dd2d6040d6d170a9a14637e4be2 mdbtools
+          DEBS
+            sudo dpkg -i "$dir"/libmdb3t64.deb "$dir"/libmdbsql3t64.deb "$dir"/mdbtools.deb
+          fi
+          tools/mdb-fetch.sh
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: UI_CHECK_INSTALL=1 tools/ui-check.sh "$RUNNER_TEMP/ui-check"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ui-check
+          path: ${{ runner.temp }}/ui-check
+          retention-days: 7

@@ -1,0 +1,159 @@
+{
+  "views": [
+    {
+      "name": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark"
+    },
+    {
+      "name": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light"
+    },
+    {
+      "name": "phone-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark"
+    },
+    {
+      "name": "phone-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light"
+    }
+  ],
+  "pages": [
+    {
+      "name": "weapons",
+      "path": "/weapons",
+      "wait": "filter-bar"
+    },
+    {
+      "name": "armour",
+      "path": "/armour",
+      "wait": "filter-bar"
+    },
+    {
+      "name": "items",
+      "path": "/items",
+      "wait": "filter-bar"
+    },
+    {
+      "name": "chests",
+      "path": "/chests",
+      "wait": "chests-tab"
+    },
+    {
+      "name": "monsters",
+      "path": "/monsters",
+      "wait": "filter-bar"
+    },
+    {
+      "name": "shops",
+      "path": "/shops",
+      "wait": "filter-bar"
+    },
+    {
+      "name": "rooms",
+      "path": "/rooms",
+      "wait": "rooms-tab"
+    },
+    {
+      "name": "spells",
+      "path": "/spells",
+      "wait": "filter-bar"
+    },
+    {
+      "name": "classes",
+      "path": "/classes",
+      "wait": "filter-bar"
+    },
+    {
+      "name": "races",
+      "path": "/races",
+      "wait": "filter-bar"
+    },
+    {
+      "name": "character",
+      "path": "/character",
+      "wait": "character-tab"
+    },
+    {
+      "name": "compare",
+      "path": "/compare",
+      "wait": "compare-page"
+    },
+    {
+      "name": "tools",
+      "path": "/tools",
+      "wait": "tools-hub"
+    },
+    {
+      "name": "tool-weapon-sim",
+      "path": "/tools/weapon-sim",
+      "wait": "calc-weapon-sim"
+    },
+    {
+      "name": "tool-gear-plan",
+      "path": "/tools/gear-plan",
+      "wait": "calc-gear-plan"
+    },
+    {
+      "name": "tool-hit",
+      "path": "/tools/hit",
+      "wait": "calc-hit"
+    },
+    {
+      "name": "tool-exp",
+      "path": "/tools/exp",
+      "wait": "calc-exp"
+    },
+    {
+      "name": "tool-monster-sim",
+      "path": "/tools/monster-sim",
+      "wait": "calc-monster-sim"
+    },
+    {
+      "name": "settings",
+      "path": "/settings",
+      "wait": "settings-page"
+    },
+    {
+      "name": "room",
+      "path": "/rooms/1/224",
+      "wait": "room-title"
+    },
+    {
+      "name": "map",
+      "path": "/map?map=1&room=224",
+      "wait": "map-page"
+    },
+    {
+      "name": "sandbox",
+      "path": "/character/sandbox",
+      "wait": "character-tab"
+    }
+  ],
+  "uses": [
+    "rail",
+    "top-bar",
+    "bottom-bar",
+    "detail",
+    "detail-name",
+    "detail-sheet",
+    "action-",
+    "facet-",
+    "search-palette",
+    "search-input",
+    "search-results",
+    "slot-",
+    "sheet-planner",
+    "gear-slots",
+    "room-title",
+    "map-svg",
+    "sandbox-sheet"
+  ]
+}
