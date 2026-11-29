@@ -134,6 +134,9 @@ This is a product choice, so it is John's.
 - every file starts with a valid WebP header and is within sane size bounds;
 - list the smallest files (often blank or flat images) and regenerate those with a different seed
   offset, recording the offset in the manifest: `--only N --force --seed-offset 1`;
+- look for images whose slate stops short of the edge, leaving a light border (22 of 1,172 in the
+  2026-11-28 run): measure the brightness of a thin ring of edge pixels and re-roll those with
+  `--only <list> --force --seed-offset 1` (all 22 came out clean on the first re-roll);
 - write contact-sheet pages for the whole set, grouped by kind, for John to skim if he wants to.
 
 ## Step 7: hand over
