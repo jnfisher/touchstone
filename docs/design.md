@@ -58,8 +58,8 @@ same conversion (needs `mdbtools` installed: `apt install mdbtools`).
 (`mode=ro`). The game runs in WAL mode, so reads never block it; touchstone must run as the
 game's Unix user or with group read access to the data directory (WAL readers need the `-shm`
 file). On startup it checks the migration version it was built for and refuses with a clear
-message if the schema is unknown. It reloads only when asked (`POST /api/reload`, the header's
-refresh button): it checks `PRAGMA data_version` and, if the game has committed since the last
+message if the schema is unknown. It reloads only when asked (`POST /api/reload`, the status
+control's Reload game data button): it checks `PRAGMA data_version` and, if the game has committed since the last
 load, rebuilds the `World` and swaps it in (`arc-swap`). There is no timer: the game commits all
 the time, mostly to tables touchstone never reads, and each rebuild costs about a second of CPU. The adapter
 maps silvermere's normalised tables (items + item_abilities + ...) into the same `World`. Fields

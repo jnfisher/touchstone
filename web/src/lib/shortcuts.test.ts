@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isEditable, LIST_FILTER_ATTR, shortcutFor, type KeyLike } from './shortcuts';
+import { isEditable, LIST_FILTER_ATTR, listFilterIn, shortcutFor, type KeyLike } from './shortcuts';
 
 const key = (k: string, mods: Partial<KeyLike> = {}): KeyLike => ({
 	key: k,
@@ -45,5 +45,16 @@ describe('shortcuts', () => {
 	});
 	it('names the attribute the list filter carries', () => {
 		expect(LIST_FILTER_ATTR).toBe('data-list-filter');
+	});
+	it('finds the list filter of the page, but not behind a modal dialog', () => {
+		const box = { tagName: 'INPUT' };
+		// a page as the selectors that match something on it
+		const page = (found: Record<string, object>) =>
+			({ querySelector: (selector: string) => found[selector] ?? null }) as unknown as ParentNode;
+		expect(listFilterIn(page({ '[data-list-filter]': box }))).toBe(box);
+		// a page with no list (Rooms, a calculator)
+		expect(listFilterIn(page({}))).toBeUndefined();
+		// the Spell Book, a question or the Settings dialog over the list: focus stays in the dialog
+		expect(listFilterIn(page({ '[data-list-filter]': box, '[aria-modal="true"]': {} }))).toBeUndefined();
 	});
 });

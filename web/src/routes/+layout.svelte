@@ -5,7 +5,7 @@
 	import { page } from '$app/state';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { showsGlobalFilter } from '$lib/nav';
-	import { LIST_FILTER_ATTR, isEditable, shortcutFor } from '$lib/shortcuts';
+	import { isEditable, listFilterIn, shortcutFor } from '$lib/shortcuts';
 	import { createThemeStore } from '$lib/theme.svelte';
 	import { createViewStore } from '$lib/view.svelte';
 	import { pageTitle } from '$lib/view';
@@ -68,7 +68,7 @@
 		}
 		if (shortcutFor(e, isEditable(e.target as HTMLElement | null)) !== 'filter') return;
 		// a page with no list keeps the key: there it is just a character
-		const box = document.querySelector<HTMLElement>(`[${LIST_FILTER_ATTR}]`);
+		const box = listFilterIn(document);
 		if (!box) return;
 		e.preventDefault();
 		e.stopPropagation();

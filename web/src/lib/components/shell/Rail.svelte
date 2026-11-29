@@ -21,7 +21,8 @@
 	<a href="/" aria-label="touchstone, home" data-testid="rail-home" class="flex h-12 shrink-0 items-center px-3">
 		<Wordmark />
 	</a>
-	<div class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+	<!-- px-1, not more: the longest label, "Monster Attack Simulator", has to fit the 208 px rail whole -->
+	<div class="min-h-0 flex-1 overflow-y-auto px-1 pb-2">
 		{#each NAV_GROUPS as group (group.id)}
 			<h2
 				class="text-muted-foreground mt-3 mb-1 px-3 text-[11px] font-medium tracking-wide uppercase"

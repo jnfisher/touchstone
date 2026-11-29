@@ -27,3 +27,12 @@ export function shortcutFor(e: KeyLike, editable: boolean): Shortcut | undefined
 
 /** What `/` focuses: the list's quick-search box carries this attribute. */
 export const LIST_FILTER_ATTR = 'data-list-filter';
+
+/**
+ * The box `/` focuses on this page, if any. None while a modal dialog is open: the list is behind the dialog then,
+ * and focus must not leave it for a box nobody can see.
+ */
+export function listFilterIn(root: Pick<ParentNode, 'querySelector'>): HTMLElement | undefined {
+	if (root.querySelector('[aria-modal="true"]')) return undefined;
+	return root.querySelector<HTMLElement>(`[${LIST_FILTER_ATTR}]`) ?? undefined;
+}

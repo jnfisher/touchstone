@@ -25,7 +25,7 @@
 			{#if current.override !== undefined}
 				Loading {src.name}...
 			{:else}
-				No character is loaded. Pick one in the header, or a class and race on the Character tab (F10).
+				No character is loaded. Pick one in the header, or a class and race on the Character tab.
 			{/if}
 		{:else if current.active}
 			<span data-testid="use-character-who">{src.name}{src.kind ? `, ${src.kind}` : ''}, level {src.level}</span>{src.via === 'override' ? ' (chosen for this calculator)' : ''}: the fields show its values.{#if src.realmId !== undefined && current.attackName} Attack assumed: {current.attackName} (a realm character has no saved attack).{/if}

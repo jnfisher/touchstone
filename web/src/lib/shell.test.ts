@@ -66,6 +66,13 @@ describe('app shell', () => {
 		expect(having(new RegExp('section' + 'ForKey|key' + 'ForSection|key' + 'Lines'))).toEqual([]);
 	});
 
+	it('the lists carry the hook the / key looks for', () => {
+		// without the attribute the key does nothing and no other test notices
+		for (const file of ['ExplorerView.svelte', 'chests/ChestsTab.svelte']) {
+			expect(raw[`/src/lib/components/${file}`], file).toMatch(/<input\s[^>]*\bdata-list-filter\b/);
+		}
+	});
+
 	it('the rail and the bar draw the same groups', () => {
 		for (const file of ['Rail.svelte', 'BottomBar.svelte']) {
 			expect(raw[`/src/lib/components/shell/${file}`], file).toContain('NAV_GROUPS');
