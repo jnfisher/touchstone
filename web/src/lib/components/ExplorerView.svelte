@@ -5,7 +5,7 @@
 	import { api, type Item, type Shop, type Spell, type TableName, type TableTypes } from '$lib/api';
 	import ClassRaceBuilder from '$lib/components/ClassRaceBuilder.svelte';
 	import { DetailView } from '$lib/components/detail';
-	import { compareAction, copyAction, copyActionId, copyPaneText, openHrefFor, roomListOf } from '$lib/components/detail/host';
+	import { clipLines, compareAction, copyAction, copyActionId, copyPaneText, openHrefFor, roomListOf } from '$lib/components/detail/host';
 	import MonsterParty from '$lib/components/MonsterParty.svelte';
 	import MonsterStatus from '$lib/components/MonsterStatus.svelte';
 	import ProfileModelNotice from '$lib/components/ProfileModelNotice.svelte';
@@ -455,7 +455,7 @@
 				list: list ? 'monsterCompareLoc' : 'monsterDetail',
 				number: Number(selectedId),
 				cells: [ln.label, ...ln.cells.map((c) => c.text)],
-				lines: p.lines?.map((x) => ({ text: x.label, subs: x.cells.map((c) => c.text) })),
+				lines: p.lines && clipLines(p.lines),
 				line: ln.target ? { kind: ln.target.table === 'rooms' ? 'room' : ln.target.table.replace(/s$/, ''), number: ln.target.number, tag: ln.cells[0]?.tag } : undefined
 			};
 		} else {
@@ -484,7 +484,7 @@
 					...t,
 					detail: t.detail ?? p.text,
 					references: p.references.map((r) => ({ text: r.text, subs: r.cells.map((c) => c.text) })),
-					lines: t.lines ?? p.lines?.map((x) => ({ text: x.label, subs: x.cells.map((c) => c.text) }))
+					lines: t.lines ?? (p.lines && clipLines(p.lines))
 				}
 			: t;
 		return menuActions.run(id, full);

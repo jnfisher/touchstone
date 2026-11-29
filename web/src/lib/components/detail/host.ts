@@ -1,8 +1,8 @@
 // What the hosts of a detail view (the list panel, the record page) hand it: the actions they add to
 // its row and where its links lead. Pure, so the choices are tested without a component.
-import { writeClipboard } from '$lib/clipboard';
+import { writeClipboard, type ClipRow } from '$lib/clipboard';
 import { menuKind, type MenuList } from '$lib/contextmenu';
-import type { RefTarget } from '$lib/detail';
+import type { PaneLine, RefTarget } from '$lib/detail';
 import { isRoomList } from '$lib/rooms';
 import type { SectionSlug } from '$lib/sections';
 import { recordHref } from './links';
@@ -51,4 +51,13 @@ export function roomListOf(
 export async function copyPaneText(text: string, write: (t: string) => Promise<boolean> = writeClipboard): Promise<string> {
 	if (!text) return 'Nothing to copy';
 	return (await write(text)) ? 'Copied to the clipboard' : 'Copy blocked by the browser';
+}
+
+/**
+ * The monster pane's lines as the copy reads them. A blank line has no cell, but MME's list still has
+ * the column and CopyMonsterToClipboard reads `SubItems(1)` there as empty text; sent without one, the
+ * copy stops at the first blank line with VB error 35600.
+ */
+export function clipLines(lines: PaneLine[]): ClipRow[] {
+	return lines.map((l) => ({ text: l.label, subs: l.cells.length ? l.cells.map((c) => c.text) : [''] }));
 }

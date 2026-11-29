@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { compareAction, copyAction, copyActionId, copyPaneText, openHrefFor, roomListOf } from './host';
+import { clipLines, compareAction, copyAction, copyActionId, copyPaneText, openHrefFor, roomListOf } from './host';
 
 describe('detail hosts', () => {
 	it('offer the record page except on it', () => {
@@ -43,5 +43,20 @@ describe('detail hosts', () => {
 		expect(roomListOf(t)).toEqual({ key: '1/405|1/406', rowText: '', percent: '' });
 		expect(roomListOf({ table: 'rooms', number: 0, key: '1/405' })).toBeUndefined();
 		expect(roomListOf({ table: 'items', number: 7 })).toBeUndefined();
+	});
+
+	// CopyMonsterToClipboard reads SubItems(1) of every line: empty on a blank one, not an error
+	it('give a blank monster line an empty cell for the copy', () => {
+		const line = (label: string, ...cells: string[]) => ({
+			label,
+			kind: 'plain',
+			cells: cells.map((text) => ({ text })),
+			target: null
+		});
+		expect(clipLines([line('Name', 'giant rat (1)'), line(''), line('Attack', '50%', 'bite')])).toEqual([
+			{ text: 'Name', subs: ['giant rat (1)'] },
+			{ text: '', subs: [''] },
+			{ text: 'Attack', subs: ['50%', 'bite'] }
+		]);
 	});
 });

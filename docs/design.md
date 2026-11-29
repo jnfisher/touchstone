@@ -292,9 +292,10 @@ shared types and pure helpers) and `links.ts` (record addresses, through `record
 of them, so a kind's logic can import them without an import cycle. The view is mounted in three
 places: the panel beside each list (`ExplorerView`, Compare's lists included), the Weapon Simulator,
 and the record page (`/<section>/<id>`), which renders `RecordView`, a host that asks for its own
-pane through `pane.svelte.ts` with the body the list's panel sends. `host.ts` holds what hosts add:
-"Copy details" (the list menu's copy of the row, or the pane's MME text), "Add to compare", "Open
-page" and the Rooms list a link to several rooms opens. The old `DetailPane` is gone.
+pane through `pane.svelte.ts` with the body the list's panel sends, less the shop's Charm box.
+`host.ts` holds what hosts add: "Copy details" (the list menu's copy of the row, or the pane's MME
+text), "Add to compare", "Open page" and the Rooms list a link to several rooms opens. The old
+`DetailPane` is gone.
 
 **Item, spell, shop, class and race views.** Not written yet (U-031).
 
