@@ -220,13 +220,14 @@ Debug builds and tests serve `web/build` from disk if present and do not need No
 
 SvelteKit in SPA mode, TypeScript, Tailwind, shadcn-svelte for chrome, AG Grid Community for
 every list (column filters, multi-sort, resize, pinning, virtual scrolling, copy). Dark by
-default with a light toggle. The frame is a left rail of five groups (Gear, World, Lore, You,
-Tools) from 1024 px and a bottom bar with the same groups below it, each group opening a sheet
-with its sections; both are drawn from `web/src/lib/nav.ts`, and every entry is a plain link. One
-top bar holds the active character and the data-source status control (rules profile, database
-version and row counts, and the reload of a live database). There are no F-key bindings; `/`
-focuses the list filter. Each list has a detail pane beside it, and there is a compare pane.
-Columns, filters and the meaning of each value copy MME one to one; the look is modern.
+default with a light toggle. Columns, filters and the meaning of each value copy MME one to one;
+the look is modern.
+
+**Shell.** A left rail of five groups (Gear, World, Lore, You, Tools) from 1024 px and a bottom
+bar with the same groups below it, each group opening a sheet with its sections; both are drawn
+from `web/src/lib/nav.ts`, and every entry is a plain link. One top bar holds the active character
+and the data-source status control (rules profile, database version and row counts, and the reload
+of a live database). There are no F-key bindings; `/` focuses the list filter.
 
 **Addresses.** Every page and record has an address. `/<section>` is a list.
 `/<section>/<number>` is a record's own page for the eight sections of `RECORD_SECTIONS` (weapons,
@@ -242,6 +243,30 @@ page. A list's quick search, sort and selected row are the query parameters `q`,
 `web/src/lib/urlstate.ts` and `urlstate.svelte.ts`; other filters add their own parameters the same
 way. A change of search, sort or selection replaces the history entry and following a link adds
 one, and the browser's history is the only history: the app has no Back and Forward of its own.
+
+**Lists and filters.** Not written yet (U-020b).
+
+**Search.** Not written yet (U-022).
+
+**Detail views.** Not written yet (U-030a).
+
+**Item, spell, shop, class and race views.** Not written yet (U-031).
+
+**Monster view.** Not written yet (U-032).
+
+**Compare.** Not written yet (U-034a).
+
+**Characters.** Not written yet (U-040a).
+
+**Tools.** Not written yet (U-041a).
+
+**Rooms and map.** Not written yet (U-042).
+
+**Settings.** Not written yet (U-043).
+
+**Screen widths.** Not written yet (U-051).
+
+**Browser check.** Not written yet (U-053).
 
 ## Deployment
 

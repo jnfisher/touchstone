@@ -146,6 +146,13 @@ separate PRs. Done so far (no PR numbers; see the branch log):
 | U-010a | Retire the Options and Tools menus |
 | U-012 | Grid restyle |
 | U-013 | Filter bar component |
+| U-010b | App shell: rail, top bar, status control |
+| U-011a | Record URLs |
+| U-011b | Query-string state; browser history replaces Back and Forward |
+| U-020a | List filter inputs, facet counts, levels ahead and vs worn on the server |
+| A-001a | Item description field (model field, None everywhere) |
+| A-001b | Item descriptions from live sources |
+| A-003a | Serve item art (art_dir, image and index endpoints) |
 
 A-002 (the item-art generator) is built by the Claude Code session on magi, per
 `docs/item-art-handoff.md`.
@@ -179,3 +186,4 @@ Released as 0.6.0 (live data reloads only from the header's refresh button, no 1
 - Item popover: not yet on the explorer lists or shop stock; compares with the active character only (#131).
 - Manual reload: the explorer lists keep the tables they first fetched, so a content change shows there only after a browser reload (the Character tab follows the load number); a cheap automatic refresh of realm characters alone if a live view is missed.
 - Phase 7 build notes: control borders (`--input`) are about 1.3:1 against the page and card in both themes, the unchecked switch thumb and light-theme badge text sit under 4.5:1 (U-052b decides the tokens); toast description text and the sheet's close button need theme rules when they are first mounted (U-050, U-051); the `data-open:`/`data-closed:` animation classes in `ui/dialog`, `ui/dropdown-menu` and `ui/tooltip` never apply because bits-ui sets `data-state`; `docs/inventory.md` and `tasks/P4-29-settings.md` still describe the removed tools; `ItemStack` is only exported from `touchstone_rules::mmec`, so `bin/touchstone` still imports that module; stale comments about the removed tools in `bin/touchstone/src/{character,paste}.rs`, `web/src/lib/monsters.svelte.ts`, `MonsterFilters.svelte` and `grid/DataGrid.svelte`; the fontsource latin subset lacks six Windows-1252 letters (S and Z with caron, Y with diaeresis, f with hook).
+- Phase 7 build notes, second lot: for up to 320 ms after a list writes its own address, a Back or a pushed link on the same page is not copied into the page's state (`web/src/lib/urlstate.svelte.ts`, U-011b); levels ahead is two passes, so an item whose usable window lies strictly between the character's level and level + X is not listed, and a chosen type or slot chip builds the list twice for the facet counts (U-020a); `web/src/lib/components/ui/tabs/` has no importer left; `web/scripts/smoke.cjs` no longer covers Rooms; the options notice and the row menu's status sit over the bottom bar below 1024 px (U-050, U-051); stale F-key and old-chrome comments in `web/src/lib/{character.ts,info.svelte.ts,options.svelte.ts,chests.svelte.ts}`, `RoomsTab.svelte` and `CompareTab.svelte`; `packaging/touchstone.example.toml` and `docs/install-pi.md` still say "refresh button"; MME shorthand inside server-sent text (the labels of a monster's calculated sections) is reworded by no card.
