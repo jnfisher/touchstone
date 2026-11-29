@@ -1,7 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import { newCharacter } from './character';
 import { DEFAULT_FILTER } from './globalfilter';
-import { cellClasses, colorClass, createEvaluateClient, evaluateBody, EvaluateError, isEvalTab, toColDefs, type EvalRow } from './evaluate';
+import {
+	cellClasses,
+	colorClass,
+	createEvaluateClient,
+	evaluateBody,
+	EvaluateError,
+	isEvalTab,
+	toColDefs,
+	unlockOrder,
+	unlockText,
+	type EvalRow,
+	type EvalTable
+} from './evaluate';
 
 const columns = [
 	{ id: 'num', header: '#', numeric: true },
@@ -42,6 +54,14 @@ describe('request', () => {
 		// never an unfinished one: the server would refuse it
 		expect(evaluateBody(newCharacter('x'), own, {}, true).character).toBeUndefined();
 		expect(evaluateBody(undefined, own, {}, true).character).toBeUndefined();
+	});
+	it('sends levels ahead only while the character is mirrored', () => {
+		expect(evaluateBody(picked, mirror, {}, false, 5).global_filter).toEqual({ ...mirror, level_ahead: 5 });
+		expect('level_ahead' in evaluateBody(picked, mirror, {}, false, 0).global_filter).toBe(false);
+		expect('level_ahead' in evaluateBody(picked, mirror).global_filter).toBe(false);
+		expect('level_ahead' in evaluateBody(picked, own, {}, false, 5).global_filter).toBe(false);
+		// a half-made character is not mirrored, so there is no level to move
+		expect('level_ahead' in evaluateBody(newCharacter('x'), mirror, {}, false, 5).global_filter).toBe(false);
 	});
 	it('knows the tabs it serves', () => {
 		expect(isEvalTab('weapons')).toBe(true);
@@ -130,5 +150,42 @@ describe('client', () => {
 			message: 'pick a class and race'
 		});
 		expect(new EvaluateError(400, 'x').name).toBe('EvaluateError');
+	});
+});
+
+describe('levels ahead column', () => {
+	const later: EvalRow = { ...row, number: 8, unlock_level: 35 };
+	const table: EvalTable = { columns, rows: [row, later] };
+	type Getter = (p: { data: EvalRow }) => unknown;
+
+	it('adds the Unlocks column after the name when a row unlocks later', () => {
+		expect(unlockText(later)).toBe('at 35');
+		expect(unlockText(row)).toBe('');
+		const defs = toColDefs(columns, undefined, { table });
+		expect(defs.map((d) => d.colId)).toEqual(['num', 'name', 'unlock', 'dmg']);
+		const unlock = defs[2];
+		expect(unlock.headerName).toBe('Unlocks at');
+		expect(unlock.type).toBe('rightAligned');
+		expect((unlock.valueGetter as Getter)({ data: later })).toBe(35);
+		expect((unlock.valueGetter as Getter)({ data: row })).toBeNull();
+		expect((unlock.valueFormatter as Getter)({ data: later })).toBe('at 35');
+		expect((unlock.getQuickFilterText as Getter)({ data: later })).toBe('');
+		const render = unlock.cellRenderer as Getter;
+		expect(render({ data: row })).toBe('');
+		expect(render({ data: later })).toBe('<span class="ts-badge">at 35</span>');
+		expect([unlock.sort, unlock.sortIndex]).toEqual([null, null]);
+		const sorted = toColDefs(columns, [{ col: 'unlock', dir: 'asc' }], { table }).find((d) => d.colId === 'unlock');
+		expect([sorted?.sort, sorted?.sortIndex]).toEqual(['asc', 0]);
+		expect(toColDefs(columns, undefined, { table: { columns, rows: [row] } }).some((d) => d.colId === 'unlock')).toBe(
+			false
+		);
+		expect(toColDefs(columns).some((d) => d.colId === 'unlock')).toBe(false);
+	});
+
+	it('rows that unlock come first whichever way the column is sorted', () => {
+		expect(unlockOrder(31, 35, false)).toBeLessThan(0);
+		expect(unlockOrder(null, 35, false)).toBeGreaterThan(0);
+		expect(unlockOrder(null, 35, true)).toBeLessThan(0);
+		expect(unlockOrder(null, null, true)).toBe(0);
 	});
 });

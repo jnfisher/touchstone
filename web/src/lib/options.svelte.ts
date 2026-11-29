@@ -1,17 +1,14 @@
 // The actions that used to be MME's Options menu (frmMain `mnuOptionsItems_Click`), wired to the page's stores.
 // The menu itself is gone; each action is shown where it applies: the reachability and monster damage
 // calculations in the Monsters list's Calculate menu (and the pane's Reachable row), Clear learned spells, Reset
-// character and the game-text import on the Sandbox, Clear all filters on the global filter bar, Settings behind
-// the header's button. The menu's two ticks are fields of the Settings dialog and are not here. The rules run on
-// the server; this routes between the character, the filters, the compare lists and the calculations, and asks
-// MME's confirmation questions.
+// character and the game-text import on the Sandbox, Settings behind the header's button. The menu's two ticks
+// are fields of the Settings dialog and are not here. The rules run on the server; this routes between the
+// character, the filters, the compare lists and the calculations, and asks MME's confirmation questions.
 import { api, type ReachabilityStatus } from './api';
 import { getCharacterStore, type CharacterStore } from './character.svelte';
 import { readLists, writeLists } from './compare';
 import { getCompareStore, type CompareStore } from './compare.svelte';
 import { dialogs } from './dialogs.svelte';
-import { filterReset, spellFilters } from './explorer-state.svelte';
-import { DEFAULT_SPELL_FILTERS } from './spelltools';
 import { getGlobalFilterStore, type GlobalFilterStore } from './globalfilter.svelte';
 import { getMonsterFilterStore, type MonsterFilterStore } from './monsters.svelte';
 import { canCalculate, damageWho } from './monsterdamage';
@@ -182,14 +179,6 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 			}
 			bar.reset();
 			return true;
-		},
-		/** Remove All Filters: the bar, the Monsters and Spells boxes, and every explorer's search and column filters. */
-		removeAllFilters() {
-			bar.reset();
-			boxes.reset();
-			// the Spells boxes are filters too (ResetFilterOptions)
-			Object.assign(spellFilters, DEFAULT_SPELL_FILTERS);
-			filterReset.epoch++;
 		},
 		openSettings() {
 			settingsOpen = true;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CALCULATORS } from './calc';
-import { activeGroup, activeItem, NAV_GROUPS, showsGlobalFilter } from './nav';
+import { activeGroup, activeItem, NAV_GROUPS } from './nav';
 import { SECTIONS } from './sections';
 
 const hrefs = (id: string) => NAV_GROUPS.find((g) => g.id === id)?.items.map((i) => i.href);
@@ -34,9 +34,5 @@ describe('navigation', () => {
 		expect(activeGroup('/')).toBeUndefined();
 		// a path that only starts with a section's name is not under it
 		expect(activeItem('/weaponsmith')).toBeUndefined();
-	});
-	it('shows the global filter on the lists only', () => {
-		for (const p of ['/weapons', '/monsters/5', '/compare']) expect(showsGlobalFilter(p), p).toBe(true);
-		for (const p of ['/character', '/rooms', '/chests', '/calc/hit', '/']) expect(showsGlobalFilter(p), p).toBe(false);
 	});
 });

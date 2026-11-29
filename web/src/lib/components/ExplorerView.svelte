@@ -48,6 +48,17 @@
 	import DataGrid from '$lib/grid/DataGrid.svelte';
 	import { PARAM, formatSorts, parseSorts, readInt, readText, type SortSpec } from '$lib/urlstate';
 	import { query } from '$lib/urlstate.svelte';
+	import {
+		FilterBar,
+		UsableBy,
+		fromQuery,
+		ownParams,
+		setValue,
+		toQuery,
+		type FilterOption,
+		type FilterValues
+	} from '$lib/components/filter';
+	import { AHEAD, listFiltersFor } from '$lib/listfilters';
 
 	type Row = TableTypes[TableName];
 	let {
@@ -98,7 +109,7 @@
 			if (!list && searchTimer === undefined && !query.writing && search !== q) search = q;
 		});
 	});
-	// "Clear all filters". Only a reset made while this list is open counts: the epoch stays above 0 for good,
+	// The filter bar's "Clear all". Only a reset made while this list is open counts: the epoch stays above 0 for good,
 	// and acting on it at start would wipe the search and sort of an address the user has just come back to.
 	const seenReset = untrack(() => filterReset.epoch);
 	$effect(() => {
@@ -117,6 +128,39 @@
 	// API client, so coming back to a tab is instant.
 	const store = getCharacterStore();
 	const settings = getSettingsStore();
+
+	// The list's filter bar. Its values live in the address under each def's `param`, beside `q`, `sort` and
+	// `sel`, and follow the same rule as the search: this page's values lead, the address is copied back only
+	// when it changed for another reason.
+	const spec = $derived(list ? undefined : listFiltersFor(explorer.slug));
+	let abilities = $state.raw<FilterOption[]>([]);
+	// Names carry their record numbers unless the Settings window hides them, so ask again after a save.
+	$effect(() => {
+		if (!spec?.abilities) return;
+		void settings.current.hide_record_numbers;
+		api.abilityList().then(
+			(a) => (abilities = a.map((x) => ({ value: String(x.number), label: x.name }))),
+			() => {}
+		);
+	});
+	const defs = $derived(spec ? [...spec.defs({ abilities }), ...(spec.usableBy ? [AHEAD] : [])] : []);
+	// compared as the address spells them, so the echo of the list's own write changes nothing
+	const sameValues = (a: FilterValues, b: FilterValues) =>
+		JSON.stringify(toQuery(defs, a)) === JSON.stringify(toQuery(defs, b));
+	const urlValues = $derived(fromQuery(defs, (p) => query.params.get(p)));
+	let values = $state.raw<FilterValues>(untrack(() => urlValues));
+	$effect(() => {
+		const v = urlValues;
+		untrack(() => {
+			if (!query.writing && !sameValues(values, v)) values = v;
+		});
+	});
+	function changeValues(next: FilterValues) {
+		values = next;
+		if (list) return;
+		query.set({ ...Object.fromEntries(ownParams(defs).map((p) => [p, null])), ...toQuery(defs, next) });
+	}
+	const ahead = $derived(spec?.usableBy ? Number(values.ahead ?? 0) : 0);
 	onMount(async () => {
 		void settings.load();
 		void openLastCharacter(store);
@@ -206,8 +250,14 @@
 		void resort;
 		if (!payload) return [];
 		// a column the list does not have (an old link, a column an option took away) sorts nothing
-		const known = sorts.filter((s) => payload.columns.some((c) => c.id === s.col));
-		return evalColDefs(payload.columns, known.length ? known : explorer.defaultSort);
+		const unlocks = payload.rows.some((r) => r.unlock_level !== undefined);
+		const known = sorts.filter(
+			(s) => (s.col === 'unlock' && unlocks) || payload.columns.some((c) => c.id === s.col)
+		);
+		return evalColDefs(payload.columns, known.length ? known : explorer.defaultSort, {
+			hideNumbers: settings.current.hide_record_numbers,
+			table: payload
+		});
 	});
 	function sorted(s: SortSpec[]) {
 		if (list) {
@@ -241,10 +291,12 @@
 				...(list ? { numbers: $state.snapshot(list.numbers) } : {}),
 				...(slug === 'spells' && !list ? spellBarOptions($state.snapshot(spellBar)) : {}),
 				...(slug === 'spells' && !list ? spellFilterOptions($state.snapshot(spellFilters)) : {}),
+				...(spec ? spec.options(values) : {}),
 				// "Set Weapon/Spell Combat Calc. to Mob" from the monsters' menu
 				...vsMobOptions(slug)
 			},
-			isMonsters
+			isMonsters,
+			ahead
 		);
 		const ctl = new AbortController();
 		const timer = setTimeout(
@@ -327,7 +379,7 @@
 	const livePane = $derived(pane && pane.kind === kind && pane.number === Number(selectedId) ? pane : undefined);
 
 	// ---- the right-click menu (PopUp*Menu) ----
-	const actions = createMenuActions();
+	const menuActions = createMenuActions();
 	let ctx = $state.raw<MenuTarget>();
 	const LIST_OF: Record<string, [MenuList, MenuList]> = {
 		weapons: ['weapons', 'weaponCompare'],
@@ -421,7 +473,7 @@
 					lines: t.lines ?? p.lines?.map((x) => ({ text: x.label, subs: x.cells.map((c) => c.text) }))
 				}
 			: t;
-		return actions.run(id, full);
+		return menuActions.run(id, full);
 	}
 	const vsNote = $derived(
 		slug === 'weapons' ? vsMob.weapons : slug === 'spells' ? vsMob.spells : undefined
@@ -461,113 +513,126 @@
 		chestNote = '';
 	});
 	const enabledBoxes = $derived(spellOptionsEnabled(spellBar.calcCombat));
+	const facetCounts = $derived(
+		Object.fromEntries(Object.entries(spec?.facets ?? {}).map(([id, key]) => [id, payload?.facets?.[key]]))
+	);
 	const shopNote = $derived(
 		!isShops || !livePane?.charm_label ? '' : livePane.charm_label
 	);
 </script>
 
 <div class="flex h-full min-h-0 flex-col gap-2">
-	<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-		<h2 class="text-base font-semibold" data-testid="title">{payload?.filtered ? `*${title}*` : title}</h2>
-		<span class="text-muted-foreground text-sm tabular-nums" data-testid="count">
-			{#if table && (!computedTab || payload)}{shown.toLocaleString('en-US')} of {total.toLocaleString('en-US')}{/if}
-		</span>
-		<input
-			type="search"
-			data-list-filter
-			placeholder="Search..."
-			aria-label="Search {title}"
-			value={search}
-			oninput={(e) => typed(e.currentTarget.value)}
-			class="bg-background border-input placeholder:text-muted-foreground focus-visible:ring-ring h-8 w-56 rounded-md border px-3 text-sm outline-none focus-visible:ring-2"
-		/>
-		<button
-			type="button"
-			class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm"
-			aria-pressed={!detailHidden}
-			data-testid="toggle-detail"
-			onclick={() => (detailHidden = !detailHidden)}
-		>
-			{detailHidden ? 'Show details' : 'Hide details'}
-		</button>
-		{#if list}
-			<button
-				type="button"
-				class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm disabled:opacity-50"
-				disabled={selectedId === undefined}
-				data-testid="compare-remove"
-				onclick={() => {
-					const at = list.numbers.indexOf(Number(selectedId));
-					if (at >= 0) list.onRemove(at);
-				}}
-			>
-				Remove
-			</button>
+	<FilterBar
+		{title}
+		{shown}
+		{total}
+		ready={!!table && (!computedTab || !!payload)}
+		{search}
+		onsearch={typed}
+		{defs}
+		{values}
+		counts={facetCounts}
+		onchange={changeValues}
+		onclear={() => filterReset.epoch++}
+	>
+		{#snippet lead()}
+			{#if spec?.usableBy}
+				<UsableBy {ahead} onahead={(n) => changeValues(setValue(defs, values, AHEAD.id, n))} />
+			{/if}
+		{/snippet}
+		{#snippet actions()}
 			<button
 				type="button"
 				class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm"
-				data-testid="compare-clear"
-				onclick={() => {
-					// cmdCompareClear_Click asks "Are you sure?" with No as the default
-					if (confirm(`Clear the saved ${title.toLowerCase()} list?`)) list.onClear();
-				}}
+				aria-pressed={!detailHidden}
+				data-testid="toggle-detail"
+				onclick={() => (detailHidden = !detailHidden)}
 			>
-				Clear
+				{detailHidden ? 'Show details' : 'Hide details'}
 			</button>
-		{:else if compareKind}
-			{@const on = selectedId !== undefined && cmp.has(compareKind, Number(selectedId))}
-			<button
-				type="button"
-				class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm disabled:opacity-50"
-				disabled={selectedId === undefined || !(Number(selectedId) > 0)}
-				aria-pressed={on}
-				data-testid="compare-add"
-				onclick={() => void actions.addToCompare(compareKind, Number(selectedId))}
-			>
-				{on ? 'Remove from compare' : 'Add to compare'}
-			</button>
+			{#if list}
+				<button
+					type="button"
+					class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm disabled:opacity-50"
+					disabled={selectedId === undefined}
+					data-testid="compare-remove"
+					onclick={() => {
+						const at = list.numbers.indexOf(Number(selectedId));
+						if (at >= 0) list.onRemove(at);
+					}}
+				>
+					Remove
+				</button>
+				<button
+					type="button"
+					class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm"
+					data-testid="compare-clear"
+					onclick={() => {
+						// cmdCompareClear_Click asks "Are you sure?" with No as the default
+						if (confirm(`Clear the saved ${title.toLowerCase()} list?`)) list.onClear();
+					}}
+				>
+					Clear
+				</button>
+			{:else if compareKind}
+				{@const on = selectedId !== undefined && cmp.has(compareKind, Number(selectedId))}
+				<button
+					type="button"
+					class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm disabled:opacity-50"
+					disabled={selectedId === undefined || !(Number(selectedId) > 0)}
+					aria-pressed={on}
+					data-testid="compare-add"
+					onclick={() => void menuActions.addToCompare(compareKind, Number(selectedId))}
+				>
+					{on ? 'Remove from compare' : 'Add to compare'}
+				</button>
+			{/if}
+			{#if isChest}
+				<button
+					type="button"
+					class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm"
+					data-testid="chests"
+					onclick={chests}
+				>
+					Chests
+				</button>
+				{#if chestNote}<span class="text-muted-foreground text-sm" role="status" data-testid="chest-note">{chestNote}</span>{/if}
+			{/if}
+			{#if explorer.pending.length}
+				<span class="text-muted-foreground text-xs" data-testid="pending">
+					Needs a character, coming later: {explorer.pending.join(', ')}
+				</span>
+			{/if}
+		{/snippet}
+		{#if (slug === 'spells' || slug === 'monsters') && !list}
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+			{#if slug === 'spells'}
+				<Button variant="outline" size="sm" onclick={() => spellBook.show()} data-testid="spell-book-open">Spell book</Button>
+				<label class="flex items-center gap-1 text-sm" title="Calculate the combat numbers of each spell">
+					<input type="checkbox" bind:checked={spellBar.calcCombat} data-testid="spell-calc-combat" />
+					Calc. Combat
+				</label>
+				<label class="flex items-center gap-1 text-sm {enabledBoxes.vsMr ? '' : 'opacity-50'}">
+					vs MR
+					<input
+						class="bg-background border-input h-7 w-14 rounded-md border px-2 disabled:opacity-60"
+						bind:value={spellBar.vsMr}
+						disabled={!enabledBoxes.vsMr}
+						inputmode="numeric"
+						data-testid="spell-vs-mr"
+					/>
+				</label>
+				<label class="flex items-center gap-1 text-sm {enabledBoxes.antiMagic ? '' : 'opacity-50'}">
+					<input type="checkbox" bind:checked={spellBar.antiMagic} disabled={!enabledBoxes.antiMagic} data-testid="spell-anti-magic" />
+					vs Anti-Magic
+				</label>
+			{/if}
+			{#if slug === 'monsters'}
+				<MonsterStatus />
+			{/if}
+		</div>
 		{/if}
-		{#if isChest}
-			<button
-				type="button"
-				class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm"
-				data-testid="chests"
-				onclick={chests}
-			>
-				Chests
-			</button>
-			{#if chestNote}<span class="text-muted-foreground text-sm" role="status" data-testid="chest-note">{chestNote}</span>{/if}
-		{/if}
-		{#if slug === 'spells' && !list}
-			<Button variant="outline" size="sm" onclick={() => spellBook.show()} data-testid="spell-book-open">Spell book</Button>
-			<label class="flex items-center gap-1 text-sm" title="Calculate the combat numbers of each spell">
-				<input type="checkbox" bind:checked={spellBar.calcCombat} data-testid="spell-calc-combat" />
-				Calc. Combat
-			</label>
-			<label class="flex items-center gap-1 text-sm {enabledBoxes.vsMr ? '' : 'opacity-50'}">
-				vs MR
-				<input
-					class="bg-background border-input h-7 w-14 rounded-md border px-2 disabled:opacity-60"
-					bind:value={spellBar.vsMr}
-					disabled={!enabledBoxes.vsMr}
-					inputmode="numeric"
-					data-testid="spell-vs-mr"
-				/>
-			</label>
-			<label class="flex items-center gap-1 text-sm {enabledBoxes.antiMagic ? '' : 'opacity-50'}">
-				<input type="checkbox" bind:checked={spellBar.antiMagic} disabled={!enabledBoxes.antiMagic} data-testid="spell-anti-magic" />
-				vs Anti-Magic
-			</label>
-		{/if}
-		{#if slug === 'monsters' && !list}
-			<MonsterStatus />
-		{/if}
-		{#if explorer.pending.length}
-			<span class="text-muted-foreground text-xs" data-testid="pending">
-				Needs a character, coming later: {explorer.pending.join(', ')}
-			</span>
-		{/if}
-	</div>
+	</FilterBar>
 
 	{#if vsNote}
 		<div class="bg-card flex items-center gap-2 rounded-md border px-3 py-1 text-sm" data-testid="vs-mob">

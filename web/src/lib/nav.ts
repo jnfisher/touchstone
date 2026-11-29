@@ -51,21 +51,3 @@ export function activeItem(pathname: string): NavItem | undefined {
 export function activeGroup(pathname: string): NavGroup | undefined {
 	return NAV_GROUPS.find((g) => g.items.some((i) => isActive(i, pathname)));
 }
-
-/** The sections whose list or panel reads the global filter. */
-const GLOBAL_FILTER_SECTIONS: readonly string[] = [
-	'weapons',
-	'armour',
-	'items',
-	'spells',
-	'monsters',
-	'shops',
-	'classes',
-	'races',
-	'compare'
-] satisfies readonly SectionSlug[];
-
-/** Whether the page at `pathname` shows the global filter bar: only where it does something. */
-export function showsGlobalFilter(pathname: string): boolean {
-	return GLOBAL_FILTER_SECTIONS.includes(pathname.split('/')[1] ?? '');
-}

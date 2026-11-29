@@ -76,8 +76,22 @@ describe('app shell', () => {
 
 	it('the lists carry the hook the / key looks for', () => {
 		// without the attribute the key does nothing and no other test notices
-		for (const file of ['ExplorerView.svelte', 'chests/ChestsTab.svelte']) {
-			expect(raw[`/src/lib/components/${file}`], file).toMatch(/<input\s[^>]*\bdata-list-filter\b/);
+		// the explorer lists' box is the filter bar's, drawn with the shared Input
+		for (const file of ['filter/FilterBar.svelte', 'chests/ChestsTab.svelte']) {
+			expect(raw[`/src/lib/components/${file}`], file).toMatch(/<[Ii]nput\s[^>]*\bdata-list-filter\b/);
+		}
+	});
+
+	it('the global filter bar is gone', () => {
+		// halves, as above
+		const gone: string[] = [
+			'GlobalFilter' + 'Bar',
+			'shows' + 'GlobalFilter',
+			'data-testid="' + 'global-filter"',
+			'clear-all' + '-filters'
+		];
+		for (const needle of gone) {
+			expect(having(needle), `${needle} is still in`).toEqual([]);
 		}
 	});
 

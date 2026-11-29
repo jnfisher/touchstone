@@ -28,6 +28,10 @@ export interface EvalRow {
 	number: number;
 	/** One cell per column, the `#` column first. */
 	cells: EvalCell[];
+	/** Listed only because of levels ahead: the level the character can use it from. */
+	unlock_level?: number;
+	/** With `vs_worn`: the row against the item worn in its slot. */
+	vs_worn?: { slot: number; worn: number; deltas: number[]; upgrade: boolean };
 }
 export interface EvalTable {
 	columns: EvalColumn[];
@@ -39,6 +43,13 @@ export interface EvalTable {
 	 * there are no rows. Ask, act on the answer, and ask for the list again.
 	 */
 	prompt?: DamagePrompt;
+	/** Weapons (`type`), Armour (`slot`): rows per value of that filter, the other filters as they are. */
+	facets?: Record<string, Record<string, number>>;
+	/** With `vs_worn` and a character in use: the compared columns and the worn items' values. */
+	vs_worn?: {
+		columns: { id: string; header: string; of: string; better: 'higher' | 'lower' }[];
+		worn: { slot: number; slot_name: string; number: number; name: string; values: number[] }[];
+	};
 }
 
 /** The view toggles of the tabs; MME's defaults when absent. */
@@ -61,6 +72,21 @@ export interface EvalOptions {
 	spells?: SpellFilterBoxes;
 	/** The Monsters tab's filter boxes, lair/party mode and extra filters. */
 	monsters?: MonsterControls;
+	/** The Weapons list's filter boxes; a field left out filters nothing. */
+	weapons?: {
+		types?: string[];
+		include_limited?: boolean;
+		max_speed?: number;
+		max_str?: number;
+		min_damage?: number;
+		magic_level?: number;
+		non_magic?: boolean;
+		backstab_only?: boolean;
+	};
+	/** The Armour list's filter boxes. */
+	armour?: { slot?: string; types?: string[]; no_limit?: boolean; non_magic?: boolean };
+	vs_worn?: boolean;
+	upgrades_only?: boolean;
 }
 
 export const EVAL_TABS: readonly EvalTab[] = ['weapons', 'armour', 'spells', 'monsters', 'items', 'races', 'classes', 'shops'];
@@ -84,14 +110,19 @@ export interface EvalRequest {
  * `keepCharacter` sends a complete character even when the bar does not mirror it: MME keeps its
  * attack choice (and the exp/hr block) whatever the global filter says, and the Monsters list and
  * pane show damage by it.
+ *
+ * `levelAhead` widens the level test of a mirrored character only; the server refuses nothing else, but
+ * the field means nothing without a character, so it is left out rather than sent as a no-op.
  */
 export function evaluateBody(
 	doc: CharacterDoc | undefined,
 	filter: GlobalFilter,
 	options: EvalOptions = {},
-	keepCharacter = false
+	keepCharacter = false,
+	levelAhead = 0
 ): EvalRequest {
-	const global_filter = wireFilter(filter, doc);
+	const wire = wireFilter(filter, doc);
+	const global_filter: WireFilter = wire.use_character && levelAhead > 0 ? { ...wire, level_ahead: levelAhead } : wire;
 	if (doc && (global_filter.use_character || (keepCharacter && characterReady(doc)))) {
 		return { character: doc, global_filter, options };
 	}
@@ -130,6 +161,42 @@ export function cellClasses(numeric: boolean, color: number | undefined, id: str
 
 const upper = (v: unknown) => String(v ?? '').toUpperCase();
 
+/** The badge text of a row that levels ahead brought in. */
+export function unlockText(row: EvalRow): string {
+	return row.unlock_level === undefined ? '' : `at ${row.unlock_level}`;
+}
+
+/**
+ * The Unlocks column's order. AG Grid reverses a comparator's result for a descending sort, so a row
+ * without a level is pushed back against that too: in both directions the rows that unlock come first, and
+ * one click on the header puts the soonest on top.
+ */
+export function unlockOrder(a: number | null, b: number | null, descending: boolean): number {
+	if (a === null && b === null) return 0;
+	if (a === null) return descending ? -1 : 1;
+	if (b === null) return descending ? 1 : -1;
+	return a - b;
+}
+
+function unlockColumn(): ColDef<EvalRow> {
+	return {
+		colId: 'unlock',
+		headerName: 'Unlocks at',
+		type: 'rightAligned',
+		filter: 'agNumberColumnFilter',
+		valueGetter: (p) => p.data?.unlock_level ?? null,
+		valueFormatter: (p) => (p.data ? unlockText(p.data) : ''),
+		// the quick search matches MME's cells, not this page's additions
+		getQuickFilterText: () => '',
+		comparator: (a, b, _na, _nb, descending) => unlockOrder(a ?? null, b ?? null, descending),
+		cellRenderer: (p: { data?: EvalRow }) => {
+			if (!p.data || p.data.unlock_level === undefined) return '';
+			// a whole number only, so the markup needs no escaping
+			return `<span class="ts-badge">${unlockText(p.data)}</span>`;
+		}
+	};
+}
+
 /**
  * Grid columns for a payload: sort and filter by `sort`, show `text`. Every column's sort is named, the
  * unsorted ones as none, so applying the definitions again leaves exactly the sort they name: the grid
@@ -138,10 +205,16 @@ const upper = (v: unknown) => String(v ?? '').toUpperCase();
 export function toColDefs(
 	columns: EvalColumn[],
 	sort?: SortSpec | readonly SortSpec[],
-	opts: { hideNumbers?: boolean } = {}
+	opts: { hideNumbers?: boolean; table?: EvalTable } = {}
 ): ColDef<EvalRow>[] {
 	const sorts: readonly SortSpec[] = sort === undefined ? [] : 'col' in sort ? [sort] : sort;
-	return columns.map((c, i) => {
+	const sorted = (def: ColDef<EvalRow>) => {
+		const at = sorts.findIndex((s) => s.col === def.colId);
+		def.sort = at < 0 ? null : sorts[at].dir;
+		def.sortIndex = at < 0 ? null : at;
+		return def;
+	};
+	const defs = columns.map((c, i) => {
 		const def: ColDef<EvalRow> = {
 			colId: c.id,
 			headerName: c.header,
@@ -158,11 +231,13 @@ export function toColDefs(
 			// MME sorts text with UCase
 			def.comparator = (a, b) => (upper(a) < upper(b) ? -1 : upper(a) > upper(b) ? 1 : 0);
 		}
-		const at = sorts.findIndex((s) => s.col === c.id);
-		def.sort = at < 0 ? null : sorts[at].dir;
-		def.sortIndex = at < 0 ? null : at;
-		return def;
+		return sorted(def);
 	});
+	if (opts.table?.rows.some((r) => r.unlock_level !== undefined)) {
+		const name = columns.findIndex((c) => c.id === 'name');
+		defs.splice(name + 1, 0, sorted(unlockColumn()));
+	}
+	return defs;
 }
 
 type FetchFn = typeof fetch;

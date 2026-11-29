@@ -244,7 +244,22 @@ page. A list's quick search, sort and selected row are the query parameters `q`,
 way. A change of search, sort or selection replaces the history entry and following a link adds
 one, and the browser's history is the only history: the app has no Back and Forward of its own.
 
-**Lists and filters.** Not written yet (U-020b).
+**Lists and filters.** Every explorer list's toolbar is the filter bar
+(`web/src/lib/components/filter/`): title and count, quick search, facet chips, a "+ Filter"
+popover and a removable pill per active filter, and "Clear all", which clears the list's filters,
+its search and its column filters. What each list offers is in `web/src/lib/listfilters.ts`: one
+spec per list with its filter definitions, the facet each chip row counts by (the evaluate
+response's `facets`) and how the values become the evaluate request's options. Armour has slot
+chips and Weapons type chips; MME's other limits and switches, and the ability picked by name, sit
+behind "+ Filter". A list with nothing chosen sends exactly the request it sent before. The values
+live in the query string under each definition's `param`, beside `q`, `sort` and `sel`, and follow
+the same rule: the page's values lead and the address is copied back only when it changed for
+another reason. "Usable by" is a pill on Weapons and Armour (and on Spells once its spec exists):
+its popover holds the old global filter (use the active character, or a class, race, level and
+alignment of its own, and the least item level), which is still kept per browser and still sent by
+every list and pane, and "levels ahead", which is per link (`ahead=5`) and is sent as the global
+filter's `level_ahead` only while the character is mirrored. A row that is listed only because of
+levels ahead shows the level it unlocks at in a sortable "Unlocks at" column.
 
 **Search.** Not written yet (U-022).
 

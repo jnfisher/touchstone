@@ -3,7 +3,6 @@ import type { ReachabilityStatus } from './api';
 import { newCharacter, type CharacterClient } from './character';
 import { createCharacterStore } from './character.svelte';
 import { createCompareStore } from './compare.svelte';
-import { filterReset } from './explorer-state.svelte';
 import { createGlobalFilterStore } from './globalfilter.svelte';
 import { createMonsterFilterStore } from './monsters.svelte';
 import { createDamageStore } from './monsterdamage.svelte';
@@ -163,18 +162,6 @@ describe('Options menu actions', () => {
 		const n = setup({ 'Are you sure?': 'no' });
 		expect(await n.opts.resetAllCharacterFields()).toBe(false);
 		expect(n.chars.doc.name).toBe('Arden');
-	});
-
-	it('Remove All Filters resets the bar, the monster boxes and asks the explorers to clear theirs', () => {
-		const x = setup();
-		x.bar.set({ level: 12, class: 3 });
-		x.boxes.set({ magic: true });
-		const epoch = filterReset.epoch;
-		x.opts.removeAllFilters();
-		expect(x.bar.filter.level).toBe(999);
-		expect(x.bar.filter.class).toBe(0);
-		expect(x.boxes.controls.magic).toBe(false);
-		expect(filterReset.epoch).toBe(epoch + 1);
 	});
 
 	it('Settings opens the settings dialog', () => {

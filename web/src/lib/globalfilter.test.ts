@@ -4,8 +4,12 @@ import {
 	DEFAULT_FILTER,
 	GLOBAL_FILTER_KEY,
 	isFiltering,
+	levelBoxText,
+	levelFromBox,
+	MAX_BOX,
 	readFilter,
 	sanitize,
+	usableByLabel,
 	wireFilter,
 	writeFilter
 } from './globalfilter';
@@ -84,5 +88,34 @@ describe('request mapping', () => {
 		expect(isFiltering({ ...off, alignment: 3 }, picked)).toBe(true);
 		expect(isFiltering(DEFAULT_FILTER, picked)).toBe(true);
 		expect(isFiltering(DEFAULT_FILTER, undefined)).toBe(false);
+	});
+});
+
+describe('Usable by', () => {
+	const picked = { ...newCharacter('Tester'), class: 1, race: 2 };
+	const off = { ...DEFAULT_FILTER, use_character: false };
+	it('words the Usable by pill', () => {
+		expect(usableByLabel(DEFAULT_FILTER, picked, 0, undefined)).toBe('Usable by Tester');
+		expect(usableByLabel(DEFAULT_FILTER, picked, 1, undefined)).toBe('Usable by Tester +1 level');
+		expect(usableByLabel(DEFAULT_FILTER, picked, 5, undefined)).toBe('Usable by Tester +5 levels');
+		expect(usableByLabel(DEFAULT_FILTER, { ...picked, name: '' }, 0, undefined)).toBe('Usable by unnamed');
+		const own = { ...off, class: 3, level: 20, alignment: 2 };
+		expect(usableByLabel(own, picked, 0, 'Ninja')).toBe('Usable by Ninja, level 20, neutral');
+		expect(usableByLabel(own, picked, 0, undefined)).toBe('Usable by class 3, level 20, neutral');
+		expect(usableByLabel({ ...off, alignment: 3 }, picked, 0, undefined)).toBe('Usable by evil');
+		// levels ahead only counts while the character is mirrored
+		expect(usableByLabel(off, picked, 5, undefined)).toBe('Usable by anyone');
+		expect(usableByLabel(DEFAULT_FILTER, newCharacter('x'), 0, undefined)).toBe('Usable by anyone');
+	});
+	it('a blank level box means any level', () => {
+		expect(levelBoxText(MAX_BOX)).toBe('');
+		expect(levelBoxText(12)).toBe('12');
+		expect(levelBoxText(0)).toBe('0');
+		expect(levelFromBox('')).toBe(MAX_BOX);
+		expect(levelFromBox('  ')).toBe(MAX_BOX);
+		expect(levelFromBox('12')).toBe(12);
+		expect(levelFromBox('12.7')).toBe(12);
+		expect(levelFromBox('5000')).toBe(MAX_BOX);
+		expect(levelFromBox('-3')).toBe(0);
 	});
 });
