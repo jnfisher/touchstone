@@ -24,9 +24,8 @@
 		type MonsterChoice,
 		type WeaponChoice
 	} from '$lib/calc';
-	import CalcFrame from './CalcFrame.svelte';
+	import ToolFrame from './ToolFrame.svelte';
 	import { useCurrentCharacter } from './current.svelte';
-	import UseCharacter from './UseCharacter.svelte';
 	import Field from './Field.svelte';
 	import { headingCls, inputCls, labelCls } from './styles';
 	import WeaponPicker from './WeaponPicker.svelte';
@@ -190,10 +189,9 @@
 	</div>
 {/snippet}
 
-<CalcFrame title="Hit Calculator" testid="calc-hit">
+<ToolFrame slug="hit" testid="calc-hit" {current} toggle>
 	{#snippet inputs()}
 		<div class="flex flex-col gap-4">
-			<UseCharacter {current} />
 			<WeaponPicker
 				choices={monsters}
 				bind:value={form.monster}
@@ -377,4 +375,4 @@
 			<p class="text-muted-foreground text-sm">Loading.</p>
 		{/if}
 	{/snippet}
-</CalcFrame>
+</ToolFrame>

@@ -17,11 +17,10 @@
 		type SimResult
 	} from '$lib/calc';
 	import { evalRequest } from '$lib/character';
-	import CalcFrame from './CalcFrame.svelte';
+	import ToolFrame from './ToolFrame.svelte';
 	import { useCurrentCharacter } from './current.svelte';
 	import Field from './Field.svelte';
 	import { headingCls, inputCls, labelCls } from './styles';
-	import UseCharacter from './UseCharacter.svelte';
 	import WeaponPicker from './WeaponPicker.svelte';
 
 	let form = $state<SimForm>(structuredClone(SIM_DEFAULTS));
@@ -111,7 +110,7 @@
 	];
 </script>
 
-<CalcFrame title="Monster Attack Simulator" testid="calc-monster-sim">
+<ToolFrame slug="monster-sim" testid="calc-monster-sim" {current} toggle>
 	{#snippet inputs()}
 		<div class="flex flex-col gap-4">
 			<WeaponPicker
@@ -125,7 +124,6 @@
 			<details open class="flex flex-col gap-3" data-testid="sim-defender">
 				<summary class="{labelCls} cursor-pointer">Defender</summary>
 				<div class="mt-3 flex flex-col gap-3">
-					<UseCharacter {current} />
 					{#if charError}<p class="text-destructive text-xs" role="alert">{charError}</p>{/if}
 					<div class="grid grid-cols-3 gap-3">
 						<Field label="AC" bind:value={() => shown.ac, (v) => (form.boxes.ac = v)} disabled={locked} testid="sim-ac" />
@@ -266,4 +264,4 @@
 			{/if}
 		{/if}
 	{/snippet}
-</CalcFrame>
+</ToolFrame>

@@ -56,7 +56,7 @@ async function simShots(browser, errors) {
 	await page.getByRole('option', { name: 'adult red dragon (185)' }).first().click();
 	const toggle = page.getByTestId('use-character-toggle');
 	await page.waitForTimeout(500);
-	if (await toggle.isEnabled() && (await toggle.isChecked())) await toggle.uncheck();
+	if (await toggle.isEnabled() && (await toggle.getAttribute('aria-checked')) === 'true') await toggle.click();
 	await page.getByTestId('sim-ac').fill('60');
 	await page.getByTestId('sim-dr').fill('20');
 	await page.getByTestId('sim-dodge').fill('40');

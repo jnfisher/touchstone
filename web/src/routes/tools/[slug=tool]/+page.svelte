@@ -6,20 +6,20 @@
 	import MonsterSimCalc from '$lib/components/calc/MonsterSimCalc.svelte';
 	import WeaponSimCalc from '$lib/components/calc/WeaponSimCalc.svelte';
 
-	const name = $derived(page.params.name ?? '');
+	const slug = $derived(page.params.slug ?? '');
 </script>
 
-<!-- Keyed so a calculator starts from its own defaults when you switch. -->
-{#key name}
-	{#if name === 'exp'}
+<!-- Keyed so a tool starts from its own defaults when you switch. -->
+{#key slug}
+	{#if slug === 'exp'}
 		<ExpCalc />
-	{:else if name === 'hit'}
+	{:else if slug === 'hit'}
 		<HitCalc />
-	{:else if name === 'monster-sim'}
+	{:else if slug === 'monster-sim'}
 		<MonsterSimCalc />
-	{:else if name === 'weapon-sim'}
+	{:else if slug === 'weapon-sim'}
 		<WeaponSimCalc />
-	{:else if name === 'gear-plan'}
+	{:else if slug === 'gear-plan'}
 		<GearPlanCalc />
 	{/if}
 {/key}

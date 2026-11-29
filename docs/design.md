@@ -319,7 +319,7 @@ deep in its code: `damage`, `scripting`, `lair` and `reach`.
 
 **Characters.** Not written yet (U-040a).
 
-**Tools.** Not written yet (U-041a).
+**Tools.** The five tools (Weapon Simulator, Gear Planner, Hit Calculator, Exp Calculator, Monster Attack Simulator) are `/tools`, a hub with a sentence on each, and `/tools/<slug>`. `web/src/lib/tools.ts` lists them and `/tools/<slug>` is matched by `params/tool.ts`. Every tool sits in `ToolFrame`: the same header, the same line saying which character the tool is using (`ToolCharacter`), and for the calculators inputs beside results. `/calc` and `/calc/<name>` redirect to the hub or the tool, keeping the query string.
 
 **Rooms and map.** Not written yet (U-042).
 

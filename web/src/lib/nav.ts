@@ -1,7 +1,7 @@
 // The app's navigation as data: the rail and the bottom bar both draw these groups, so a section can never be in
 // one and missing from the other.
-import { CALCULATORS } from './calc';
 import { SECTIONS, type SectionSlug } from './sections';
+import { TOOLS, toolHref } from './tools';
 
 export type NavGroupId = 'gear' | 'world' | 'lore' | 'you' | 'tools';
 
@@ -9,6 +9,8 @@ export interface NavItem {
 	id: string;
 	label: string;
 	href: string;
+	/** Active only on its own path, not under it: the hub would otherwise mark with every tool. */
+	exact?: boolean;
 }
 
 export interface NavGroup {
@@ -30,13 +32,17 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 	{
 		id: 'tools',
 		label: 'Tools',
-		// the `tool-` prefix keeps a calculator's id apart from a section's
-		items: CALCULATORS.map((c) => ({ id: `tool-${c.slug}`, label: c.label, href: `/calc/${c.slug}` }))
+		// the `tool-` prefix keeps a tool's id apart from a section's
+		items: [
+			{ id: 'tools', label: 'All tools', href: '/tools', exact: true },
+			...TOOLS.map((t) => ({ id: `tool-${t.slug}`, label: t.label, href: toolHref(t.slug) }))
+		]
 	}
 ];
 
-/** The item's own page, or a page under it (a record, a room). */
+/** The item's own page, or a page under it (a record, a room); an `exact` item only its own. */
 export function isActive(item: NavItem, pathname: string): boolean {
+	if (item.exact) return pathname.replace(/\/+$/, '') === item.href;
 	return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 

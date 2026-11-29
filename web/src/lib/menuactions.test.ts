@@ -67,7 +67,7 @@ describe('menu actions', () => {
 		expect(dialogs.question?.choices.map((c) => c.value)).toEqual(['attacker', 'defender']);
 		dialogs.question?.resolve('defender');
 		await ran;
-		expect(x.go).toHaveBeenLastCalledWith('/calc/hit');
+		expect(x.go).toHaveBeenLastCalledWith('/tools/hit');
 		// the page takes the hand-off once
 		expect(calcPrefill.take('hit')).toEqual({ monster: 7, side: 'defender' });
 		expect(calcPrefill.take('hit')).toBeUndefined();

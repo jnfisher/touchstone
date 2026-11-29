@@ -37,7 +37,7 @@
 	} from '$lib/weaponsim';
 	import { DetailView } from '../detail';
 	import SplitPane from '../SplitPane.svelte';
-	import PlanHeader from './PlanHeader.svelte';
+	import ToolFrame from './ToolFrame.svelte';
 	import { useCurrentCharacter } from './current.svelte';
 	import { live } from './live.svelte';
 	import { cardCls, headingCls, inputCls, labelCls } from './styles';
@@ -160,14 +160,13 @@
 		`h-8 px-3 text-sm first:rounded-l-md last:rounded-r-md border ${on ? 'bg-secondary text-secondary-foreground font-medium' : 'bg-background hover:bg-accent'} disabled:opacity-50`;
 </script>
 
-<div class="flex h-full min-h-0 flex-col gap-2" data-testid="calc-weapon-sim">
-	<PlanHeader title="Weapon Simulator" {current} ready={charBody !== undefined} testid="wsim" />
+<ToolFrame slug="weapon-sim" testid="calc-weapon-sim" layout="stack" {current} ready={charBody !== undefined} prefix="wsim">
 
 	{#if !charBody && current.override === undefined}
 		<div class="{cardCls} text-sm" data-testid="wsim-no-character">
 			<p class="font-medium">No character is loaded.</p>
 			<p class="text-muted-foreground mt-1">
-				Pick one in the header, or give the Sandbox a class and race on the Character tab, and the best weapons for it are listed here.
+				Pick one in the top bar, or give the Sandbox a class and race, and the best weapons for it are listed here.
 			</p>
 		</div>
 	{:else}
@@ -421,4 +420,4 @@
 			{/if}
 		</div>
 	{/if}
-</div>
+</ToolFrame>

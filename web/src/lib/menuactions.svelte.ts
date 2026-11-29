@@ -12,6 +12,7 @@ import { LV_NAME, menuKind, type ActionId, type MenuList } from './contextmenu';
 import { calcPrefill, combatPrefill, vsMob } from './handoff.svelte';
 import { dialogs } from './dialogs.svelte';
 import { recordPath } from './recordurl';
+import { toolHref } from './tools';
 import { getSettingsStore } from './settings.svelte';
 import { api } from './api';
 import { castRows, chestClipText, counterRows } from './spelltools';
@@ -286,7 +287,7 @@ export function createMenuActions(deps: Deps = {}) {
 					]);
 					if (!side) return undefined;
 					calcPrefill.set('hit', { monster: n, side: side as 'attacker' | 'defender' });
-					await go('/calc/hit');
+					await go(toolHref('hit'));
 					return undefined;
 				}
 				case 'setWeaponCalc': {

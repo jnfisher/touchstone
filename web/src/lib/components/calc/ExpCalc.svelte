@@ -2,7 +2,7 @@
 	// frmExpCalc: the exp table number for a class and race, and the exp needed at each level.
 	import { api, type ClassRec, type Race } from '$lib/api';
 	import { calcClient, EXP_DEFAULTS, expRequest, type ExpForm } from '$lib/calc';
-	import CalcFrame from './CalcFrame.svelte';
+	import ToolFrame from './ToolFrame.svelte';
 	import Field from './Field.svelte';
 	import { live } from './live.svelte';
 	import { headingCls, inputCls, labelCls } from './styles';
@@ -33,7 +33,7 @@
 	const th = 'text-muted-foreground bg-card sticky top-0 px-3 py-1 text-[11px] font-medium';
 </script>
 
-<CalcFrame title="Exp Calculator" testid="calc-exp">
+<ToolFrame slug="exp" testid="calc-exp">
 	{#snippet inputs()}
 		<div class="flex flex-col gap-3">
 			<label class="flex flex-col gap-1">
@@ -114,4 +114,4 @@
 			<p class="text-muted-foreground text-sm">Working...</p>
 		{/if}
 	{/snippet}
-</CalcFrame>
+</ToolFrame>

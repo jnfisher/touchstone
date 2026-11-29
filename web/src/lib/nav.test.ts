@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CALCULATORS } from './calc';
-import { activeGroup, activeItem, NAV_GROUPS } from './nav';
+import { activeGroup, activeItem, isActive, NAV_GROUPS } from './nav';
 import { SECTIONS } from './sections';
+import { TOOLS, toolHref } from './tools';
 
 const hrefs = (id: string) => NAV_GROUPS.find((g) => g.id === id)?.items.map((i) => i.href);
 
@@ -19,16 +19,23 @@ describe('navigation', () => {
 		for (const s of SECTIONS) expect(ids.filter((id) => id === s.slug), s.slug).toHaveLength(1);
 		expect(new Set(ids).size).toBe(ids.length);
 	});
-	it('lists a link per calculator', () => {
-		expect(hrefs('tools')).toEqual(CALCULATORS.map((c) => `/calc/${c.slug}`));
-		expect(NAV_GROUPS.find((g) => g.id === 'tools')?.items.map((i) => i.label)).toEqual(CALCULATORS.map((c) => c.label));
+	it('lists the hub and a link per tool', () => {
+		const items = NAV_GROUPS.find((g) => g.id === 'tools')?.items ?? [];
+		expect(hrefs('tools')).toEqual(['/tools', ...TOOLS.map((t) => toolHref(t.slug))]);
+		expect(items[0].exact).toBe(true);
+		expect(items.slice(1).map((i) => i.label)).toEqual(TOOLS.map((t) => t.label));
 	});
 	it('marks the item a path belongs to', () => {
 		expect(activeItem('/weapons')?.id).toBe('weapons');
 		expect(activeItem('/weapons/12')?.id).toBe('weapons');
 		expect(activeItem('/rooms/1/224')?.id).toBe('rooms');
-		expect(activeItem('/calc/hit')?.id).toBe('tool-hit');
-		expect(activeGroup('/calc/hit')?.id).toBe('tools');
+		expect(activeItem('/tools/hit')?.id).toBe('tool-hit');
+		expect(activeItem('/tools')?.id).toBe('tools');
+		expect(activeGroup('/tools/hit')?.id).toBe('tools');
+		expect(activeGroup('/tools')?.id).toBe('tools');
+		const hub = NAV_GROUPS.find((g) => g.id === 'tools')!.items[0];
+		expect(isActive(hub, '/tools/hit')).toBe(false);
+		expect(isActive(hub, '/tools/')).toBe(true);
 		expect(activeGroup('/rooms/1/224')?.id).toBe('world');
 		expect(activeItem('/')).toBeUndefined();
 		expect(activeGroup('/')).toBeUndefined();

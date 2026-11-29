@@ -37,7 +37,8 @@
 	import { Button } from '$lib/components/ui/button';
 	import { useCurrentCharacter } from './current.svelte';
 	import { live } from './live.svelte';
-	import PlanHeader from './PlanHeader.svelte';
+	import ToolCharacter from './ToolCharacter.svelte';
+	import ToolFrame from './ToolFrame.svelte';
 	import { cardCls, headingCls, inputCls, labelCls } from './styles';
 	import WeaponPicker from './WeaponPicker.svelte';
 
@@ -62,6 +63,8 @@
 	});
 	const monsterList = $derived<MonsterChoice[]>(monsterChoices(monsters));
 
+	// U-040c embeds the planner in the character sheet, where the sheet supplies the page header.
+	let { embedded = false }: { embedded?: boolean } = $props();
 	const current = useCurrentCharacter();
 	const charBody = $derived(evalRequest($state.snapshot(current.doc), $state.snapshot(current.options)));
 
@@ -126,14 +129,12 @@
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && (showPlan = false)} />
 
-<div class="flex h-full min-h-0 flex-col gap-2 overflow-auto lg:overflow-hidden" data-testid="calc-gear-plan">
-	<PlanHeader title="Gear Planner" {current} ready={charBody !== undefined} testid="gear" />
-
+{#snippet body()}
 	{#if !charBody && current.override === undefined}
 		<div class="{cardCls} text-sm" data-testid="gear-no-character">
 			<p class="font-medium">No character is loaded.</p>
 			<p class="text-muted-foreground mt-1">
-				Pick one in the header, or give the Sandbox a class and race on the Character tab, and the gear that suits it best is planned here.
+				Pick one in the top bar, or give the Sandbox a class and race, and the gear that suits it best is planned here.
 			</p>
 		</div>
 	{:else}
@@ -401,7 +402,19 @@
 			</div>
 		{/if}
 	{/if}
-</div>
+{/snippet}
+
+{#if embedded}
+	<!-- Embedded in the character sheet: no frame header, the sheet already names the page. -->
+	<div class="flex min-h-0 flex-col gap-2" data-testid="calc-gear-plan">
+		<ToolCharacter {current} ready={charBody !== undefined} prefix="gear" />
+		{@render body()}
+	</div>
+{:else}
+	<ToolFrame slug="gear-plan" testid="calc-gear-plan" layout="stack" class="overflow-auto lg:overflow-hidden" {current} ready={charBody !== undefined} prefix="gear">
+		{@render body()}
+	</ToolFrame>
+{/if}
 
 {#if showPlan && plan}
 	<div class="bg-background/80 fixed inset-0 z-[60] flex items-center justify-center p-4" role="presentation" onclick={() => (showPlan = false)}>
