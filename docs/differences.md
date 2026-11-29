@@ -185,10 +185,12 @@ Planner on the character sheet is what the sheet offers instead. The notes below
 - The chest button fills the Items reference list in MME, sorted by chance with `SortListViewByTag`; touchstone opens a
   dialog sorted by chance (stable), so the order of equal chances may differ from the Windows ListView.
 - "Copy Chest to Clipboard" copies only the chances, one per line, as MME does (the item names are sub-items it does not read).
-- The Spell Book takes the character's magery from the global filter's class, not from items that grant magery.
-- The Spell Book is no longer a window: the character sheet's Spells section asks the same list for the sheet's own
-  class, level and alignment, so MME's free choice of class, magery and level in that window, "Use filter bar" and the
-  builder's Spellbook button have no counterpart.
+- The Spell Book list takes the character's magery from the character's class (before U-040d the global filter's
+  class), not from items that grant magery.
+- The Spell Book is no longer a window (U-040d): the character sheet's Spells section asks the same list for the
+  sheet's own class, level and alignment, with the global filter taken as on and mirroring that character. MME's free
+  choice of class, magery and level in that window, "Use filter bar" and the builder's Spellbook button have no
+  counterpart.
 
 ## Chests tab (CH-001)
 
@@ -269,9 +271,10 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
   Monsters list's "Calculate" menu; Clear Learned Spells and Reset All Character Fields as the Sandbox's "Clear
   learned spells" and "Reset character" buttons, beside "Import from game text" (Paste Character); Remove All Filters
   as "Clear all" on each list's filter bar (U-020b); Settings as the page `/settings` behind the rail's link (U-043);
-  "Show shops first" as a switch on that page, saved when it is flipped; the Spell Book as a button on the
-  Spells list. The bullets below describe the actions, which are unchanged. The two Sandbox buttons are disabled
-  while a realm character is the active one: the actions edit the active character, which is then not the Sandbox's.
+  "Show shops first" as a switch on that page, saved when it is flipped; the Spell Book as the Spells section of the
+  character sheet (U-040d). The bullets below describe the actions, which are unchanged. The two Sandbox buttons are
+  disabled while a realm character is the active one: the actions edit the active character, which is then not the
+  Sandbox's.
 - Not ported: Import Character from NMR, Export Character to NMR and Reload MME. The status control's Reload game
   data button reads a live game database again.
 - Reset All Character Fields does not ask "Unload character file first (no save)?". The browser autosaves the open

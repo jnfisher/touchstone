@@ -1,6 +1,6 @@
 // The small rules around the spell tools: what the Spells tab's option boxes enable
-// (`chkSpellOptions_Click`), how the lookups' answers become dialog rows, the Spell Book window's
-// request, and the chest text MME copies. The rules themselves run on the server.
+// (`chkSpellOptions_Click`), how the lookups' answers become dialog rows, how the Spell Book list's
+// columns sort, and the chest text MME copies. The rules themselves run on the server.
 import type { Chest, Counters, SpellCasts } from './api';
 import type { EvalOptions } from './evaluate';
 import type { RefTarget } from './detail';

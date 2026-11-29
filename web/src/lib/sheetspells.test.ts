@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sheetBookRequest } from './sheetspells';
+import { learnedChips, needsSpellNames, sheetBookRequest } from './sheetspells';
 
 const files = import.meta.glob('/src/lib/components/character/*.svelte', {
 	query: '?raw',
@@ -34,6 +34,26 @@ describe('the sheet spell list request', () => {
 	});
 	it('nothing to ask without a class', () => {
 		expect(sheetBookRequest({ class: null, level: 1, alignment: 0 }, undefined, undefined, false)).toBeUndefined();
+	});
+});
+
+describe('the learned spells', () => {
+	const names = new Map([
+		[7, 'bless'],
+		[9, '']
+	]);
+	it('links each spell to its page under the name it came with', () => {
+		expect(learnedChips([{ number: 7, name: 'holy aura' }], names)).toEqual([{ label: 'holy aura', href: '/spells/7' }]);
+	});
+	it('looks a missing or blank name up, and falls back to the number', () => {
+		const chips = learnedChips([{ number: 7 }, { number: 7, name: '' }, { number: 9 }, { number: 11 }], names);
+		expect(chips.map((c) => c.label)).toEqual(['bless', 'bless', 'Spell 9', 'Spell 11']);
+	});
+	it('asks for the names only when one is missing', () => {
+		expect(needsSpellNames([])).toBe(false);
+		expect(needsSpellNames([{ number: 7, name: 'bless' }])).toBe(false);
+		expect(needsSpellNames([{ number: 7, name: 'bless' }, { number: 9 }])).toBe(true);
+		expect(needsSpellNames([{ number: 9, name: '' }])).toBe(true);
 	});
 });
 

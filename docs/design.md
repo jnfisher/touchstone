@@ -322,7 +322,7 @@ prices come from `GET /api/shops/{n}/prices`, so buy and sell show together. A c
 (`kinds/classes.*`, `kinds/races.*`, `classrace/`, `classracedetail.ts`) show tiles, a race's stat
 ranges as a table and abilities as chips, then the record built with a class or race picked there
 as a table of exp, hit points and swings at four levels (from the build's numbers) with the exp by
-level under it, and Use for my character (and, for a class, Spell book) as actions.
+level under it, and Use for my character as the action.
 
 **Monster view.** A monster shows typed tables for its attacks, the damage it deals, its facts and
 its drops from `pane.monster`, and the framework's `LinesTable` only for the sections MME works out
@@ -350,10 +350,6 @@ Each row shows its differences from what the server compared it with, and the po
 item, since for a paired slot it may be the other ring or wrist. In the Sandbox "Wear" posts
 `/api/character/equip` with the slot; a realm sheet has the same popover without it, built from the
 character's mapped input (`GET /api/realm/characters/{id}/input`).
-The Spells section lists the learned spells as links and, on a button, the spells the sheet's own class
-can cast at its level (or at every level): `POST /api/spell-book/class` for the magery boxes the
-class sets, `POST /api/spell-book/list` for the numbers, then `POST /api/evaluate/spells` with
-`numbers` for the rows, in the grid and with the row menu the Spell Book window had.
 The Characters page is one list and a sheet: `characters.ts` merges the Sandbox's saved characters
 (and the open unsaved one) with the realm's into one grid with one filter bar, whose values live in
 the query string. A sheet has an address, `/character/sandbox` or `/character/realm/<id>`, one route
@@ -362,7 +358,11 @@ else ("Make active" stays a button), and a saved Sandbox character has no addres
 since opening one loads it into the single editor. The page opens a Sandbox character, starts a new
 one and leaves the Sandbox's sheet one step at a time (`turns` in `characters.ts`): a save of the
 editor's store that overlaps a load would take the loaded character for a rename and delete its
-file. The Realm / Sandbox view state is gone from `realm.svelte.ts`.
+file. The Realm / Sandbox view state is gone from `realm.svelte.ts`. A sheet's Spells section
+(`SheetSpells`) lists the learned spells as links and, on a button, the spells the sheet's own class
+can cast at its level (or at every level): `POST /api/spell-book/class` for the magery boxes the
+class sets, `POST /api/spell-book/list` for the numbers, then `POST /api/evaluate/spells` with
+`numbers` for the rows, in the grid and with the row menu the Spell Book window had.
 
 **Tools.** The five tools (Weapon Simulator, Gear Planner, Hit Calculator, Exp Calculator, Monster
 Attack Simulator) are `/tools`, a hub with a sentence on each, and `/tools/<slug>`.

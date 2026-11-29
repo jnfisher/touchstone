@@ -2,6 +2,28 @@
 // sheet's own character. The server decides the list; nothing is worked out here.
 import type { ClassRec, SpellBookClass, SpellBookRequest } from './api';
 import type { CharacterDoc } from './character';
+import { recordPath } from './recordurl';
+
+export interface LearnedSpell {
+	number: number;
+	name?: string;
+}
+
+/** Does some learned spell come without a name (the Sandbox stores numbers only)? */
+export function needsSpellNames(learned: readonly LearnedSpell[]): boolean {
+	return learned.some((s) => !s.name);
+}
+
+/** The learned spells as links. A blank name counts as missing, so a chip is never empty. */
+export function learnedChips(
+	learned: readonly LearnedSpell[],
+	names: ReadonlyMap<number, string>
+): { label: string; href: string }[] {
+	return learned.map((s) => ({
+		label: s.name || names.get(s.number) || `Spell ${s.number}`,
+		href: recordPath('spells', s.number)
+	}));
+}
 
 export function sheetBookRequest(
 	doc: Pick<CharacterDoc, 'class' | 'level' | 'alignment'>,

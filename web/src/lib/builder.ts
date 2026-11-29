@@ -1,10 +1,7 @@
-// The class and race build's small rules: the numbers of a build as table rows, the picker's options
-// and the Spellbook button's note. The numbers and the text come from the server
-// (`/api/class-race-builder`); nothing here parses the text.
+// The class and race build's small rules: the numbers of a build as table rows and the picker's
+// options. The numbers and the text come from the server (`/api/class-race-builder`); nothing here
+// parses the text.
 import type { ClassRaceBuild } from './api';
-
-/** `Classes.MageryType` names, in the order of the codes. */
-const MAGERY = ['None', 'Mage', 'Priest', 'Druid', 'Bard', 'Kai'];
 
 /** The pair the builder sends: the selected row on its own side and the picked row on the other. */
 export function pairFor(kind: 'race' | 'class', selected: number, picked: number | undefined) {

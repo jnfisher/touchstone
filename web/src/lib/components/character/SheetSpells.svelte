@@ -11,7 +11,7 @@
 	import { DEFAULT_FILTER } from '$lib/globalfilter';
 	import { createMenuActions, type MenuTarget } from '$lib/menuactions.svelte';
 	import { recordPath } from '$lib/recordurl';
-	import { sheetBookRequest } from '$lib/sheetspells';
+	import { learnedChips, needsSpellNames, sheetBookRequest, type LearnedSpell } from '$lib/sheetspells';
 	import { ChipList } from '$lib/components/detail';
 	import RowContextMenu from '$lib/components/RowContextMenu.svelte';
 	import DataGrid from '$lib/grid/DataGrid.svelte';
@@ -22,7 +22,7 @@
 		doc,
 		learned,
 		chars
-	}: { doc: CharacterDoc | undefined; learned: { number: number; name?: string }[]; chars?: CharacterStore } = $props();
+	}: { doc: CharacterDoc | undefined; learned: LearnedSpell[]; chars?: CharacterStore } = $props();
 
 	// the store the menu edits is read once: the Sandbox sheet always passes the same store
 	// svelte-ignore state_referenced_locally
@@ -36,24 +36,19 @@
 	let ctx = $state.raw<MenuTarget>();
 	let spellNames = $state.raw<Map<number, string>>(new Map());
 	let classes: ClassRec[] | undefined;
-	const boxesByClass = new Map<number, SpellBookClass | undefined>();
+	const boxesByClass = new Map<number, SpellBookClass>();
 
 	const hasClass = $derived(doc !== undefined && doc.class !== null);
 
 	// a name that is missing is looked up once, and only when some entry lacks one
 	$effect(() => {
-		if (learned.every((s) => s.name) || spellNames.size) return;
+		if (!needsSpellNames(learned) || spellNames.size) return;
 		void api
 			.table('spells')
 			.then((t) => (spellNames = new Map(t.map((s) => [s.number, s.name ?? '']))))
 			.catch(() => {});
 	});
-	const chips = $derived(
-		learned.map((s) => ({
-			label: s.name ?? spellNames.get(s.number) ?? `Spell ${s.number}`,
-			href: recordPath('spells', s.number)
-		}))
-	);
+	const chips = $derived(learnedChips(learned, spellNames));
 
 	$effect(() => {
 		if (!shown || !doc || doc.class === null) return;
@@ -73,11 +68,14 @@
 		try {
 			classes ??= await api.table('classes');
 			const cls = classes.find((c) => c.number === snap.class);
-			if (snap.class !== null && !boxesByClass.has(snap.class)) {
-				// a failed read counts as no boxes
-				boxesByClass.set(snap.class, await api.spellBookClass(snap.class).catch(() => undefined));
+			let boxes = snap.class === null ? undefined : boxesByClass.get(snap.class);
+			if (snap.class !== null && !boxes) {
+				// a failed read counts as no boxes for this list only: kept, it would give every later list of
+				// the class "any magery" after one dropped request
+				boxes = await api.spellBookClass(snap.class).catch(() => undefined);
+				if (boxes) boxesByClass.set(snap.class, boxes);
 			}
-			const req = sheetBookRequest(snap, cls, snap.class === null ? undefined : boxesByClass.get(snap.class), every);
+			const req = sheetBookRequest(snap, cls, boxes, every);
 			if (!req) return;
 			const out = await api.spellBookList(req);
 			let next: EvalTable;

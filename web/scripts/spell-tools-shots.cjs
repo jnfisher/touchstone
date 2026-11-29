@@ -1,5 +1,5 @@
-// Local helper, not run in CI: dark-theme screenshots of the Spell Book and the "What casts this spell?"
-// dialog against a running `touchstone serve`, into /tmp/P4-32/shots/.
+// Local helper, not run in CI: a dark-theme screenshot of the "What casts this spell?" dialog against a
+// running `touchstone serve`, into /tmp/P4-32/shots/.
 //   node web/scripts/spell-tools-shots.cjs [baseUrl]
 const { chromium } = require('playwright');
 
