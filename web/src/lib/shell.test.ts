@@ -95,6 +95,27 @@ describe('app shell', () => {
 		}
 	});
 
+	it('the old filter frames are gone', () => {
+		const gone: string[] = [
+			'MonsterFilters',
+			'SpellFilters',
+			'DamageQuestion',
+			'damage-q-',
+			'data-testid="mf-more"',
+			'data-testid="sf-'
+		];
+		for (const needle of gone) {
+			expect(having(needle), `${needle} is still in`).toEqual([]);
+		}
+	});
+
+	it('the monster list calculates instead of asking', () => {
+		const view = raw['/src/lib/components/ExplorerView.svelte'];
+		for (const needle of ['calculateFirst', 'damage.busy', 'ondamage']) expect(view, needle).toContain(needle);
+		const party = raw['/src/lib/components/MonsterParty.svelte'];
+		for (const needle of ['applyParty(', 'ondamage']) expect(party, needle).toContain(needle);
+	});
+
 	it('the rail and the bar draw the same groups', () => {
 		for (const file of ['Rail.svelte', 'BottomBar.svelte']) {
 			expect(raw[`/src/lib/components/shell/${file}`], file).toContain('NAV_GROUPS');

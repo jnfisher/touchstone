@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { emptyValues, fromQuery, setValue, toQuery, type FilterValues } from './components/filter/model';
 import { AHEAD, LIST_FILTERS, listFiltersFor, withAhead, type ListFilterSpec } from './listfilters';
+import { MONSTER_FILTERS } from './monsterfilters';
+import { SPELL_FILTERS } from './spellfilters';
 import { PARAM } from './urlstate';
 
 const ABILITIES = [
@@ -37,7 +39,7 @@ describe('list filters', () => {
 			expect(specOf(tab).options(emptyValues(defsOf(tab))), tab).toEqual({ vs_worn: true });
 		}
 		expect(specOf('items').options(emptyValues(defsOf('items')))).toEqual({});
-		expect(listFiltersFor('monsters')).toBeUndefined();
+		expect(listFiltersFor('shops')).toBeUndefined();
 		expect(listFiltersFor('toString')).toBeUndefined();
 	});
 
@@ -185,6 +187,20 @@ describe('list filters', () => {
 		const query = toQuery(defs, values);
 		expect(query.ahead).toBe('5');
 		expect(fromQuery(defs, (p) => query[p] ?? null)).toEqual(values);
+	});
+
+	it('spells and monsters are registered', () => {
+		expect(LIST_FILTERS.spells).toBe(SPELL_FILTERS);
+		expect(LIST_FILTERS.monsters).toBe(MONSTER_FILTERS);
+		expect(specOf('spells').options(emptyValues(defsOf('spells')))).toEqual({});
+		expect(specOf('monsters').options(emptyValues(defsOf('monsters')))).toEqual({});
+	});
+
+	it('spells have Usable by, monsters do not', () => {
+		expect(specOf('spells').usableBy).toBe(true);
+		expect(specOf('monsters').usableBy).toBe(false);
+		expect(defsOf('spells').some((d) => d.id === AHEAD.id)).toBe(true);
+		expect(defsOf('monsters').some((d) => d.id === AHEAD.id)).toBe(false);
 	});
 
 	it('no levels ahead leaves no parameter', () => {

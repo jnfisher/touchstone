@@ -5,11 +5,9 @@
 	import { api, type Item, type Shop, type Spell, type TableName, type TableTypes } from '$lib/api';
 	import ClassRaceBuilder from '$lib/components/ClassRaceBuilder.svelte';
 	import DetailPane from '$lib/components/DetailPane.svelte';
-	import DamageQuestion from '$lib/components/DamageQuestion.svelte';
+	import MonsterParty from '$lib/components/MonsterParty.svelte';
 	import MonsterStatus from '$lib/components/MonsterStatus.svelte';
-	import MonsterFilters from '$lib/components/MonsterFilters.svelte';
 	import ProfileModelNotice from '$lib/components/ProfileModelNotice.svelte';
-	import SpellFilters from '$lib/components/SpellFilters.svelte';
 	import ExpTable from '$lib/components/ExpTable.svelte';
 	import ShopControls from '$lib/components/ShopControls.svelte';
 	import SpellEffect from '$lib/components/SpellEffect.svelte';
@@ -26,11 +24,13 @@
 	import { evaluateBody, evaluateClient, hasSortColumn, toColDefs as evalColDefs, type EvalRow, type EvalTable } from '$lib/evaluate';
 	import { getGlobalFilterStore } from '$lib/globalfilter.svelte';
 	import { getMonsterFilterStore } from '$lib/monsters.svelte';
-	import { filterReset, roomsView, shopView, spellBar, spellFilters } from '$lib/explorer-state.svelte';
+	import { filterReset, roomsView, shopView } from '$lib/explorer-state.svelte';
 	import { dialogs } from '$lib/dialogs.svelte';
-	import { chestRows, spellBarOptions, spellFilterOptions, spellOptionsEnabled } from '$lib/spelltools';
+	import { chestRows } from '$lib/spelltools';
 	import { getDamageStore } from '$lib/monsterdamage.svelte';
-	import { damageWho, type DamagePrompt } from '$lib/monsterdamage';
+	import { damageWho, promptAction, promptId, type DamagePrompt } from '$lib/monsterdamage';
+	import { DEFAULT_CONTROLS } from '$lib/monsters';
+	import { monsterFilterControls } from '$lib/monsterfilters';
 	import {
 		buildLookups,
 		listRows,
@@ -42,6 +42,7 @@
 	import { getOptionsStore } from '$lib/options.svelte';
 	import { spellBook } from '$lib/spellbook.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { Chip } from '$lib/components/ui/chip';
 	import { pathForTarget } from '$lib/follow';
 	import { isRoomList } from '$lib/rooms';
 	import { toColDefs } from '$lib/grid/columns';
@@ -53,6 +54,7 @@
 		UsableBy,
 		fromQuery,
 		ownParams,
+		setValue,
 		toQuery,
 		type FilterOption,
 		type FilterValues
@@ -127,6 +129,7 @@
 	// API client, so coming back to a tab is instant.
 	const store = getCharacterStore();
 	const settings = getSettingsStore();
+	const monsterBoxes = getMonsterFilterStore();
 
 	// The list's filter bar. Its values live in the address under each def's `param`, beside `q`, `sort` and
 	// `sel`, and follow the same rule as the search: this page's values lead, the address is copied back only
@@ -148,14 +151,24 @@
 		JSON.stringify(toQuery(defs, a)) === JSON.stringify(toQuery(defs, b));
 	const urlValues = $derived(fromQuery(defs, (p) => query.params.get(p)));
 	let values = $state.raw<FilterValues>(untrack(() => urlValues));
+	// The monster boxes are read from the store by the pane and the damage calculation as well as by the list, so
+	// every change of the values is written through to it.
+	function writeMonsterBoxes(v: FilterValues) {
+		if (explorer.slug === 'monsters' && !list) monsterBoxes.applyFilters(monsterFilterControls(v));
+	}
+	untrack(() => writeMonsterBoxes(values));
 	$effect(() => {
 		const v = urlValues;
 		untrack(() => {
-			if (!query.writing && !sameValues(values, v)) values = v;
+			if (!query.writing && !sameValues(values, v)) {
+				values = v;
+				writeMonsterBoxes(v);
+			}
 		});
 	});
 	function changeValues(next: FilterValues) {
 		values = next;
+		writeMonsterBoxes(next);
 		if (list) return;
 		query.set({ ...Object.fromEntries(ownParams(defs).map((p) => [p, null])), ...toQuery(defs, next) });
 	}
@@ -204,7 +217,6 @@
 	// The server builds these lists (MME's columns and cells for the current character). The
 	// character store is shared with the Character tab; edits re-fetch after a short pause.
 	const bar = getGlobalFilterStore();
-	const monsterBoxes = getMonsterFilterStore();
 	const options = getOptionsStore();
 	const damage = getDamageStore();
 	// MME clears the calculated monster damage when a character is loaded or pasted
@@ -212,13 +224,18 @@
 		const token = store.replaceEpoch;
 		if (slug === 'monsters' && !list) void damage.characterChanged(token);
 	});
-	// FilterMonsters' "calculate the monster damage first?" question, while the list waits for the answer
-	let question = $state<DamagePrompt>();
-	async function answer(a: 'yes' | 'no' | 'cancel') {
-		const q = question;
-		question = undefined;
-		if (!q || a === 'cancel') return;
-		if (a === 'yes' && (await damage.calculate(store.doc, q.mode, monsterBoxes.controls.party, damageWho(q.mode, store.doc.name, monsterBoxes.partyNames)))) return;
+	// Where FilterMonsters would ask "calculate the monster damage first?", the list calculates. Plain, not state:
+	// only the next prompt reads it. A run that could not start, failed or was cancelled is MME's "No", so the
+	// same question is acted on once.
+	let tried: string | undefined;
+	async function calculateFirst(q: DamagePrompt) {
+		// a run is under way: it bumps damage.version when it ends and the list asks again
+		if (damage.busy) return;
+		if (promptAction(q, tried) === 'calculate') {
+			tried = promptId(q);
+			const who = damageWho(q.mode, store.doc.name, monsterBoxes.partyNames);
+			if (await damage.calculate(store.doc, q.mode, monsterBoxes.controls.party, who)) return;
+		}
 		await damage.dismiss(q);
 	}
 	let evaluated = $state.raw<{ tab: string; table: EvalTable }>();
@@ -286,8 +303,6 @@
 					? { monsters: { ...$state.snapshot(monsterBoxes.controls), ...(list ? {} : { ask_damage: true }) } }
 					: {}),
 				...(list ? { numbers: $state.snapshot(list.numbers) } : {}),
-				...(slug === 'spells' && !list ? spellBarOptions($state.snapshot(spellBar)) : {}),
-				...(slug === 'spells' && !list ? spellFilterOptions($state.snapshot(spellFilters)) : {}),
 				...(spec ? spec.options(values) : {}),
 				// "Set Weapon/Spell Combat Calc. to Mob" from the monsters' menu
 				...vsMobOptions(slug)
@@ -302,11 +317,10 @@
 					const t = await evaluateClient.evaluate(tab, body, ctl.signal);
 					evalError = undefined;
 					if (t.prompt) {
-						// MME stops here and leaves the list as it was until the question is answered
-						question = t.prompt;
+						// MME stops here and leaves the list as it was; the calculation (or the dismissal) asks again
+						void calculateFirst(t.prompt);
 						return;
 					}
-					question = undefined;
 					evaluated = { tab, table: t };
 				} catch (e) {
 					if (!ctl.signal.aborted) evalError = e instanceof Error ? e.message : String(e);
@@ -509,7 +523,6 @@
 		void selectedId;
 		chestNote = '';
 	});
-	const enabledBoxes = $derived(spellOptionsEnabled(spellBar.calcCombat));
 	const facetCounts = $derived(
 		Object.fromEntries(Object.entries(spec?.facets ?? {}).map(([id, key]) => [id, payload?.facets?.[key]]))
 	);
@@ -535,6 +548,23 @@
 		{#snippet lead()}
 			{#if spec?.usableBy}
 				<UsableBy {ahead} onahead={(n) => changeValues(withAhead(defs, values, n))} />
+			{/if}
+			{#if slug === 'monsters' && !list}
+				<div role="group" aria-label="List by" class="flex items-center gap-1.5">
+					<Chip data-testid="mf-mob" pressed={values.lair !== true} onclick={() => changeValues(setValue(defs, values, 'lair', false))}>
+						By monster
+					</Chip>
+					<Chip data-testid="mf-lair" pressed={values.lair === true} onclick={() => changeValues(setValue(defs, values, 'lair', true))}>
+						By lair
+					</Chip>
+				</div>
+				{#if values.lair === true}
+					<!-- the default is MME's "no limit": as a filter that is no value at all -->
+					<MonsterParty
+						ondamage={(n) =>
+							changeValues(setValue(defs, values, 'damage', String(n) === DEFAULT_CONTROLS.damage ? null : n))}
+					/>
+				{/if}
 			{/if}
 		{/snippet}
 		{#snippet actions()}
@@ -595,39 +625,18 @@
 				</button>
 				{#if chestNote}<span class="text-muted-foreground text-sm" role="status" data-testid="chest-note">{chestNote}</span>{/if}
 			{/if}
+			{#if slug === 'spells' && !list}
+				<Button variant="outline" size="sm" onclick={() => spellBook.show()} data-testid="spell-book-open">Spell book</Button>
+			{/if}
 			{#if explorer.pending.length}
 				<span class="text-muted-foreground text-xs" data-testid="pending">
 					Needs a character, coming later: {explorer.pending.join(', ')}
 				</span>
 			{/if}
 		{/snippet}
-		{#if (slug === 'spells' || slug === 'monsters') && !list}
-		<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-			{#if slug === 'spells'}
-				<Button variant="outline" size="sm" onclick={() => spellBook.show()} data-testid="spell-book-open">Spell book</Button>
-				<label class="flex items-center gap-1 text-sm" title="Calculate the combat numbers of each spell">
-					<input type="checkbox" bind:checked={spellBar.calcCombat} data-testid="spell-calc-combat" />
-					Calc. Combat
-				</label>
-				<label class="flex items-center gap-1 text-sm {enabledBoxes.vsMr ? '' : 'opacity-50'}">
-					vs MR
-					<input
-						class="bg-background border-input h-7 w-14 rounded-md border px-2 disabled:opacity-60"
-						bind:value={spellBar.vsMr}
-						disabled={!enabledBoxes.vsMr}
-						inputmode="numeric"
-						data-testid="spell-vs-mr"
-					/>
-				</label>
-				<label class="flex items-center gap-1 text-sm {enabledBoxes.antiMagic ? '' : 'opacity-50'}">
-					<input type="checkbox" bind:checked={spellBar.antiMagic} disabled={!enabledBoxes.antiMagic} data-testid="spell-anti-magic" />
-					vs Anti-Magic
-				</label>
-			{/if}
-			{#if slug === 'monsters'}
-				<MonsterStatus />
-			{/if}
-		</div>
+		{#if slug === 'monsters' && !list}
+			<ProfileModelNotice />
+			<MonsterStatus />
 		{/if}
 	</FilterBar>
 
@@ -645,18 +654,7 @@
 		</div>
 	{/if}
 
-	{#if slug === 'monsters' && !list}
-		<ProfileModelNotice />
-		<MonsterFilters />
-	{/if}
-	{#if slug === 'spells' && !list}
-		<SpellFilters />
-	{/if}
-
 	<div class="relative min-h-0 flex-1">
-		{#if question}
-			<DamageQuestion prompt={question} onanswer={answer} />
-		{/if}
 		{#if error}
 			<p class="text-destructive" role="alert">Could not load {title.toLowerCase()}: {error}</p>
 		{:else if evalError && !payload}

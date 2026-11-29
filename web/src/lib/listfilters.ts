@@ -3,6 +3,8 @@
 // FilterSundry); this module only names the boxes and spells out their values on the wire.
 import type { EvalOptions, EvalTab } from './evaluate';
 import { isActive, setValue, type FilterDef, type FilterOption, type FilterValues } from './components/filter/model';
+import { MONSTER_FILTERS } from './monsterfilters';
+import { SPELL_FILTERS } from './spellfilters';
 
 export interface SpecContext {
 	abilities: FilterOption[];
@@ -280,7 +282,9 @@ export const LIST_FILTERS: Partial<Record<EvalTab, ListFilterSpec>> = {
 		facets: {},
 		defs: abilityDefs,
 		options: (values) => abilityOptions(abilityDefs({ abilities: [] }), values)
-	}
+	},
+	spells: SPELL_FILTERS,
+	monsters: MONSTER_FILTERS
 };
 
 export function listFiltersFor(tab: string): ListFilterSpec | undefined {

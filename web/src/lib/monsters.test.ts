@@ -98,6 +98,25 @@ describe('monster filter store', () => {
 		expect(store.controls.extras.enabled).toBe(false);
 		expect(store.controls.extras.armour_class).toBe(30);
 	});
+
+	it('applyFilters replaces the filter boxes and keeps the party', () => {
+		const s = memory();
+		const store = createMonsterFilterStore(s);
+		store.setParty({ size: '3', ac: '70' });
+		const { party: _kept, ...boxes } = freshControls();
+		void _kept;
+		store.applyFilters({ ...boxes, lair: true, hp: '500', extras: { ...boxes.extras, enabled: true, dodge: 20 } });
+		expect(store.controls.lair).toBe(true);
+		expect(store.controls.hp).toBe('500');
+		expect(store.controls.extras.dodge).toBe(20);
+		expect(store.controls.party).toEqual({ ...DEFAULT_CONTROLS.party, size: '3', ac: '70' });
+		expect(readControls(s).hp).toBe('500');
+		// a second change replaces the first: what the bar leaves blank goes back to the default
+		store.applyFilters(boxes);
+		expect(store.controls.hp).toBe(DEFAULT_CONTROLS.hp);
+		expect(store.controls.extras).toEqual(DEFAULT_CONTROLS.extras);
+		expect(store.controls.party.size).toBe('3');
+	});
 });
 
 describe('pane colours', () => {

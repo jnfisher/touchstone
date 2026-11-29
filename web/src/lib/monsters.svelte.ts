@@ -44,6 +44,11 @@ export function createMonsterFilterStore(storage: Pick<Storage, 'getItem' | 'set
 			partyNames = names;
 			keep();
 		},
+		/** The list's filter bar: every box but the party ones, which stay per browser. */
+		applyFilters(part: Omit<MonsterControls, 'party' | 'ask_damage'>) {
+			controls = { ...controls, ...part };
+			keep();
+		},
 		setExtras(change: Partial<ExtraFilters>) {
 			controls = { ...controls, extras: { ...controls.extras, ...change } };
 			keep();

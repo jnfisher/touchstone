@@ -36,7 +36,20 @@ export interface DamagePrompt {
 	key: string;
 }
 
-export const emptyStatus = (): DamageStatus => ({
+/** One question as the list meets it again: the same dialog for the same defenses. */
+export function promptId(q: DamagePrompt): string {
+	return `${q.dialog}|${q.key}`;
+}
+
+/**
+ * What the list does about a question it meets: calculate, unless it already tried for this very question (the run
+ * failed or was cancelled), when it takes MME's "No" and lists with the damage as it stands.
+ */
+export function promptAction(q: DamagePrompt, tried: string | undefined): 'calculate' | 'dismiss' {
+	return tried === promptId(q) ? 'dismiss' : 'calculate';
+}
+
+export const emptyStatus =(): DamageStatus => ({
 	char: { calculated: false },
 	party: { calculated: false },
 	running: null,

@@ -123,9 +123,15 @@ Removed in U-003d; `touchstone_rules::item_manager` and its fixture stay.
   run `CalculateAverageLairs` first as MME does while starting, so a damage limit that falls between simulated values
   can list a monster the oracle did not.
 - "Reachable only" is accepted but changes nothing until the reachability module is ported.
+- The filter boxes and the "Monster Filters" window are fields of the list's filter bar, kept in the list's address. A
+  blank field sends the value MME's `RemoveFilters` leaves in its box, and the extra filters apply whenever one of them is
+  set (there is no "use these extra filters" switch). "Fill party" makes the party's damage the list's damage filter.
 
 ## Monster damage actions (P4-30)
 
+- The page no longer asks MME's "calculate the monster damage first?" question. Where MME would ask, the page calculates
+  and shows the progress; a Cancel, or a calculation that cannot run or fails, counts as MME's "No" and the list shows the
+  damage as it stands. The server's `prompt` and `/api/monster-damage/dismiss` are unchanged.
 - The server keeps the arrays, the stored defense description and the party flag in one store tagged with the load number
   of the data, so a reload starts from "nothing calculated" (MME clears them when it reloads its database). The page asks
   the server to clear them when a character is loaded, pasted, started new or deleted, as MME's `LoadCharacter`

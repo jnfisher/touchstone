@@ -8,6 +8,9 @@ import {
 	DamageError,
 	emptyStatus,
 	progressText,
+	promptAction,
+	promptId,
+	type DamagePrompt,
 	type DamageStatus
 } from './monsterdamage';
 
@@ -15,6 +18,17 @@ const json = (body: unknown, status = 200) =>
 	Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }));
 
 describe('monster damage requests', () => {
+	it('a list that needs the damage calculates once, then lists as it stands', () => {
+		const q: DamagePrompt = { dialog: 'calc_party', title: 't', message: 'm', mode: 'party', key: 'a' };
+		expect(promptAction(q, undefined)).toBe('calculate');
+		const tried = promptId(q);
+		// the same question after a run that failed or was cancelled is MME's "No"
+		expect(promptAction({ ...q }, tried)).toBe('dismiss');
+		// new defenses are a new question
+		expect(promptAction({ ...q, key: 'b' }, tried)).toBe('calculate');
+		expect(promptAction({ ...q, dialog: 'recalc_party' }, tried)).toBe('calculate');
+	});
+
 	it('needs a class and a race, as the sims need the defenses', () => {
 		expect(canCalculate(undefined)).toBe(false);
 		expect(canCalculate(newCharacter('x'))).toBe(false);
