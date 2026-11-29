@@ -128,7 +128,7 @@ the orchestrator writes each card when its dependencies are close to merged.
 
 Phases 7 (UI overhaul) and 8 (item art), from `docs/ui-overhaul.md`. The U- and A- cards are built
 on branch `claude/adoring-noether-lhahcm`, one commit per card plus its review fixes, not as
-separate PRs. Done so far (no PR numbers; see the branch log):
+separate PRs. All 50 are done except A-002 (no PR numbers; see the branch log):
 
 | Card | Title |
 |---|---|
@@ -176,6 +176,11 @@ separate PRs. Done so far (no PR numbers; see the branch log):
 | U-044 | Gear Planner: levels ahead |
 | A-003b | Show item art (ItemArt, detail header, item popover) |
 | A-003c | Item art in the character's slot grid |
+| U-050 | Empty, loading and error states |
+| U-051 | Phone pass |
+| U-052a | Words for columns and labels |
+| U-052b | Accessibility pass and the last hand-written controls |
+| U-053 | Screenshot check (`tools/ui-check.sh`, manual workflow) |
 
 A-002 (the item-art generator) is built by the Claude Code session on magi, per
 `docs/item-art-handoff.md`.
@@ -215,3 +220,4 @@ Released as 0.6.0 (live data reloads only from the header's refresh button, no 1
 - Phase 7 build notes, fifth lot: on Compare, weapons' `ac` and `dmg_1st` rows never get a best mark because their cells are not plain numbers, and a failed refresh leaves the old table with no alert (U-034b); "Pin for compare" on a monster's line toggles without saying it unpinned, and "Pin what is worn" says nothing when a kind is full (U-034a); a slot's candidates popover says "Nothing this character can use fits here" when only the name filter matches nothing (U-040a); a room's reference row that targets a list of rooms is a link that does nothing, and the map's hover tip uses illumination 0 while the room panel uses the character's (U-042); `realm.wornLines` has only a test caller.
 - Phase 7 build notes, sixth lot: on the Characters page the list pane opens at the split's default width and squeezes the sheet, the slot grid's four columns clip their labels at that width, and each section repeats its panel's own heading (to fix once U-040d and A-003c have landed, since both edit those files); `DataGrid` applies `selectedId` only when it changes and only to a row it already holds, and passes the grid's own reselection after new rows on as a user selection (`CharacterTab` works around both); "Try this set in the Sandbox" does not wait in the Characters page's turn queue; on a realm sheet the planner's per-row "Wear" copies the character to the Sandbox.
 - Phase 7 build notes, seventh lot: the gear-plan answer echoes `level_ahead` but not `ignore_level`, so the summary can lag the plan for a moment after switching between Any and a number, and `docs/design.md`'s field list for `POST /api/calc/gear-plan` does not name `level_ahead` (U-044); the sheet's Spells section keeps the previous table under the error line when a list request fails and shows nothing while the first answer is on its way (U-040d); `ItemArt` remembers a failed image by item number until the page reloads (A-003b); `classActionList`'s `spellbook` branch has only a test caller.
+- Phase 7 build notes, eighth lot (from the closing sweeps): a list whose filters match nothing shows the grid's own overlay, not the "Nothing matches the filters" state with Clear filters (`listEmpty()` has only test callers; needs `grid/DataGrid.svelte`), and `ExplorerView`'s first load has no retry; small "nothing here" lines in sections and pickers are still plain muted paragraphs; below 768 px no key opens the detail sheet, only a click or tap; a record link in the first column of a table inside an `overflow-x-auto` wrapper has its focus ring clipped on the left (about 20 wrappers); the layout's tooltip provider has no delay, so every hint opens at once on hover; after the last paste question focus falls to the body; Hint sites that set `onclick` after the trigger's props keep the hint open after Enter; light-theme badge text is 4.0 to 4.4:1 on its tint; server-sent text still says "MME" in the realm sheet's unmapped reasons and tolerance tip (`bin/touchstone/src/realm.rs`); `web/scripts/ui-check-known.json` holds seven accessibility findings (Weapon Simulator tab list without tab children; five unnamed damage boxes and a half-opacity caption on the Hit Calculator; the Exp result list scrolls without keyboard access; 11 px muted text on the dark character sheet; a positive badge in light on the Weapon Simulator); the Stats panel's "With bless and gear" heading wraps to four lines and its soft-cap grid scrolls sideways on a phone; Compare scrolls sideways as a whole on a phone with no sticky first column.
