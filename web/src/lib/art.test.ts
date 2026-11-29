@@ -8,7 +8,9 @@ import {
   slotKind,
   type ArtKind,
 } from "./art";
+import { EQUIP_SLOTS, WEAPON_SLOT } from "./character";
 import { SAMPLE_ARMOUR_PANE, SAMPLE_WEAPON_PANE } from "./detail.samples";
+import { wornType } from "./enums";
 
 const raw = import.meta.glob<string>(
   [
@@ -50,10 +52,28 @@ describe("glyphs", () => {
 
   it("picks an armour glyph by worn code", () => {
     const g = Array.from({ length: 20 }, (_, w) => glyphFor(armour(w)));
-    expect(g[0]).toBe("shield");
-    expect(g[4]).toBe(g[13]);
-    expect(g[14]).toBe(g[17]);
-    expect(g[2]).toBe("crown");
+    expect(g).toEqual([
+      "shield",
+      "sparkles",
+      "crown",
+      "hand",
+      "gem",
+      "footprints",
+      "biceps-flexed",
+      "backpack",
+      "ribbon",
+      "columns-2",
+      "link",
+      "shirt",
+      "shield",
+      "gem",
+      "watch",
+      "ear",
+      "sparkles",
+      "watch",
+      "glasses",
+      "venetian-mask",
+    ]);
     expect(glyphFor(armour(99))).toBe("shield");
   });
 
@@ -88,6 +108,21 @@ describe("glyphs", () => {
 describe("slots", () => {
   it("gives every equipment slot a kind with its own glyph", () => {
     for (let s = 0; s < 20; s++) expect(glyphFor(slotKind(s))).not.toBe("box");
+    expect(slotKind(1.5)).toBeUndefined();
+  });
+
+  it("names each slot's worn code as the slot is labelled", () => {
+    expect(EQUIP_SLOTS).toHaveLength(20);
+    for (const { index, label } of EQUIP_SLOTS) {
+      const kind = slotKind(index);
+      if (index === WEAPON_SLOT) {
+        expect(kind).toEqual({ item_type: 1, weapon_type: -1, worn: 0 });
+        continue;
+      }
+      expect(kind?.item_type).toBe(0);
+      // "Wrist 2", "Finger 1": the two slots of a pair wear the same kind of item
+      expect(wornType(kind?.worn ?? -1)).toBe(label.replace(/ \d$/, ""));
+    }
     expect(glyphFor(slotKind(16))).toBe("sword");
     expect(glyphFor(slotKind(6))).toBe(glyphFor(slotKind(7)));
     expect(glyphFor(slotKind(9))).toBe(glyphFor(slotKind(10)));
@@ -98,11 +133,13 @@ describe("slots", () => {
 
 describe("facts", () => {
   it("reads the kind from the pane facts", () => {
-    const weaponGlyph = glyphFor(kindOfFacts(SAMPLE_WEAPON_PANE.item));
-    expect(["hammer", "gavel", "sword", "swords"]).toContain(weaponGlyph);
+    // the sample weapon is 1H Sharp (weapon type 2); the sample helm is worn on the head (2)
+    const weaponKind = kindOfFacts(SAMPLE_WEAPON_PANE.item);
+    expect(weaponKind).toEqual({ item_type: 1, weapon_type: 2, worn: 0 });
+    expect(glyphFor(weaponKind)).toBe("sword");
     const armourKind = kindOfFacts(SAMPLE_ARMOUR_PANE.item);
-    expect(armourKind?.item_type).toBe(0);
-    expect(glyphFor(armourKind)).not.toBe("box");
+    expect(armourKind).toEqual({ item_type: 0, weapon_type: -1, worn: 2 });
+    expect(glyphFor(armourKind)).toBe("crown");
     expect(kindOfFacts(undefined)).toBeUndefined();
   });
 });

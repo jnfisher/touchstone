@@ -91,18 +91,21 @@
 </script>
 
 {#if url}
-	<img
-		src={url}
-		alt=""
-		width={px}
-		height={px}
-		loading="lazy"
-		decoding="async"
-		data-testid="item-art"
-		data-art="image"
-		class="bg-muted shrink-0 rounded-md object-cover {sizeClass} {className}"
-		onerror={() => (failed = number)}
-	/>
+	<!-- A new element for each picture: a reused <img> keeps showing the last item's picture until the next arrives. -->
+	{#key url}
+		<img
+			src={url}
+			alt=""
+			width={px}
+			height={px}
+			loading="lazy"
+			decoding="async"
+			data-testid="item-art"
+			data-art="image"
+			class="bg-muted shrink-0 rounded-md object-cover {sizeClass} {className}"
+			onerror={() => (failed = number)}
+		/>
+	{/key}
 {:else}
 	{@const Icon = ICONS[glyph]}
 	<span
