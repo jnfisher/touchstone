@@ -65,8 +65,6 @@ export type Tone = 'positive' | 'destructive' | 'info' | 'warning' | 'violet' | 
 export interface CodeLabel { code: number; label: string }
 /** A record: its number and its own name without the number ('' when the record is missing). */
 export interface NamedRef { number: number; name: string }
-/** An item named from another kind's facts, with the list it is shown in (`section_of_item`). */
-export interface ItemRef extends NamedRef { section: 'weapons' | 'armour' | 'items' }
 export interface Badge { id: string; label: string; tone?: Tone }
 export interface DetailHeader { name: string; number: number; badges: Badge[] }
 /** One ability slot as GetAbilityStats words it. */
@@ -209,12 +207,12 @@ export interface MonsterFacts {
   follow_pct: number; charm_level: number; bs_defense: number;
   energy: number;                       // per round; 1000 when the record has none
   cash: { copper: number; text: string } | null;
-  weapon: ItemRef | null;
+  weapon: NamedRef | null;
   create_spell: SpellRef | null; death_spell: SpellRef | null;
   greet_textblock: number | null;
   abilities: AbilityFact[];
   guards: NamedRef[];
-  drops: { item: ItemRef; chance: number }[];
+  drops: { item: NamedRef; chance: number }[];
   between_rounds: { spell: NamedRef; effect: string; level: number; chance: number }[];
   attacks: MonsterAttackFact[];
   damage: { versus: 'none' | 'character' | 'party'; avg: number; max: number | null; note: string }[];
@@ -246,14 +244,12 @@ export interface ShopFacts {
   min_level: number; max_level: number; markup_pct: number;
   class: NamedRef | null;
   charm: number; charm_label: string; show_sell: boolean;
-  stock: { item: ItemRef; max: number;
+  stock: { item: NamedRef; max: number;
            regen: { minutes: number; pct: number; amount: number } | null; regen_text: string;
            copper: number; price: string }[];
   training: { level: number; copper: number; price: string }[];
 }
 export interface ClassFacts {
-  // the figures the Classes list prints: exp table + 100, combat level - 2, and the HP roll
-  // per level from hp_min to hp_max (the stored MaxHits is the width of the roll, not its top)
   exp_pct: number; combat: number; hp_min: number; hp_max: number;
   weapon: CodeLabel; armour: CodeLabel; magery: CodeLabel; magery_level: number;
   abilities: AbilityFact[];
@@ -271,9 +267,7 @@ Constraints that bite here: no existing field, text or number of the response ch
 tests of `panes.rs` and `monsters.rs` keep passing with no change to what they assert about MME
 text. The rules crate gains fields only (nothing it prints changes). Tests are modules of
 `tests/all/main.rs`, deterministic, and say above each pinned value where it came from. No MME
-data in the web samples: they are invented records. If `Item` already has a `description` field
-when this card starts (A-001a merged first), every `Item { .. }` literal written here sets
-`description: None`; otherwise A-001a adds that line later.
+data in the web samples: they are invented records.
 
 1. **Rules: keep what `PullItemDetail` already works out.** In `detail/item.rs` add (all `pub`,
    `#[derive(Debug, Clone, Default, PartialEq)]`):
@@ -313,15 +307,10 @@ when this card starts (A-001a merged first), every `Item { .. }` literal written
    - `section_of_item(world: &World, number: i32) -> &'static str`: item type 1 is `weapons`; type
      0 with `worn != 0` is `armour`; everything else, and a missing item, is `items` (the rule of
      `itemSlug` in `web/src/lib/detail.ts`).
-   - `ItemRef { number, name, section }` and `item_ref(world: &World, number: i32) -> ItemRef`
-     (the item's own name, `''` when it is missing, and `section_of_item`). U-004b uses it for a
-     monster's weapon and drops and a shop's stock, so a link to an item needs no items table
-     in the browser.
    - `sources(refs: &[RefJson]) -> Vec<SourceJson>` (step 5).
 3. **`Target.section`.** `panes::Target` gains `#[serde(skip_serializing_if = "Option::is_none")]
    pub section: Option<&'static str>`. `target_of` and `line_target` leave it `None`; a new
-   `pub(crate) fn with_section(world: &World, t: &mut Target)` (U-042 calls it from `rooms.rs`
-   for a room's reference rows) sets it (`items`: `section_of_item`;
+   `fn with_section(world: &World, t: &mut Target)` sets it (`items`: `section_of_item`;
    `monsters`, `spells`, `shops`, `rooms`: the table's own name) and `build` applies it to every
    `references[].target` and `lines[].target` before returning. `rooms.rs` builds two `Target`
    literals: add `section: None` there and change nothing else in that file.
@@ -458,15 +447,14 @@ when this card starts (A-001a merged first), every `Item { .. }` literal written
      `header` `badges, name, number`.
    - Unit tests beside the code (`#[cfg(test)]` in `structured/mod.rs`): the source parser on
      hand-written rows (a percent monster row with a chest footer, a shop row with a value, a
-     "(learn)" row, a lair row, a "plus more" row); `section_of_item` and `item_ref` (a weapon, a
-     worn armour, a sundry item and a missing number); the badge list of a
+     "(learn)" row, a lair row, a "plus more" row); `section_of_item`; the badge list of a
      weapon, of a worn armour and of a limited item, built from made-up `Item` values.
    - Updated: in `panes.rs` the unit test `targets_follow_the_row_kind` adds `section: None` to
      its two expected `Target` literals (the monster and the room); in `tests/all/monsters.rs`
      `reference_lines_link_to_their_records` compares the weapon line's `table` and `number`
      separately and asserts its `section` is `weapons`, `armour` or `items`. No test is removed.
 8. **Web types.** `web/src/lib/detail.ts`: add every interface of "Response shape" (all six
-   kinds, `ItemRef` among them), `section?` on `RefTarget`, `section?` and `tone?` on `PaneLine`, `tone?` on
+   kinds), `section?` on `RefTarget`, `section?` and `tone?` on `PaneLine`, `tone?` on
    `LineCell`, and on `Pane`: `header`, `sources`, and the six optional objects. Nothing else in
    the file changes. New `web/src/lib/detail.samples.ts`: `SAMPLE_WEAPON_PANE` (a made-up weapon
    "Test Blade" with two abilities, one cast, a class restriction, a level and a strength
@@ -488,11 +476,7 @@ Decisions
   quests). `spells` and `other` are added to the brief's five so no row is dropped.
 - No server-made stat tiles: the kind's page picks its tiles from the typed object, so wording
   stays in the web.
-- `Target.section` is added so a link needs no items table in the browser; `ItemRef.section`
-  does the same for the items a monster or a shop names in its typed facts (U-032 and U-033a
-  build their item links from it).
-- A class's `exp_pct`, `combat` and `hp_max` are the list's figures, not the raw columns
-  (U-004b fills and pins them), so a tile never disagrees with the list row beside it.
+- `Target.section` is added so a link needs no items table in the browser.
 - Requirements are judged in the server from the record and the filter's character; `race` is
   shown although MME's usability rule does not test it, so `usable` can be true with an unmet
   race.

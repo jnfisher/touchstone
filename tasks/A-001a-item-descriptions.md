@@ -3,7 +3,7 @@ id: A-001a
 title: Item description field (model field, None everywhere)
 model: haiku
 phase: 8
-depends: []
+depends: [U-053, A-003a]
 touches:
   - crates/touchstone-model/src/tables.rs
   - crates/touchstone-data/src/mdb.rs
@@ -11,7 +11,7 @@ touches:
   - crates/touchstone-model/tests/all/
   - crates/touchstone-rules/tests/all/
   - bin/touchstone/tests/all/
-  - bin/touchstone/src/structured/     # only `#[cfg(test)]` literals, if U-004a has merged
+  - bin/touchstone/src/structured/     # only `#[cfg(test)]` literals (U-004a's unit tests)
 ---
 
 ## Goal
@@ -49,8 +49,9 @@ Serialize`); do not add `Default` and do not add a serde attribute (the field se
    are under `crates/touchstone-model/tests/all/` (1 file), `crates/touchstone-rules/tests/all/`
    (28 files) and `bin/touchstone/tests/all/` (14 files): 47 literals when this card was
    written, each with `references` as its last field on a line of its own. Cards merged since
-   may have added more; the compiler's list is the authority. If U-004a has merged, its unit
-   tests under `bin/touchstone/src/structured/` build `Item` values too and get the same line.
+   may have added or removed some (U-040c deletes `bin/touchstone/tests/all/find_best.rs`);
+   the compiler's list is the authority. U-004a's unit tests under
+   `bin/touchstone/src/structured/` build `Item` values too and get the same line.
    A literal that ends with `..other.clone()` (one exists, in
    `crates/touchstone-rules/tests/all/monster_glue.rs`) takes the field from the other value:
    the compiler does not report it and it is not edited. Functions declared `-> Item {` are
@@ -64,15 +65,15 @@ and pass unchanged.
 
 Decisions
 - A-001 is split: this card touches about forty-five files with one line each, A-001b has the
-  logic. They are separate so this one merges quickly and other cards' new `Item` literals can
-  follow it.
+  logic. They are separate so this one is a mechanical change that merges at once.
 - The live loader sets `None` here; A-001b replaces that one line.
 - The field is last so the diff of every literal is one added line after `references`.
 - This card touches test files that server cards also edit (`bin/touchstone/tests/all/`,
-  `bin/touchstone/src/structured/`). It adds one line per literal and removes none, so it is
-  merged in one go between two other cards; a card that writes a new `Item { .. }` literal
-  after it adds `description: None` there (the brief's "Cards and waves" says so, and the
-  compiler names the place).
+  `bin/touchstone/src/structured/`), and a card in flight beside it that wrote a new
+  `Item { .. }` literal would break the build once both were merged. So it waits for U-053,
+  the last card of phase 7 (every phase 7 card that touches Rust is merged by then), and for
+  A-003a: no card that writes Rust is in flight beside it. A-001b, A-003b and A-003c follow
+  it, so the web half of the item art is built on the app as the phase 7 sweeps leave it.
 
 ## Done when
 - `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`,

@@ -3,7 +3,7 @@ id: U-041a
 title: Tools hub, /tools routes and one tool frame
 model: sonnet
 phase: 7
-depends: [U-010b, U-011a]
+depends: [U-010b, U-011a, U-030b]
 touches:
   - web/src/lib/tools.ts
   - web/src/lib/tools.test.ts
@@ -53,7 +53,8 @@ brief gives them); U-041b then restyles the controls inside.
   `WeaponSimCalc`, `GearPlanCalc` (the root `<div>` and `<PlanHeader ...>`). U-011a, which this
   card depends on, has already changed the link functions in the scripts of `GearPlanCalc` and
   `WeaponSimCalc` (`recordPath`, `pathForTarget`) and the `lookUpMonster` case of
-  `menuactions.svelte.ts`: keep them.
+  `menuactions.svelte.ts`, and U-030b has put `<DetailView>` where `WeaponSimCalc` had
+  `<DetailPane>` and deleted its `follow`: keep them.
 - The shell U-010b built: `web/src/lib/nav.ts` whole (`NavItem`, `NAV_GROUPS`, `isActive`,
   `activeItem`, `activeGroup`: the Tools group is one item per `CALCULATORS` entry,
   `id: 'tool-<slug>'`, `href: '/calc/<slug>'`) and `nav.test.ts`. `Rail.svelte` and
@@ -198,8 +199,8 @@ import them).
    first has `exact`); in 'marks the item a path belongs to' the tool lines read
    `activeItem('/tools/hit')?.id` is `tool-hit`, `activeItem('/tools')?.id` is `tools`,
    `activeGroup('/tools/hit')?.id` and `activeGroup('/tools')?.id` are `tools`, and
-   `isActive` of the `tools` item is false for `/tools/hit`; wherever else the file names
-   `/calc/hit` (the global-filter case, if U-020b has not removed it) it names `/tools/hit`.
+   `isActive` of the `tools` item is false for `/tools/hit`. U-020b, merged before this
+   card, deleted the global-filter case, so no other line of the file names `/calc/hit`.
    New `web/src/lib/tools.test.ts`:
    - 'lists the five tools, planners first': the slugs are
      `['weapon-sim', 'gear-plan', 'hit', 'exp', 'monster-sim']` and every tool's group is in `TOOL_GROUPS`;
@@ -214,7 +215,9 @@ import them).
    `(await toggle.getAttribute('aria-checked')) === 'true'` and change it with `.click()` wherever
    the script used `.isChecked()`, `.uncheck()` or the element's `checked` property. Fix the
    header comment's "Use current character" sentence if it no longer fits.
-9. **Docs.** `docs/design.md`, "Web UI": add that the tools are `/tools` (hub) and `/tools/<slug>`,
+9. **Docs.** `docs/design.md`, "Web UI": replace the one-line `**Tools.**` paragraph U-010b
+   left ("Not written yet (U-041a).") and touch no other paragraph of the section. It says
+   that the tools are `/tools` (hub) and `/tools/<slug>`,
    listed in `web/src/lib/tools.ts`, all in `ToolFrame`, and that `/calc/*` redirects.
 
 Test ids. New: `tools-hub`, `tool-card-<slug>`, `tool-header`, `tool-back`, `tool-title`,
@@ -238,9 +241,11 @@ Decisions
 - `/calc/<name>` keeps the query string when it redirects, so an old link lands with whatever it
   carried.
 - This card waits for U-011a (the brief's table has only U-010 before the tools): both edit
-  `GearPlanCalc.svelte`, `WeaponSimCalc.svelte` and `menuactions.svelte.ts`. `nav.ts` is also
-  edited by U-020b (it deletes `showsGlobalFilter`; a different function, either order) and
-  then by U-042, which waits for this card.
+  `GearPlanCalc.svelte`, `WeaponSimCalc.svelte` and `menuactions.svelte.ts`. It waits for
+  U-030b because that card swaps the detail block of `WeaponSimCalc.svelte` and deletes its
+  `follow`, and through U-030b for U-020b, which deletes `showsGlobalFilter` from `nav.ts`
+  and its case from `nav.test.ts`. U-034a (the compare functions of
+  `menuactions.svelte.ts`) and U-042 (`nav.ts`) wait for this card.
 
 ## Done when
 `BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
@@ -251,11 +256,13 @@ before this one.
   `tools/guard.sh` passes.
 - `grep -c "toolHref" web/src/lib/nav.ts` prints at least `1`, and `grep -n "exact" web/src/lib/nav.ts` prints at least two lines (the field and the hub item).
 - `grep -nE "<(input|select|textarea|button)([ >/]|$)|border-input" web/src/lib/components/calc/ToolFrame.svelte web/src/lib/components/calc/ToolCharacter.svelte web/src/routes/tools/+page.svelte "web/src/routes/tools/[slug=tool]/+page.svelte"` prints nothing.
-- `grep -rnE "CalcFrame|UseCharacter\.svelte|<UseCharacter|PlanHeader|CALCULATORS|CalcSlug|isCalc" web/src web/scripts | grep -v "\.test\.ts"` prints nothing
-  (test files are left out because `shell.test.ts` names banned strings on purpose).
+- `grep -rnE "CalcFrame|UseCharacter\.svelte|<UseCharacter|PlanHeader|CALCULATORS|CalcSlug|isCalc" web/src web/scripts --exclude=controls-legacy.ts | grep -v "\.test\.ts"` prints nothing
+  (test files are left out because `shell.test.ts` names banned strings on purpose, and
+  `controls-legacy.ts` keeps the names of deleted files on purpose and is not edited).
 - `ls web/src/lib/components/calc/CalcFrame.svelte web/src/lib/components/calc/UseCharacter.svelte web/src/lib/components/calc/PlanHeader.svelte web/src/params/calc.ts 2>/dev/null | wc -l` prints `0`.
 - `grep -rnE "['\"\`]/calc/" web/src --include=*.svelte --include=*.ts | grep -v "\.test\.ts"` prints nothing.
 - `test -f web/src/routes/tools/+page.svelte && test -f "web/src/routes/tools/[slug=tool]/+page.svelte" && test -f "web/src/routes/calc/[name]/+page.ts" && ! test -e "web/src/routes/calc/[name=calc]"` succeeds.
 - `grep -c "<ToolFrame" web/src/lib/components/calc/{ExpCalc,HitCalc,MonsterSimCalc,WeaponSimCalc,GearPlanCalc}.svelte` prints `1` for each file.
 - `grep -n "tool-card-" web/src/routes/tools/+page.svelte` prints one line.
 - `git diff --stat "$BASE" -- bin crates` is empty.
+- `grep -c "Not written yet (U-041a)" docs/design.md` prints `0`.

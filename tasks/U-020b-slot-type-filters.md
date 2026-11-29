@@ -21,7 +21,6 @@ touches:
   - web/src/lib/shell.test.ts
   - web/src/lib/options.svelte.ts                      # removeAllFilters goes
   - web/src/lib/options.store.test.ts
-  - web/scripts/
   - docs/design.md
 ---
 
@@ -244,12 +243,15 @@ change replaces the history entry, as U-011b's `query.set` does by default.
      `components/filter/FilterBar.svelte`.
    `globalfilter.svelte.ts` and every reader of `getGlobalFilterStore()` stay: the Monsters,
    Items and Shops lists and every detail pane go on sending the stored filter.
-7. **`web/scripts/`**: `grep -rnE "global-filter|gf-|clear-all-filters" web/scripts`; fix any
-   script that used the removed bar (when this card was written none did). Five scripts fill
+7. **`web/scripts/`**: no script uses the removed bar (`grep -rnE
+   "global-filter|gf-|clear-all-filters" web/scripts` printed nothing when this card was
+   reviewed; the "Done when" grep proves it), so no script is edited. Five scripts fill
    the list's search box with `getByPlaceholder('Search...')`; the bar's box keeps that
    placeholder (U-013), so they need no change: confirm with
    `grep -c 'placeholder="Search\.\.\."' web/src/lib/components/filter/FilterBar.svelte`.
-8. **`docs/design.md`**, "Web UI": a paragraph on the list toolbar: the filter definitions per
+8. **`docs/design.md`**, "Web UI": replace the one-line `**Lists and filters.**` paragraph
+   U-010b left ("Not written yet (U-020b).") and touch no other paragraph of the section. It
+   is the paragraph on the list toolbar: the filter definitions per
    list (`listfilters.ts`), that the values live in the query string under the def's `param`
    beside `q`, `sort` and `sel`, that "Usable by" is the old global filter kept per browser
    while levels ahead is per link.
@@ -328,4 +330,5 @@ before this one.
 - `git diff --stat "$BASE" -- bin crates fixtures` is empty and
   `git status --porcelain -- bin crates fixtures` prints nothing.
 - `for f in web/scripts/*.cjs; do node --check "$f" || echo "bad $f"; done` prints nothing.
+- `grep -c "Not written yet (U-020b)" docs/design.md` prints `0` and `grep -c "listfilters" docs/design.md` prints at least `1`.
 - `tools/guard.sh` passes.

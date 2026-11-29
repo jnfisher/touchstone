@@ -3,7 +3,7 @@ id: U-040b
 title: Characters list and an address for each sheet
 model: sonnet
 phase: 7
-depends: [U-040a]
+depends: [U-040a, U-034b]
 touches:
   - web/src/lib/characters.ts
   - web/src/lib/characters.test.ts
@@ -21,7 +21,6 @@ touches:
   - web/src/params/section.ts
   - web/src/routes/character/
   - web/src/routes/[section=section]/+page.svelte
-  - web/scripts/
   - docs/design.md
 ---
 
@@ -184,8 +183,9 @@ only in the files this card writes, colours from theme tokens, AG Grid only thro
      `CurrentDeps.realm` loses `select` and `setView`.
    - `menuactions.svelte.ts`, `setBackstabWeapon` and `setCombatSpell`: `await
      go('/character/sandbox')` (the combat setup they open is the Sandbox's).
-8. **Scripts.** `grep -rnE "view-(realm|sandbox)|char-picker|realm-(search|race|class|level|count)" web/scripts`
-   and fix any use (open a sheet by its address).
+8. **Scripts.** No file under `web/scripts/` uses one of the removed ids (checked when this
+   card was reviewed; the "Done when" grep over `web/scripts` proves it), so no script is
+   edited here.
 9. **Tests.**
    - New `web/src/lib/characters.test.ts`: 'builds the two addresses'; 'reads an address back'
      (`parseSheetPath('realm', '12')`, `('sandbox', undefined)`, and `undefined` for
@@ -205,7 +205,8 @@ only in the files this card writes, colours from theme tokens, AG Grid only thro
      and `realm.selected` expectations go.
    - `menuactions.test.ts`: the expectation after `setCombatSpell` becomes
      `'/character/sandbox'`.
-10. **Docs.** `docs/design.md`, "Web UI": the Characters page is one list (`characters.ts`) and
+10. **Docs.** `docs/design.md`, "Web UI": add to the end of the `**Characters.**` paragraph
+    (U-040a's; no other paragraph of the section) that the Characters page is one list (`characters.ts`) and
     a sheet; the addresses; `/character` shows the active character; the Realm / Sandbox view
     state is gone from `realm.svelte.ts`.
 
@@ -227,6 +228,10 @@ Decisions
   for the explorer lists, and this list is short).
 - Right-click "Set as backstab weapon" and "Set as combat spell" open the Sandbox sheet, since
   only the Sandbox has a combat setup.
+- This card waits for U-034b although they share no logic: both edit
+  `menuactions.svelte.ts`, `menuactions.test.ts` and `routes/[section=section]/+page.svelte`
+  (that card the compare lists and the Compare branch, this one the two combat cases and the
+  Characters branch).
 
 ## Done when
 `BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
@@ -245,3 +250,5 @@ before this one.
   `grep -c "character" web/src/params/section.ts` prints at least `1`.
 - `grep -nE "<(input|select|textarea|button)([ >/]|$)|border-input" web/src/lib/components/character/CharacterTab.svelte` prints nothing.
 - `grep -c "<FilterBar" web/src/lib/components/character/CharacterTab.svelte` prints `1`.
+- `grep -c "characters.ts" docs/design.md` prints at least `1`, and
+  `git diff --name-only "$BASE" -- web/scripts` prints nothing.

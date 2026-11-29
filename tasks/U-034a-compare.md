@@ -3,7 +3,7 @@ id: U-034a
 title: "Compare: pins replace the saved lists"
 model: sonnet
 phase: 7
-depends: [U-031, U-032, U-043]
+depends: [U-031, U-032, U-043, U-041a]
 touches:
   - web/src/lib/compare.ts
   - web/src/lib/compare.svelte.ts
@@ -237,15 +237,19 @@ TypeScript strict. Names other cards call stay: `getCompareStore()`, `has(kind, 
       `items_are_classified_the_way_compare_add_item_chooses_a_list`; add
       `compare_classify_is_gone` (`POST /api/compare/classify` with `{"items": [1]}` is 404).
       The three `a_compare_list_...` and `a_monster_compare_list_...` tests stay untouched.
-11. **Docs.** `docs/design.md`: where the Web UI paragraph says "a compare pane", say that
-    compare pins are kept per browser (`touchstone.pins`) and shown from `options.numbers`; in
-    the `GET/PUT /api/settings` bullet drop the jump setting if it is named.
+11. **Docs.** `docs/design.md`, "Web UI": replace the one-line `**Compare.**` paragraph
+    U-010b left ("Not written yet (U-034a).") with a sentence saying that compare pins are
+    kept per browser (`touchstone.pins`) and shown from `options.numbers`; touch no other
+    paragraph of the section. The `GET/PUT /api/settings` bullet does not name the jump
+    setting and is not edited.
     `docs/differences.md`: in the bullet about the two checked items (`jump_to_compare`,
     `shops_first`), remove the jump half and add: MME's "Jump to Equip/Lists on Add" has no
     counterpart; an old `settings.json` that holds the key is read and the value ignored. Add a
     bullet under the same heading: MME keeps the four compare lists in the character file;
     touchstone keeps pins per browser, at most twelve a kind, and no longer reads a
-    character's `Compare` entries (the server still stores them with the character).
+    character's `Compare` entries (the server still stores them with the character). Both
+    edits are under "## Options menu and shell (P4-31)"; U-042 and U-040c, which may be in
+    flight beside this card, edit other sections of that file.
 
 Test ids. Kept: `action-compare`, `compare-nav-<kind>`, `compare-clear-all`, `compare-remove`,
 `compare-clear`, `compare-empty`, `equip-add-compare`, `menu-saveList`, `menu-monsterList`.
@@ -268,7 +272,13 @@ Decisions
 - This card waits for U-032 although they share no logic: both edit the `extraActions` block
   of `RecordView.svelte`. It waits for U-043 because both edit the settings files and the jump
   setting's control; U-040a waits for this card because both edit the `equip-add-compare`
-  button.
+  button. It waits for U-041a because both edit `menuactions.svelte.ts` (that card the
+  `hitCalc` case and an import, this one the compare functions and two imports).
+- `bin/touchstone/src/api.rs` and `lib.rs` are also edited by A-003a, which may be in flight
+  beside this card: here only the `/api/compare/classify` route line and `compare` in the
+  `use crate::{..}` list go from `api.rs` and `pub mod compare;` from `lib.rs`; A-003a adds
+  two route lines above `/api/{table}` (naming its handlers by full path, so it does not
+  touch the `use` list) and `pub mod art;` under `mod api;`. Edit no other line of the two.
 
 ## Done when
 `BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-
@@ -288,3 +298,4 @@ before this one.
   `grep -rn "settings-jump-compare\|addEquipped" web/src` prints nothing.
 - `grep -c "touchstone.pins" web/src/lib/compare.ts` prints `1`.
 - `git diff --stat "$BASE" -- crates fixtures` is empty.
+- `grep -c "Not written yet (U-034a)" docs/design.md` prints `0` and `grep -c "touchstone.pins" docs/design.md` prints at least `1`.

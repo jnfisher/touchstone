@@ -3,9 +3,10 @@ id: U-042
 title: Rooms and map
 model: sonnet
 phase: 7
-depends: [U-011b, U-030a, U-041a]
+depends: [U-011b, U-030a, U-041a, U-043]
 touches:
   - bin/touchstone/src/rooms.rs
+  - bin/touchstone/src/panes.rs               # only: with_section becomes pub(crate)
   - bin/touchstone/tests/all/rooms.rs
   - web/src/lib/rooms.ts
   - web/src/lib/rooms.test.ts
@@ -21,7 +22,6 @@ touches:
   - web/src/lib/components/map/MapLegend.svelte
   - web/src/routes/map/+page.svelte
   - web/src/routes/+layout.svelte             # only the bare branch of /map
-  - web/scripts/
   - docs/design.md
   - docs/differences.md
 ---
@@ -51,8 +51,8 @@ F11 (hand-written controls).
   `roomQuery`, `parseRoomKey`; `web/src/lib/rooms.test.ts`;
   `web/src/lib/components/rooms-memory.svelte.ts`.
 - `bin/touchstone/src/rooms.rs`: `ref_target`, `RefJson`, `RoomJson`, `room_route`.
-  `bin/touchstone/src/panes.rs`: `Target` (its `section`) and `with_section` (U-004a made it
-  `pub(crate)` for this card).
+  `bin/touchstone/src/panes.rs`: `Target` (its `section`, U-004a) and the private
+  `fn with_section(world: &World, t: &mut Target)` beside `ref_json`.
   `bin/touchstone/tests/all/rooms.rs`: `fixture`, `world`, `router`, `call`, `query_of`,
   `room_references_and_tooltips_match_the_oracle`, `a_room_row_links_and_exits_are_listed`.
 - `web/src/lib/nav.ts` (U-010b, U-041a): `NavItem`, `isActive`, `activeItem`, `activeGroup`,
@@ -92,7 +92,8 @@ no MME data in the repository, tests use the existing fixtures or invented rows.
    - `target` gains its `section`: in `room_route`, where a ref's target is built with
      `ref_target(&x.text, &tag)`, pass a `Some` target through
      `crate::panes::with_section(world, &mut t)` (U-004a: an item gets `weapons`, `armour` or
-     `items`; a monster, spell or shop its table's name). `table`, `number` and `key` are as
+     `items`; a monster, spell or shop its table's name). In `panes.rs` that function is
+     private: make it `pub(crate)` and change nothing else in the file. `table`, `number` and `key` are as
      before; `ref_target` itself is not changed.
 2. **Server test.** In `tests/all/rooms.rs` add `room_refs_carry_a_group_and_a_label`: for
    every room `room_references_and_tooltips_match_the_oracle` requests (same cases, same
@@ -221,8 +222,9 @@ no MME data in the repository, tests use the existing fixtures or invented rows.
     grid (`results`) and `<RoomPanel>` or the `room-empty` text; the right column is the
     `map-panel` with `<MapView variant="tab" ...>` alone. The outer grid class and
     `data-testid="rooms-tab"` stay. No raw control is left in the file.
-11. **Scripts.** `grep -rnE "popout|map-redraw|map-blocks|map-popout|data-testid=.?tooltip" web/scripts`
-    and fix any use.
+11. **Scripts.** No file under `web/scripts/` uses the pop-out or one of the removed ids
+    (checked when this card was reviewed; the "Done when" grep over `web/scripts` proves it),
+    so no script is edited here.
 12. **Web tests.**
     - `map.test.ts`: delete 'outlines every block only when asked'. 'round-trip through the
       server list' uses `noRestricted: true` in place of `overwrite: true` and expects
@@ -241,8 +243,12 @@ no MME data in the repository, tests use the existing fixtures or invented rows.
 13. **Docs.** `docs/design.md`: under "Server and API" add a bullet for `GET
     /api/rooms/{map}/{room}` (the file has none today) that names `refs[].group` and
     `refs[].label` and says they are read from the start of the row's text, and that
-    `refs[].target` carries the `section` of the record it opens; under
-    "Web UI" a paragraph on the page (finder, structured room panel, map; `/map` is the large
+    `refs[].target` carries the `section` of the record it opens; put it directly after the
+    `POST /api/party/{average,continue}` bullet (cards in flight beside this one add bullets
+    elsewhere in the list: A-003a after the tables bullet, U-033b after the bless-spells
+    bullet). Under "Web UI" replace the one-line `**Rooms and map.**` paragraph U-010b left
+    ("Not written yet (U-042).") and touch no other paragraph of the section; it is
+    a paragraph on the page (finder, structured room panel, map; `/map` is the large
     map as a page; the four removed map controls and the pop-out; the room request's
     illumination is the active character's).
     `docs/differences.md`: in "Web map view (M-002)" reword the opening sentence (`/map` is
@@ -253,7 +259,9 @@ no MME data in the repository, tests use the existing fixtures or invented rows.
     takes `dupes` and `overwrite`; the page never sends them). In "Rooms tab (P4-13)" add a
     bullet: the page shows a structured panel instead of the tooltip text ("Copy details"
     yields it), "All exits in summary" is not offered, and the illumination the text is
-    built with is the active character's Illuminate value instead of a box.
+    built with is the active character's Illuminate value instead of a box. Edit only these
+    two sections of `docs/differences.md`: U-034a, U-034b and U-040c may be in flight beside
+    this card and write under "Options menu and shell (P4-31)" and "Find Best (P4-18)".
 
 Test ids. Kept: `rooms-tab`, `back`, `route-to-room`, `notice`, `results`, `map-panel`,
 `room`, `room-title`, `room-empty`, `exits`, `refs`, `map-view`, `map-size`, `map-leads`,
@@ -286,7 +294,12 @@ Decisions
   their targets get the `section` U-004a added to `Target`, through its `with_section`. That
   is why this card depends on U-030a (and through it on U-004a).
 - This card waits for U-041a: its Read and step 7 build on `nav.ts` as that card leaves it
-  (`NavItem.exact`), and both edit `isActive` and `nav.test.ts`.
+  (`NavItem.exact`), and both edit `isActive` and `nav.test.ts`. It waits for U-043 (and
+  through it for U-022, U-021 and U-020b) because all of them edit `+layout.svelte`: when
+  this card starts, the global filter bar, the history effect and the settings dialog are
+  gone from that file and the search palette is mounted; only `bare`, its comment and its
+  branch are this card's. U-040d, which takes the Spell Book dialog out of the same file,
+  waits for this card.
 - The reference rows get a typed `group` and `label` from the server so the web never tests a
   text prefix; the prefix rule is the one `ref_target` already applies. The label keeps the
   leading word wherever the group's heading does not say it (a greeting under "Scripts", a
@@ -320,3 +333,5 @@ before this one.
   `grep -c "U-042" docs/differences.md` prints at least `1`.
 - `grep -c "startsWith('Teleport')" web/src/lib/components/RoomsTab.svelte web/src/lib/components/rooms/RoomPanel.svelte`
   prints `0` for each file (no text prefix is tested in the browser).
+- `grep -c "Not written yet (U-042)" docs/design.md` prints `0`, and
+  `git diff --name-only "$BASE" -- web/scripts` prints nothing.

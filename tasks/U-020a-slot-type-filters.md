@@ -61,7 +61,8 @@ they are deterministic; a test that pins MME behaviour says on the line above wh
 value came from. Hard rules 1 to 3 of CLAUDE.md apply (no MME data or VB pasted, the reference
 repository is never named or quoted).
 
-1. **`bin/touchstone/src/list_filters.rs`** (new, `pub mod list_filters;` in `lib.rs`): the wire
+1. **`bin/touchstone/src/list_filters.rs`** (new, `pub mod list_filters;` in `lib.rs` on a new
+   line directly after `pub mod gear_plan;`; no other line of `lib.rs` changes): the wire
    types and their mapping onto the ported structs.
    - `WeaponKind`, serde names `"1h_blunt"`, `"2h_blunt"`, `"1h_sharp"`, `"2h_sharp"`; `index()`
      is 0 to 3 (the item's weapon type and the index into `WeaponFilter::handed`); `key()` is the
@@ -193,8 +194,12 @@ repository is never named or quoted).
    `global_filter.level_ahead`) and response fields (`facets`, `rows[].unlock_level`,
    `rows[].vs_worn`, `vs_worn`), and one sentence each on how they are produced. They are
    touchstone's own; nothing here differs from MME, so `docs/differences.md` is not touched.
+   Only that bullet changes in `docs/design.md`: the web cards and A-003a, which may be in
+   flight beside this card, write elsewhere in the file (A-003a adds two bullets after the
+   tables bullet, and `pub mod art;` and `mod art;` under the `mod api;` lines of `lib.rs`
+   and `tests/all/main.rs`).
 10. **Tests**: `bin/touchstone/tests/all/list_filters.rs` (new; `mod list_filters;` in
-    `main.rs`), using `evaluate.rs`'s helpers, which become `pub(crate)`. Every test here posts
+    `main.rs`, on a new line directly after `mod gear_plan;`), using `evaluate.rs`'s helpers, which become `pub(crate)`. Every test here posts
     to `filters_router()` (the rows fixture's world with the filters fixture's whole item
     table); where a character is needed it is `character(&fixture(), case(&fixture(),
     "warrior-weapons-plain"))`, with `level` or `equipped` overwritten in the JSON as the test

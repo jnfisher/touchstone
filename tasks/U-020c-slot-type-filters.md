@@ -81,7 +81,8 @@ U-021 runs after this card (both edit `listfilters.ts` and its test).
      renderer.
    - A table without `vs_worn` (no character in use, or another list) gets no group: its
      columns are exactly what U-020b's `toColDefs` returned.
-3. **`docs/design.md`**, the list toolbar paragraph U-020b added: two sentences on vs worn (the
+3. **`docs/design.md`**, "Web UI", at the end of the `**Lists and filters.**` paragraph
+   U-020b wrote (no other paragraph): two sentences on vs worn (the
    server compares the cells of the row with those of the worn item's row; the rule for
    "upgrade"; a finger item is compared with the first empty finger, else the first, and a
    wrist item with the first wrist, as U-020a's step 5 has it).
@@ -120,6 +121,7 @@ before this one.
   the cases named in step 4.
 - `grep -n "vs_worn" web/src/lib/listfilters.ts web/src/lib/evaluate.ts` shows both files, and
   `grep -n "upgrades_only" web/src/lib/listfilters.ts` prints a line.
+- `grep -c "vs worn" docs/design.md` prints at least `1`.
 - `git diff --name-only "$BASE" -- web/src/lib/components web/src/routes web/src/lib/grid bin crates`
   and `git status --porcelain -- web/src/lib/components web/src/routes web/src/lib/grid bin crates`
   print nothing.

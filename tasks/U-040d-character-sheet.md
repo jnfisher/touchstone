@@ -3,7 +3,7 @@ id: U-040d
 title: Spells section on the character sheet in place of the Spell Book
 model: sonnet
 phase: 7
-depends: [U-040c, U-021, U-033b]
+depends: [U-040c, U-021, U-033b, U-042]
 touches:
   - web/src/lib/sheetspells.ts
   - web/src/lib/sheetspells.test.ts
@@ -25,7 +25,7 @@ touches:
   - bin/touchstone/src/class_race_builder.rs
   - bin/touchstone/src/api.rs
   - bin/touchstone/tests/all/class_race_builder.rs
-  - web/scripts/
+  - web/scripts/spell-tools-shots.cjs
   - docs/design.md
   - docs/differences.md
 ---
@@ -139,7 +139,9 @@ controls only in the new component, AG Grid through `DataGrid`, colours from the
    `buttons_follow_the_selection` keeps its `equip` call and loses the three `spellbook`
    calls. `book_route`, `class_route` and `spell_book_agrees_with_the_oracle` are untouched.
 7. **Scripts.** Delete the Spell Book block of `web/scripts/spell-tools-shots.cjs` (from the
-   `tools-spell-book` click to the `book-close` click); fix anything else the Read grep finds.
+   `spell-book-open` click, which U-010a put in place of the `tools-spell-book` click, to the
+   `book-close` click). No other script names the dialog (checked when this card was
+   reviewed; the "Done when" grep proves it).
 8. **Tests.**
    - New `web/src/lib/sheetspells.test.ts`: 'asks for the character's class, level and
      alignment' (a level 30 good Mage with boxes `{ magery: 1, magery_level: 3 }` and class
@@ -155,9 +157,10 @@ controls only in the new component, AG Grid through `DataGrid`, colours from the
      stays.
    - `builder.test.ts`: delete 'words the Spellbook button like MME'. `api.test.ts`: delete
      the `builderSpellbook` call and its expectation.
-9. **Docs.** `docs/design.md`: in "Web UI" (or the character sheet paragraph of U-040a) one
-   sentence on the Spells section and its two requests; under "Server and API" drop the two
-   removed endpoints if they are listed. `docs/differences.md`, "Spell tools, Spell Book and
+9. **Docs.** `docs/design.md`, "Web UI": at the end of the `**Characters.**` paragraph
+   (U-040a's and U-040b's; no other paragraph of the section) one sentence on the Spells
+   section and its two requests. "Server and API" lists neither removed endpoint and is not
+   edited. `docs/differences.md`, "Spell tools, Spell Book and
    chests (P4-32)": add a line saying the Spell Book is no longer a window: the character
    sheet asks the same list for the sheet's own class, level and alignment, so MME's free
    choice of class, magery and level in that window, "Use filter bar" and the builder's
@@ -183,6 +186,12 @@ Decisions
 - `/api/spell-book/class` stays: the magery boxes a class sets are an MME rule
   (`cmbClass_Click`), and the request must send what that rule gives.
 - "Clear learned spells" stays where U-010a put it (the Sandbox toolbar).
+- This card waits for U-042 although they share no logic: both edit `+layout.svelte` (that
+  card takes the bare `/map` branch out, this one the Spell Book dialog's mount and import)
+  and `docs/differences.md`.
+- `bin/touchstone/src/api.rs` is also edited by A-003a, which may be in flight beside this
+  card: here only the two removed route lines go (the `use crate::{..}` list keeps
+  `spell_tools` and `class_race_builder`); A-003a adds two route lines above `/api/{table}`.
 
 ## Done when
 `BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-

@@ -9,6 +9,8 @@ touches:
   - crates/touchstone-rules/tests/all/class_race_builder.rs
   - bin/touchstone/src/class_race_builder.rs
   - bin/touchstone/tests/all/class_race_builder.rs
+  - bin/touchstone/src/structured/class_race.rs
+  - bin/touchstone/tests/all/structured.rs
   - web/src/lib/api.ts
   - web/src/lib/builder.ts
   - web/src/lib/builder.test.ts
@@ -30,29 +32,37 @@ touches:
 A class and a race each have a structured detail view on U-030's framework: tiles, the race's
 stat ranges as a table, abilities as chips, and the class-with-race build as a table of numbers
 (exp, hit points and swings at four levels) with the exp-by-level table under it, instead of a
-monospace text box. The build endpoint gains the numbers beside its text. Second half of U-033
+monospace text box. The build endpoint gains the numbers beside its text, and a class's typed
+exp, combat and HP figures become the ones the Classes list shows. Second half of U-033
 (U-033a is spells and shops); closes F5 and F8 for classes and races.
 
 ## Read
 - `docs/ui-overhaul.md`: "What does not change", "Detail views".
 - `tasks/U-004a-detail-api.md`, "Response shape": `ClassFacts`, `RaceFacts`, `AbilityFact`,
-  `CodeLabel`. `tasks/U-004b-detail-api.md`: Do step 5 (a class's `exp_pct`, `combat`,
-  `hp_min` and `hp_max` are already the figures the Classes list prints, pinned by
-  `class_and_race_facts_are_the_list_figures`) and `SAMPLE_CLASS_PANE`, `SAMPLE_RACE_PANE` of
-  step 7.
+  `CodeLabel`. `tasks/U-004b-detail-api.md`: Do step 5 and `SAMPLE_CLASS_PANE`,
+  `SAMPLE_RACE_PANE` of step 7.
 - `tasks/U-030a-detail-framework.md`: Do steps 1 (`Tile`, `DetailAction`, `DetailContext`,
   `KindLogic`, `kindLogic`), 3 (`DetailSection`, `FactTable`, `ChipList`, `GenericBody`), 4
   (`DetailView`, how a kind's body is found and what it receives) and 5 (`kinds/`).
   `tasks/U-030b-detail-framework.md`: step 4 (how `ExplorerView` passes the class and race
   children to `DetailView`) and its last decision (a kind's extras come with the kind's card).
-  If U-031 is merged, `web/src/lib/itemdetail.ts`, `detail/item/ItemDetail.svelte` and
-  `kinds/items.*` are the model.
+  U-031 is merged (U-033a, which this card depends on, waits for it):
+  `web/src/lib/itemdetail.ts`, `detail/item/ItemDetail.svelte` and `kinds/items.*` are the
+  model.
 - `crates/touchstone-rules/src/class_race_builder.rs`: `Built` and `build` whole (the three
   blocks that fill `out[0..=4]`: exp, HP, speed).
 - `crates/touchstone-rules/tests/all/class_race_builder.rs`: `rows`, `selected`,
   `builder_text_matches_mme`.
 - `bin/touchstone/src/class_race_builder.rs`: `BuildJson`, `build_route`.
-- `bin/touchstone/tests/all/class_race_builder.rs`: `app_for`, `fixture`, `call`,
+- `bin/touchstone/src/structured/class_race.rs` (U-004b, built): `fn class`, where
+  `exp_pct`, `combat`, `hp_min` and `hp_max` are filled from the raw columns.
+  `crates/touchstone-rules/src/rows.rs`: `class_steps` and `add_race_row` (what the Classes
+  and Races lists print for Exp, Cmbt and HP); `crates/touchstone-rules/src/stats.rs`:
+  `get_class_min_hp`, `get_class_max_hp`.
+  `bin/touchstone/tests/all/structured.rs`: `class_and_race_panes`,
+  `class_and_race_facts_mirror_the_text`, `kind_keys_are_the_contract`;
+  `bin/touchstone/tests/all/panes.rs`: `misc_app`, `fixture`, `call` (all `pub(crate)`).
+  `bin/touchstone/tests/all/class_race_builder.rs`: `app_for`, `fixture`, `call`,
   `builder_text_agrees_through_the_endpoint`.
 - `web/src/lib/components/ClassRaceBuilder.svelte` and `ExpTable.svelte` whole (what is
   replaced), `web/src/lib/builder.ts`, `web/src/lib/builder.test.ts`.
@@ -70,7 +80,8 @@ monospace text box. The build endpoint gains the numbers beside its text. Second
 Constraints that bite here: the build text and every number in it stay exactly as they are
 (`builder_text_matches_mme` and `builder_text_agrees_through_the_endpoint` pass unchanged); the
 build endpoint gains fields only, and a test pins each new number to the line that prints it.
-`/api/detail` is not changed here: the class and race facts are U-004b's.
+The one value change is step 3a: three typed fields of a class, added by U-004b and shown
+nowhere yet, become the figures MME's list prints; no MME text changes.
 Rules-crate tests are modules of `tests/all/main.rs`; the line above a pinned value says where it
 came from. Web: Svelte 5 runes, TypeScript strict, shared controls only, theme tokens only,
 numbers in `num`.
@@ -143,6 +154,30 @@ numbers in `num`.
    `format!("EXP Chart: {}%", exp_chart)` and, for every step, `format!("HP @ LVL {}/{} HEA:
    {}-{}", level, health, hp_min, hp_max)`; for `none` every optional field of every step is
    null and `exp_chart` is null.
+3a. **A class's figures are the list's.** MME shows a class's exp table as `ExpTable + 100`,
+   its combat level as `CombatLVL - 2` and its HP roll per level as `MinHits` to `MinHits +
+   MaxHits` (the Exp, Cmbt and HP cells `class_steps` builds; `GetClassMaxHP`): the stored
+   `MaxHits` is the width of the roll, not its top. U-004b fills `ClassFacts` from the raw
+   columns, which would put "0%" and "6-4" in a tile beside a list row that reads "100%" and
+   "6-10". In `structured/class_race.rs`, `fn class`: `exp_pct` is `c.exp_table + 100`,
+   `combat` is `c.combat_lvl - 2`, `hp_min` is
+   `touchstone_rules::stats::get_class_min_hp(Some(c))` and `hp_max` is
+   `get_class_max_hp(Some(c))`. A race's `exp_pct`, `hp_bonus` and `cp` stay the raw columns
+   (the Races list prints them as they are). Nothing else in that file changes; no key is
+   added or removed (`kind_keys_are_the_contract` passes unchanged). The web sample
+   `SAMPLE_CLASS_PANE` is invented data and stays as it is.
+   Test `class_and_race_facts_are_the_list_figures` in `bin/touchstone/tests/all/structured.rs`,
+   beside `class_and_race_facts_mirror_the_text`, on `crate::panes::misc_app` over
+   `fixtures/rules/misc_detail.json`. Comment above the assertions: the expected texts are
+   the cells of `POST /api/evaluate/classes` and `/races`, MME's `AddClass2LV` and
+   `AddRace2LV` rows, which `fixtures/rules/rows.json` pins in the rules crate
+   (`crates/touchstone-rules/tests/all/rows.rs`). Post `{}` to both lists; find a cell by the
+   index of its column id in `columns`. For every class row: `GET
+   /api/detail/classes/{number}` gives a `class` whose `format!("{}%", exp_pct)` equals the
+   `exp` cell's text, `combat.to_string()` the `cmbt` cell's, and `format!("{}-{}", hp_min,
+   hp_max)` the `hp` cell's. For every race row: `format!("{}%", exp_pct)` equals the `exp`
+   cell and `hp_bonus.to_string()` the `hp` cell. Assert at least 10 classes and 10 races
+   were checked.
 4. **`web/src/lib/api.ts`.** Add `export interface BuildStep { level: number; exp: number |
    null; health: number | null; hp_min: number | null; hp_max: number | null; agility: number |
    null; swings: number | null; damage: number | null; weapon_speed: number | null;
@@ -163,7 +198,7 @@ numbers in `num`.
 6. **`web/src/lib/classracedetail.ts`** (pure):
    - `classTiles(c: ClassFacts): Tile[]`: `exp` "Exp table" (`String(c.exp_pct)`, `unit` `%`);
      `hp` "HP per level" (`${hp_min}-${hp_max}`); `combat` "Combat" (`String(c.combat)`);
-     the three fields are shown as sent: U-004b sends the list's figures;
+     the three fields are shown as sent: step 3a makes them the list's figures;
      `magery` "Magic" (`c.magery.label`, with `unit` `level ${c.magery_level}` when
      `c.magery.code !== 0`).
    - `raceTiles(r: RaceFacts): Tile[]`: `exp` "Exp table" (`unit` `%`), `hp` "HP bonus per
@@ -241,11 +276,17 @@ numbers in `num`.
     `selectOption` on `exp-other` with `await page.getByTestId('builder-other').click();` and
     `await page.getByRole('option', { name: 'Mage', exact: true }).click();`. Nothing else in
     the script changes (it is a local helper; U-053 owns the screenshots).
-12. **Docs.** `docs/design.md`: under "Server and
+12. **Docs.** `docs/design.md`: in the "Detail panes" paragraph (U-004a, U-004b) add that a
+    class's `exp_pct`, `combat` and `hp_max` are the figures the Classes list shows (table
+    plus 100, combat level minus 2, minimum plus the stored roll width), as a sentence at the
+    end of that paragraph, before its last line about `structured.rs`; under "Server and
     API" add the bullet "`GET
     /api/class-race-builder?class=&race=`: MME's Build text for a class with a race, and beside
-    it `exp_chart`, `hp_roll` and `steps`, the numbers that text prints."; in "Detail views"
-    (U-030a) one sentence on the class and race views.
+    it `exp_chart`, `hp_roll` and `steps`, the numbers that text prints." directly after the
+    `GET /api/character/bless-spells` bullet (cards in flight beside this one add bullets
+    elsewhere in the list: A-003a after the tables bullet, U-042 after the party bullet); in
+    "Web UI", at the end of the `**Item, spell, shop, class and race views.**` paragraph
+    (U-031's and U-033a's; no other paragraph), one sentence on the class and race views.
 
 Test ids. Kept: `class-race-builder`, `builder-other`, `exp-table`. Removed: `builder-equip`,
 `builder-spellbook`, `builder-note`, `builder-text`, `exp-other` (the first two become the
@@ -263,8 +304,9 @@ Decisions
 - The text box is gone (John: structured panels only). Copy details stays the framework's and
   yields the pane's MME text.
 - Class weapon and armour kinds are facts, not tiles: a tile holds a number.
-- The class tiles show `exp_pct`, `combat`, `hp_min` and `hp_max` as sent; U-004b makes them
-  the Classes list's figures and pins them to the list's cells.
+- The class figures are corrected in the server (step 3a), not adjusted in the web: the web
+  shows fields as sent, and the test pins them to the list's cells. The fix sits in this card
+  because U-004b was built with the raw columns and this is the first card that shows them.
 - "Spell book" on a class is offered here because the dialog still exists; U-040d, which
   depends on this card, removes the action with the dialog.
 
@@ -280,7 +322,7 @@ before this one.
   `cargo test -p touchstone builder_text_agrees_through_the_endpoint` pass.
 - `cargo test -p touchstone class_and_race_facts_are_the_list_figures`,
   `cargo test -p touchstone class_and_race_panes_match_the_oracle` and
-  `cargo test -p touchstone kind_keys_are_the_contract` (all U-004b's) still pass, unedited.
+  `cargo test -p touchstone kind_keys_are_the_contract` pass.
 - `git diff --stat "$BASE" -- crates/touchstone-rules/src` lists only `class_race_builder.rs`, and
   `git diff --stat "$BASE" -- fixtures` is empty.
 - `git diff "$BASE" -- crates/touchstone-rules/src/class_race_builder.rs | grep -E '^-[^-]' | grep -c 'format!'`
@@ -288,7 +330,8 @@ before this one.
 - `(cd web && npm ci && npm run check && npm test && npm run build)` passes.
 - `(cd web && npx vitest run src/lib/builder.test.ts src/lib/classracedetail.test.ts src/lib/components/detail src/lib/controls.test.ts)` passes.
 - `test ! -e web/src/lib/components/ClassRaceBuilder.svelte && test ! -e web/src/lib/components/ExpTable.svelte` succeeds.
-- `grep -rnE "ClassRaceBuilder|components/ExpTable|<ExpTable([ /]|$)|boxText|builder-text|exp-other" web/src web/scripts`
-  prints nothing (`Promise<ExpTable>`, the type in `api.ts`, is not a match).
+- `grep -rnE "ClassRaceBuilder|components/ExpTable|<ExpTable([ /]|$)|boxText|builder-text|exp-other" web/src web/scripts --exclude=controls-legacy.ts`
+  prints nothing (`Promise<ExpTable>`, the type in `api.ts`, is not a match; `controls-legacy.ts`
+  keeps the names of deleted files on purpose and is not edited).
 - `for f in kinds/classes.ts kinds/classes.svelte kinds/races.ts kinds/races.svelte classrace/ClassDetail.svelte classrace/RaceDetail.svelte classrace/BuildSection.svelte classrace/ExpLevels.svelte; do test -f web/src/lib/components/detail/$f || echo "missing $f"; done` prints nothing.
 - `grep -rnE "<(input|select|textarea|button)([ >/]|$)|border-input" web/src/lib/components/detail/classrace web/src/lib/components/detail/kinds` prints nothing.

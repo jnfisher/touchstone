@@ -125,11 +125,14 @@ this card adds, colours from theme tokens. `GearPlanCalc.svelte` keeps its file 
      undefined). This is the path `useCurrentCharacter({ store })` takes.
 9. **Docs.** `docs/design.md`, "Gear Planner (G-001)": the planner is also a section of both
    character sheets, planning for that sheet's character; "Wear this set" writes the Sandbox's
-   slots, on a realm character it copies the character to the Sandbox wearing the set; and
-   under "Server and API" remove the find-best endpoint if it is listed.
+   slots, on a realm character it copies the character to the Sandbox wearing the set. Write
+   it as a new last paragraph of that section (U-044 adds its own after it); "Server and API"
+   does not list the find-best endpoint and is not edited.
    `docs/differences.md`, "Find Best (P4-18)": add a first line saying that since U-040c the
    web UI and the endpoint are gone, the rules module and its fixture test remain, and the
    Gear Planner is what the sheet offers instead; leave the notes (they describe the module).
+   Edit no other section of either file: U-042 and A-003a may be in flight beside this card
+   and write elsewhere in both.
 
 Test ids. Kept: every `gear-*` id of the planner, `calc-gear-plan`. New: `sheet-planner`,
 `sheet-planner-toggle`, `gear-wear-all`, `gear-wear-{slot}`. Removed: none in this card (the
@@ -154,6 +157,11 @@ Decisions
 - This card waits for U-041b as well as U-041a (the brief's table has neither): all three edit
   `GearPlanCalc.svelte`, and the buttons added here are shared controls from the start. U-044
   edits the same file after this card.
+- `bin/touchstone/src/api.rs` and `tests/all/main.rs` are also edited by A-003a, which may be
+  in flight beside this card: here only the `/api/character/find-best` route line and the
+  `mod find_best;` line go; A-003a adds two route lines above `/api/{table}` and `mod art;`
+  under `mod api;`. The `use crate::{..}` list of `api.rs` is not edited (`equip` is still
+  used).
 
 ## Done when
 `BASE` is the commit this card started from (`git rev-parse HEAD` before the first edit). The U-

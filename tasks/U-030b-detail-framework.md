@@ -172,7 +172,8 @@ actions as the buttons.
    - `web/src/lib/components/detail/lint.test.ts` gains a case: no `.svelte` file under `/src/`
      and no `.ts` file other than tests and `/src/lib/controls-legacy.ts` contains the old
      pane's name (build the name in the test as `'Detail' + 'Pane'`).
-9. **Docs.** In the "Detail views" paragraph of `docs/design.md` add where the view is mounted
+9. **Docs.** At the end of the `**Detail views.**` paragraph of `docs/design.md`, "Web UI"
+   (U-030a's; no other paragraph of the section), add where the view is mounted
    (the list panel, the Weapon Simulator, the record page through `RecordView`) and that
    `DetailPane` is gone.
 
@@ -211,3 +212,4 @@ Decisions
 - `git diff --stat "$BASE" -- crates bin fixtures` is empty, where `BASE` is the commit this
   branch started from (`BASE=$(git rev-parse HEAD)` before the first edit; `main` is behind
   the merged cards, so do not compare with it); `tools/guard.sh` passes.
+- `grep -c "RecordView" docs/design.md` prints at least `1`.

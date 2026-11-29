@@ -185,7 +185,8 @@ panel sit side by side from 1100 px (the existing `stackBelow`).
    `[data-testid=split][data-mode=sheet]`, click the first row, wait for `detail-sheet`, and
    assert `documentElement.scrollWidth <= 390` again. (A local helper; U-053 owns the browser
    check.)
-10. **Docs.** `docs/design.md`, "Web UI": add the three widths (phone below 768 px: list with
+10. **Docs.** `docs/design.md`, "Web UI": replace the one-line `**Screen widths.**` paragraph
+    U-010b left ("Not written yet (U-051).") with the three widths (phone below 768 px: list with
     the detail in a bottom sheet and the name column pinned; 768 to 1099 px: detail under the
     list; from 1100 px: side by side; rail from 1024 px), that they live in
     `web/src/lib/layout.ts`, and that `web/src/lib/phone.test.ts` keeps the phone rules.
@@ -229,3 +230,4 @@ before this one.
 - `grep -c "safe-area-inset-bottom" web/src/lib/components/ui/sheet/sheet-content.svelte` prints `1`, and
   `grep -c "85vh" web/src/lib/components/ui/sheet/sheet-content.svelte` prints `0`.
 - `node --check web/scripts/header-shots.cjs` succeeds.
+- `grep -c "Not written yet (U-051)" docs/design.md` prints `0` and `grep -c "phone.test.ts" docs/design.md` prints at least `1`.
