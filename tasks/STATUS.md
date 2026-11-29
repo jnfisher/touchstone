@@ -165,6 +165,7 @@ separate PRs. Done so far (no PR numbers; see the branch log):
 | U-033a | Spell and shop detail |
 | U-041a | Tools hub, /tools routes and one tool frame |
 | U-041b | Shared controls in the tools |
+| U-033b | Class and race detail |
 
 A-002 (the item-art generator) is built by the Claude Code session on magi, per
 `docs/item-art-handoff.md`.
