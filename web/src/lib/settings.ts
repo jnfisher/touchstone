@@ -24,8 +24,6 @@ export interface Settings {
   auto_load_last_char: boolean;
   /** `HideRecordNumbers` (`bHideRecordNumbers`): names print without their "(n)". */
   hide_record_numbers: boolean;
-  /** `JumpToCompare`: Options > Jump to Equip/Lists on Add. */
-  jump_to_compare: boolean;
   /** `ShopsFirstInRefs`: Options > Show shops first in item references. */
   shops_first: boolean;
   /** Edited map presets (`EditPreset`); a button with no entry keeps MME's default. */
@@ -64,7 +62,6 @@ export function defaultSettings(): Settings {
     monster_sim_rounds: 500,
     auto_load_last_char: true,
     hide_record_numbers: false,
-    jump_to_compare: false,
     shops_first: false,
     map_presets: [],
   };
@@ -182,8 +179,7 @@ export interface Draft {
 export type ToggleKey =
   | "auto_load_last_char"
   | "hide_record_numbers"
-  | "shops_first"
-  | "jump_to_compare";
+  | "shops_first";
 
 export function toDraft(s: Settings, block: ExpHrBlock = s.exp_per_hour.global): Draft {
   return {

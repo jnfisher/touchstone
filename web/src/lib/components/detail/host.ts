@@ -19,15 +19,13 @@ export function copyActionId(list: MenuList): 'copyDetail' | 'copyDetails' {
 	return menuKind(list) === 'aux' ? 'copyDetail' : 'copyDetails';
 }
 
-export function compareAction(on: boolean, run: () => unknown): DetailAction {
+export function compareAction(on: boolean, run: () => Promise<string | void> | string | void): DetailAction {
 	return {
 		id: 'compare',
-		label: on ? 'Remove from compare' : 'Add to compare',
+		label: on ? 'Pinned' : 'Pin to compare',
 		pressed: on,
-		// the row shows a returned string as a status; the compare toggle has none to show
-		run: () => {
-			void run();
-		}
+		// a returned string is shown beside the buttons: the "full" message
+		run
 	};
 }
 

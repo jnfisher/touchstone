@@ -3,11 +3,9 @@
 // calculations in the Monsters list's Calculate menu (and the pane's Reachable row), Clear learned spells, Reset
 // character and the game-text import on the Sandbox, Settings as the page behind the rail's link. The menu's two
 // ticks are switches of the Settings page and are not here. The rules run on the server; this routes between the
-// character, the filters, the compare lists and the calculations, and asks MME's confirmation questions.
+// character, the filters and the calculations, and asks MME's confirmation questions.
 import { api, type ReachabilityStatus } from './api';
 import { getCharacterStore, type CharacterStore } from './character.svelte';
-import { readLists, writeLists } from './compare';
-import { getCompareStore, type CompareStore } from './compare.svelte';
 import { dialogs } from './dialogs.svelte';
 import { getGlobalFilterStore, type GlobalFilterStore } from './globalfilter.svelte';
 import { getMonsterFilterStore, type MonsterFilterStore } from './monsters.svelte';
@@ -22,7 +20,6 @@ export type Ask = (
 
 export interface OptionsDeps {
 	chars?: CharacterStore;
-	cmp?: CompareStore;
 	damage?: DamageStore;
 	boxes?: MonsterFilterStore;
 	bar?: GlobalFilterStore;
@@ -39,7 +36,6 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function createOptionsStore(deps: OptionsDeps = {}) {
 	const chars = deps.chars ?? getCharacterStore();
-	const cmp = deps.cmp ?? getCompareStore();
 	const damage = deps.damage ?? getDamageStore();
 	const boxes = deps.boxes ?? getMonsterFilterStore();
 	const bar = deps.bar ?? getGlobalFilterStore();
@@ -144,32 +140,11 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 			});
 			return true;
 		},
-		/**
-		 * Reset All Character Fields: a blank character, the global filter back to its defaults; the saved
-		 * compare lists stay unless the second question says to clear them.
-		 */
+		/** Reset All Character Fields: a blank character, the global filter back to its defaults. Pins stay. */
 		async resetAllCharacterFields(): Promise<boolean> {
 			if ((await ask('Reset All Character Fields', 'Are you sure?', YES_NO)) !== 'yes') return false;
-			const lists = readLists(chars.doc.extra);
-			let clearLists = true;
-			if (Object.values(lists).some((l) => l.length > 0)) {
-				const a = await ask(
-					'Reset All Character Fields',
-					'Clear saved weapon, armour, spell, and monsters lists?',
-					YES_NO
-				);
-				// Cancel stops here
-				if (a === undefined) return false;
-				clearLists = a === 'yes';
-			}
 			await chars.flush();
 			chars.startNew();
-			if (!clearLists) {
-				const keep = lists;
-				chars.edit((d) => {
-					d.extra = writeLists(d.extra, keep);
-				});
-			}
 			bar.reset();
 			return true;
 		}

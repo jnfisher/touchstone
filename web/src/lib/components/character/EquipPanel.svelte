@@ -170,9 +170,13 @@
 		<button
 			type="button"
 			class="border-input ml-auto h-7 rounded-md border px-2 text-xs"
-			title="Put the equipped weapon and armour on the Compare lists (equipped items already there come off)"
-			onclick={() => void getCompareStore().addEquipped()}
-			data-testid="equip-add-compare">Add all to compare</button
+			title="Pin the equipped weapon and armour for Compare"
+			onclick={() =>
+				getCompareStore().pinEquipped(
+					$state.snapshot(store.doc.equipped),
+					new Map(items.map((i) => [i.number, i]))
+				)}
+			data-testid="equip-add-compare">Pin what is worn</button
 		>
 		<button
 			type="button"

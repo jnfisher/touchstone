@@ -49,8 +49,8 @@ export interface CharacterDoc {
   attack: AttackDoc;
   learned_spells: number[];
   learned_class: number;
-  /** Items carried and stashed, and extra section/key/value entries (the compare lists); the
-   * server keeps them with the character. */
+  /** Items carried and stashed, and extra section/key/value entries MME's character file carried (its
+   * `Compare` lists among them); stored and returned unchanged, not read by the web. */
   carried?: { item: number; qty: number }[];
   stash?: { item: number; qty: number }[];
   extra?: { section: string; key: string; value: string }[];

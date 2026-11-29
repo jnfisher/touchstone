@@ -9,7 +9,7 @@ describe('items menu (PopUpItemsMenu)', () => {
 		// and "Add to Item Manager" (cut, U-003d); captions from the menu designer
 		expect(labels('weapons')).toEqual([
 			'Equip / Unequip Item',
-			'Add/Remove Save List',
+			'Pin or unpin for compare',
 			'Copy Name(s) to Clipboard',
 			'Copy Details to Clipboard',
 			'Set Combat Backstab Weapon'
@@ -18,14 +18,14 @@ describe('items menu (PopUpItemsMenu)', () => {
 	it('armour has no weapon items', () => {
 		expect(labels('armour')).toEqual([
 			'Equip / Unequip Item',
-			'Add/Remove Save List',
+			'Pin or unpin for compare',
 			'Copy Name(s) to Clipboard',
 			'Copy Details to Clipboard'
 		]);
 	});
 	it('compare lists can only remove', () => {
-		expect(labels('weaponCompare')[1]).toBe('Remove From Save List');
-		expect(labels('armourCompare')[1]).toBe('Remove From Save List');
+		expect(labels('weaponCompare')[1]).toBe('Unpin from compare');
+		expect(labels('armourCompare')[1]).toBe('Unpin from compare');
 		expect(labels('weaponCompare')).toContain('Set Combat Backstab Weapon');
 		expect(labels('armourCompare')).not.toContain('Set Combat Backstab Weapon');
 	});
@@ -34,9 +34,9 @@ describe('items menu (PopUpItemsMenu)', () => {
 describe('spells menu (PopUpSpellsMenu)', () => {
 	it('shows all eight items; the first depends on the list', () => {
 		expect(labels('spells')).toHaveLength(8);
-		expect(labels('spells')[0]).toBe('Add/Remove Save List');
-		expect(labels('spellBook')[0]).toBe('Add/Remove Save List');
-		expect(labels('spellCompare')[0]).toBe('Remove from Save List');
+		expect(labels('spells')[0]).toBe('Pin or unpin for compare');
+		expect(labels('spellBook')[0]).toBe('Pin or unpin for compare');
+		expect(labels('spellCompare')[0]).toBe('Unpin from compare');
 		expect(labels('spells').slice(1)).toEqual([
 			'Copy Details to Clipboard',
 			'Copy Name(s) to Clipboard',
@@ -63,12 +63,12 @@ describe('aux menu (PopUpAuxMenu)', () => {
 			'Copy Details to Clipboard',
 			'Copy Name to Clipboard',
 			'Where/How is this Monster Summoned?',
-			'Add/Remove on Save List',
+			'Pin or unpin for compare',
 			'Hit Calc vs Mob',
 			"Calc Weapons vs Mob's Stats",
 			"Calc Spells vs Mob's Stats"
 		]);
-		expect(labels('monsterCompare', { autoCalcDamage: true })[3]).toBe('Remove from Save List');
+		expect(labels('monsterCompare', { autoCalcDamage: true })[3]).toBe('Unpin from compare');
 	});
 	it('offers the re-calculation only when damage is not automatic', () => {
 		expect(labels('monsters', { autoCalcDamage: false })).toContain(
@@ -86,7 +86,7 @@ describe('aux menu (PopUpAuxMenu)', () => {
 	it('pane lines swap the re-calculation for the counters finder', () => {
 		const l = labels('monsterDetail');
 		expect(l).toContain('Find counters (negates/dispells)');
-		expect(l[3]).toBe('Add to Monster List');
+		expect(l[3]).toBe('Pin for compare');
 	});
 	it('shop stock lines', () => {
 		expect(labels('shopDetail')).toEqual(['Copy Details to Clipboard', 'Copy Name to Clipboard']);

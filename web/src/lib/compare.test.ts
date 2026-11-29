@@ -1,39 +1,25 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-	addEquipped,
 	COMPARE_KINDS,
-	createCompareClient,
 	emptyLists,
-	formatList,
-	MAX_SAVED,
-	parseList,
-	readLists,
+	fullMessage,
+	MAX_PINS,
+	PINS_KEY,
+	pinKindOfItem,
+	pinToggle,
+	readPins,
+	sanitizePins,
+	toFront,
 	toggled,
+	withEquipped,
 	withoutAt,
-	writeLists,
-	type ExtraEntry
+	writePins
 } from './compare';
 
-describe('saved list text', () => {
-	it('reads comma-terminated numbers as the loaders do', () => {
-		// LoadCharacter / ReloadMonsterCompare walk the string comma by comma
-		expect(parseList('310,311,')).toEqual([310, 311]);
-		expect(parseList('')).toEqual([]);
-		// text after the last comma is never read
-		expect(parseList('5,6,7')).toEqual([5, 6]);
-		// Val() of a non-number is 0, which is no record
-		expect(parseList('5,x,0,-3,7,')).toEqual([5, 7]);
-		expect(parseList('12abc,3.9,')).toEqual([12, 3]);
-	});
-
-	it('writes each number and a comma, 101 at most', () => {
-		// SaveCharacter: str = str & oLI.Text & ","; the loop leaves after the 101st
-		expect(formatList([1, 2, 3])).toBe('1,2,3,');
-		expect(formatList([])).toBe('');
-		const long = Array.from({ length: 150 }, (_, i) => i + 1);
-		expect(parseList(formatList(long))).toHaveLength(MAX_SAVED);
-	});
-});
+function fakeStorage() {
+	const m = new Map<string, string>();
+	return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+}
 
 describe('list changes', () => {
 	it('takes a record off when it is already there and puts it on the end otherwise', () => {
@@ -48,89 +34,70 @@ describe('list changes', () => {
 		expect(withoutAt([4, 5, 4], 2)).toEqual([4, 5]);
 		expect(withoutAt([4, 5], 9)).toEqual([4, 5]);
 	});
-
-	it('adds equipped weapons and armour to their lists and ignores the rest', () => {
-		// cmdEquipButtons case 3 calls CompareAddItem for each equipped slot with an item
-		const kinds = new Map([
-			[10, 'armour' as const],
-			[20, 'weapon' as const],
-			[30, 'other' as const],
-			[40, 'armour' as const]
-		]);
-		const start = { ...emptyLists(), armour: [40] };
-		const gear = [10, 0, 20, 30, 999, 40];
-		const once = addEquipped(start, gear, kinds);
-		// 40 was on the list, so it comes off
-		expect(once).toEqual({ ...emptyLists(), weapons: [20], armour: [10] });
-		const twice = addEquipped(once, gear, kinds);
-		expect(twice).toEqual({ ...emptyLists(), armour: [40] });
-		expect(start.armour).toEqual([40]);
-	});
 });
 
-describe('the lists in the character', () => {
-	const other: ExtraEntry[] = [{ section: 'MonsterFilter', key: 'HP', value: '123' }];
-
-	it('reads the [Compare] keys whatever their case', () => {
-		const extra: ExtraEntry[] = [
-			...other,
-			{ section: 'compare', key: 'weaponcompare', value: '310,311,' },
-			{ section: 'Compare', key: 'MonsterCompare', value: '7,' }
-		];
-		expect(readLists(extra)).toEqual({ ...emptyLists(), weapons: [310, 311], monsters: [7] });
-		expect(readLists(undefined)).toEqual(emptyLists());
+describe('pins', () => {
+	it('repairs what storage holds', () => {
+		expect(sanitizePins('nope')).toEqual(emptyLists());
+		expect(sanitizePins({ weapons: [3, 3, -1, 2.5, '4', 7] })).toEqual({ ...emptyLists(), weapons: [3, 7] });
+		const many = Array.from({ length: 13 }, (_, i) => i + 1);
+		expect(sanitizePins({ armour: many }).armour).toHaveLength(MAX_PINS);
 	});
 
-	it('writes all four keys beside the entries it does not own', () => {
-		const out = writeLists(other, { ...emptyLists(), spells: [5, 6] });
-		expect(out).toEqual([
-			...other,
-			{ section: 'Compare', key: 'WeaponCompare', value: '' },
-			{ section: 'Compare', key: 'ArmourCompare', value: '' },
-			{ section: 'Compare', key: 'SpellCompare', value: '5,6,' },
-			{ section: 'Compare', key: 'MonsterCompare', value: '' }
-		]);
-		expect(other).toHaveLength(1);
-	});
-
-	it('updates entries in place and leaves a character with no lists alone', () => {
-		const extra: ExtraEntry[] = [
-			{ section: 'Compare', key: 'WeaponCompare', value: '1,' },
-			{ section: 'Compare', key: 'ArmourCompare', value: '2,' },
-			{ section: 'Compare', key: 'SpellCompare', value: '' },
-			{ section: 'Compare', key: 'MonsterCompare', value: '' },
-			{ section: 'Other', key: 'K', value: 'v' }
-		];
-		const out = writeLists(extra, { ...emptyLists(), weapons: [9, 1] });
-		expect(out.map((e) => e.value)).toEqual(['9,1,', '', '', '', 'v']);
-		expect(writeLists(other, emptyLists())).toEqual(other);
-		expect(writeLists(undefined, emptyLists())).toEqual([]);
-	});
-
-	it('round-trips every list', () => {
-		const lists = { weapons: [3, 1, 2], armour: [8], spells: [], monsters: [44, 45] };
-		expect(readLists(writeLists([], lists))).toEqual(lists);
+	it('reads and writes the pins', () => {
+		const s = fakeStorage();
+		const lists = { ...emptyLists(), spells: [5, 6], monsters: [1] };
+		writePins(s, lists);
+		expect(s.getItem(PINS_KEY)).not.toBeNull();
+		expect(readPins(s)).toEqual(lists);
+		const broken = {
+			getItem: () => {
+				throw new Error('blocked');
+			},
+			setItem: () => {
+				throw new Error('blocked');
+			}
+		};
+		expect(readPins(broken)).toEqual(emptyLists());
+		expect(() => writePins(broken, lists)).not.toThrow();
+		expect(readPins(undefined)).toEqual(emptyLists());
 		expect(COMPARE_KINDS).toHaveLength(4);
 	});
-});
 
-describe('classify client', () => {
-	it('posts the item numbers and skips the call for none', async () => {
-		const f = vi.fn(
-			async (_u: string, init?: RequestInit) =>
-				new Response(JSON.stringify({ items: [{ number: 7, kind: 'weapon', worn: false }] }), { status: 200 })
-		);
-		const c = createCompareClient(f as unknown as typeof fetch);
-		expect(await c.classify([])).toEqual([]);
-		expect(f).not.toHaveBeenCalled();
-		expect(await c.classify([7])).toEqual([{ number: 7, kind: 'weapon', worn: false }]);
-		expect(f.mock.calls[0][0]).toBe('/api/compare/classify');
-		expect(JSON.parse(String(f.mock.calls[0][1]?.body))).toEqual({ items: [7] });
+	it('pins up to twelve a kind', () => {
+		expect(pinToggle([1], 2)).toEqual({ list: [1, 2], result: 'pinned' });
+		expect(pinToggle([1, 2], 1)).toEqual({ list: [2], result: 'unpinned' });
+		expect(pinToggle([1], 0)).toEqual({ list: [1], result: 'unpinned' });
+		const full = Array.from({ length: MAX_PINS }, (_, i) => i + 1);
+		expect(pinToggle(full, 99)).toEqual({ list: full, result: 'full' });
+		expect(pinToggle(full, 3).result).toBe('unpinned');
+		expect(fullMessage('weapons')).toBe('Compare holds 12 weapons at most. Unpin one first.');
 	});
 
-	it('reports a refusal', async () => {
-		const f = vi.fn(async () => new Response('items has more than 500 entries', { status: 400 }));
-		const c = createCompareClient(f as unknown as typeof fetch);
-		await expect(c.classify([1])).rejects.toThrow('more than 500');
+	it('moves a pin to the front', () => {
+		expect(toFront([1, 2, 3], 3)).toEqual([3, 1, 2]);
+		expect(toFront([1, 2, 3], 9)).toEqual([1, 2, 3]);
+	});
+
+	it('tells a weapon from armour by item type', () => {
+		expect(pinKindOfItem({ item_type: 1 })).toBe('weapons');
+		expect(pinKindOfItem({ item_type: 0 })).toBe('armour');
+		expect(pinKindOfItem({ item_type: 8 })).toBeUndefined();
+	});
+
+	it('pins what is worn and unpins nothing', () => {
+		// cmdEquipButtons case 3 calls CompareAddItem for each equipped slot with an item
+		const items = new Map([
+			[10, { item_type: 0 }],
+			[11, { item_type: 0 }],
+			[20, { item_type: 1 }],
+			[30, { item_type: 8 }]
+		]);
+		const start = { ...emptyLists(), armour: [11] };
+		const gear = [10, 0, 20, 30, 999, 11];
+		const once = withEquipped(start, gear, items);
+		expect(once).toEqual({ ...emptyLists(), weapons: [20], armour: [11, 10] });
+		expect(withEquipped(once, gear, items)).toEqual(once);
+		expect(start.armour).toEqual([11]);
 	});
 });

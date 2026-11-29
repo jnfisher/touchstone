@@ -121,8 +121,8 @@ pub struct CharacterDto {
     /// and a pasted inventory fill them; `carried` counts for abilities and weight.
     pub carried: Vec<StackDto>,
     pub stash: Vec<StackDto>,
-    /// Section/key/value entries kept with the character; the compare lists are its `Compare`
-    /// entries.
+    /// Section/key/value entries MME's character file carried (its `Compare` lists among them);
+    /// stored and returned unchanged, not read by the web.
     pub extra: Vec<ExtraDto>,
     /// This character's own exp/hr models and knobs (MME's per-character `ceph*` keys); used when
     /// "by character" is on in the settings.

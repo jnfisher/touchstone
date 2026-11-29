@@ -1115,38 +1115,9 @@ async fn a_monster_compare_list_is_made_of_plain_monster_rows() {
 }
 
 #[tokio::test]
-async fn items_are_classified_the_way_compare_add_item_chooses_a_list() {
-    // CompareAddItem: ItemType 0 is armour, 1 a weapon, anything else has no list; an unknown record adds nothing
+async fn compare_classify_is_gone() {
     let fx = fixture();
     let app = router(&fx);
-    let world = world(&fx["header"]["data"]);
-    let mut asked = vec![987_654];
-    let mut want = vec![("missing", false)];
-    for it in world.items.iter().take(200) {
-        asked.push(it.number);
-        want.push((
-            match it.item_type {
-                0 => "armour",
-                1 => "weapon",
-                _ => "other",
-            },
-            it.worn != 0,
-        ));
-    }
-    let (st, got) = post(&app, "/api/compare/classify", &json!({"items": asked})).await;
-    assert_eq!(st, StatusCode::OK, "{got}");
-    let items = got["items"].as_array().unwrap();
-    assert_eq!(items.len(), want.len());
-    for (g, (kind, worn)) in items.iter().zip(want) {
-        assert_eq!(g["kind"], kind);
-        assert_eq!(g["worn"], worn);
-    }
-    let kinds: std::collections::HashSet<&str> =
-        items.iter().map(|g| g["kind"].as_str().unwrap()).collect();
-    assert!(
-        kinds.contains("weapon") && kinds.contains("armour"),
-        "{kinds:?}"
-    );
-    let (st, _) = post(&app, "/api/compare/classify", &json!({"nope": 1})).await;
-    assert_eq!(st, StatusCode::BAD_REQUEST);
+    let (st, _) = post(&app, "/api/compare/classify", &json!({"items": [1]})).await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
 }

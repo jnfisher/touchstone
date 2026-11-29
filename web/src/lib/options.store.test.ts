@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReachabilityStatus } from './api';
 import { newCharacter, type CharacterClient } from './character';
 import { createCharacterStore } from './character.svelte';
-import { createCompareStore } from './compare.svelte';
 import { createGlobalFilterStore } from './globalfilter.svelte';
 import { createMonsterFilterStore } from './monsters.svelte';
 import { createDamageStore } from './monsterdamage.svelte';
@@ -33,7 +32,6 @@ function setup(answers: Record<string, string | undefined> = {}) {
 	};
 	const chars = createCharacterStore(charClient as unknown as CharacterClient);
 	chars.set({ ...newCharacter('Arden'), class: 1, race: 2, learned_spells: [3, 4] });
-	const cmp = createCompareStore(chars, { classify: vi.fn() } as never);
 	const status = emptyStatus();
 	const dmgClient = {
 		status: vi.fn(async () => structuredClone(status)),
@@ -54,9 +52,9 @@ function setup(answers: Record<string, string | undefined> = {}) {
 		reachabilityStatus: vi.fn(async () => reached(false)),
 		computeReachability: vi.fn(async () => reached(reachOk))
 	};
-	const opts = createOptionsStore({ chars, cmp, damage, boxes, bar, ask, reachability });
+	const opts = createOptionsStore({ chars, damage, boxes, bar, ask, reachability });
 	return {
-		opts, chars, cmp, damage, boxes, bar, asked, ask, dmgClient, reachability,
+		opts, chars, damage, boxes, bar, asked, ask, dmgClient, reachability,
 		failReach: () => (reachOk = false)
 	};
 }
@@ -127,37 +125,17 @@ describe('Options menu actions', () => {
 		expect(yes.chars.doc.learned_spells).toEqual([]);
 	});
 
-	it('Reset All Character Fields blanks the character and keeps the lists on No', async () => {
-		const listQ = 'Clear saved weapon, armour, spell, and monsters lists?';
-		const x = setup({ 'Are you sure?': 'yes', [listQ]: 'no' });
-		x.cmp.toggle('weapons', 5);
+	it('Reset All Character Fields blanks the character after one question, and stops on No', async () => {
+		const x = setup({ 'Are you sure?': 'yes' });
 		x.chars.edit((d) => (d.carried = [{ item: 1, qty: 2 }]));
 		x.bar.set({ level: 40 });
-		await x.opts.resetAllCharacterFields();
+		expect(await x.opts.resetAllCharacterFields()).toBe(true);
 		expect(x.chars.doc.name).toBe('');
 		expect(x.chars.doc.class).toBeNull();
 		expect(x.chars.doc.learned_spells).toEqual([]);
-		// a new character carries nothing, which is what the Item Manager's reset used to do
+		// a new character carries nothing
 		expect(x.chars.doc.carried ?? []).toEqual([]);
 		expect(x.bar.filter.level).toBe(999);
-		expect(x.cmp.lists.weapons).toEqual([5]);
-		expect(x.asked).toHaveLength(2);
-
-		const y = setup({ 'Are you sure?': 'yes', [listQ]: 'yes' });
-		y.cmp.toggle('weapons', 5);
-		await y.opts.resetAllCharacterFields();
-		expect(y.cmp.lists.weapons).toEqual([]);
-
-		// Cancel on the lists question stops
-		const z = setup({ 'Are you sure?': 'yes', [listQ]: undefined });
-		z.cmp.toggle('spells', 9);
-		expect(await z.opts.resetAllCharacterFields()).toBe(false);
-		expect(z.chars.doc.name).toBe('Arden');
-	});
-
-	it('Reset All Character Fields does not ask about lists when there are none, and stops on No', async () => {
-		const x = setup({ 'Are you sure?': 'yes' });
-		await x.opts.resetAllCharacterFields();
 		expect(x.asked).toHaveLength(1);
 		const n = setup({ 'Are you sure?': 'no' });
 		expect(await n.opts.resetAllCharacterFields()).toBe(false);

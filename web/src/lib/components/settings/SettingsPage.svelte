@@ -204,15 +204,6 @@
 					data-testid="settings-shops-first"
 				/>
 			</div>
-			<div class={row}>
-				<label for="jump-compare">Open Compare after adding a record to it</label>
-				<Switch
-					id="jump-compare"
-					bind:checked={() => settings.current.jump_to_compare, (v) => void settings.setToggle('jump_to_compare', v)}
-					disabled={settings.saving}
-					data-testid="settings-jump-compare"
-				/>
-			</div>
 		</section>
 
 		<section class={panel} data-testid="settings-general">

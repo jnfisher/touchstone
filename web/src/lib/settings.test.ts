@@ -126,7 +126,6 @@ describe("draft", () => {
       "auto_load_last_char",
       "exp_per_hour",
       "hide_record_numbers",
-      "jump_to_compare",
       "map_presets",
       "monster_sim_rounds",
       "shops_first",
@@ -138,7 +137,6 @@ describe("draft", () => {
     base.hide_record_numbers = true;
     base.shops_first = true;
     base.auto_load_last_char = false;
-    base.jump_to_compare = true;
     base.map_presets = [{ index: 1, name: "Home", map: 2, room: 3 }];
     const d = toDraft(base);
     d.simRounds = "900";
@@ -146,7 +144,6 @@ describe("draft", () => {
     expect(out.hide_record_numbers).toBe(true);
     expect(out.shops_first).toBe(true);
     expect(out.auto_load_last_char).toBe(false);
-    expect(out.jump_to_compare).toBe(true);
     expect(out.map_presets).toEqual(base.map_presets);
     expect(out.monster_sim_rounds).toBe(900);
   });

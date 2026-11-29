@@ -5,6 +5,8 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { getCharacterStore, openLastCharacter } from '$lib/character.svelte';
+	import { COMPARE_KINDS, type CompareKind } from '$lib/compare';
+	import { getCompareStore } from '$lib/compare.svelte';
 	import { paneBody, paneKind } from '$lib/detail';
 	import { roomsView } from '$lib/explorer-state.svelte';
 	import { pathForTarget } from '$lib/follow';
@@ -15,7 +17,7 @@
 	import type { SectionSlug } from '$lib/sections';
 	import { getSettingsStore } from '$lib/settings.svelte';
 	import DetailView from './DetailView.svelte';
-	import { clipLines, copyAction, copyPaneText, openHrefFor, roomListOf } from './host';
+	import { clipLines, compareAction, copyAction, copyPaneText, openHrefFor, roomListOf } from './host';
 	import { createPaneLoader } from './pane.svelte';
 	import type { DetailContext } from './view';
 
@@ -77,7 +79,14 @@
 	};
 
 	// A monster's pane has no text: the copy is the list's "Copy Details" of its lines.
+	const pinKind = $derived(
+		(COMPARE_KINDS as readonly string[]).includes(slug) ? (slug as CompareKind) : undefined
+	);
+	const cmp = getCompareStore();
 	const actions = $derived([
+		...(pinKind
+			? [compareAction(cmp.has(pinKind, number), () => createMenuActions().addToCompare(pinKind, number))]
+			: []),
 		copyAction(() => {
 			const pane = loader.pane;
 			if (pane?.lines?.length) {

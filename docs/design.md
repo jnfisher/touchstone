@@ -323,7 +323,7 @@ level under it, and Use for my character (and, for a class, Spell book) as actio
 its drops from `pane.monster`, and the framework's `LinesTable` only for the sections MME works out
 deep in its code: `damage`, `scripting`, `lair` and `reach`.
 
-**Compare.** Not written yet (U-034a).
+**Compare.** A weapon, piece of armour, spell or monster is pinned from its detail action row, its page or the right-click menu. Pins are record numbers per kind (twelve at most), kept in this browser under `touchstone.pins` rather than in a character file, so they also work with a realm character; the Compare tab shows their rows from `options.numbers`.
 
 **Characters.** Not written yet (U-040a).
 

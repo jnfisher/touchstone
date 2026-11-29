@@ -129,7 +129,7 @@ function itemsMenu(list: MenuList): MenuItem[] {
 		{ id: 'equip', label: 'Equip / Unequip Item' },
 		{
 			id: 'saveList',
-			label: (REMOVE_ONLY as readonly string[]).includes(list) ? 'Remove From Save List' : 'Add/Remove Save List'
+			label: (REMOVE_ONLY as readonly string[]).includes(list) ? 'Unpin from compare' : 'Pin or unpin for compare'
 		},
 		{ id: 'copyNames', label: 'Copy Name(s) to Clipboard' },
 		{ id: 'copyDetails', label: 'Copy Details to Clipboard' }
@@ -142,7 +142,7 @@ function spellsMenu(list: MenuList): MenuItem[] {
 	return [
 		{
 			id: 'saveList',
-			label: list === 'spellCompare' ? 'Remove from Save List' : 'Add/Remove Save List'
+			label: list === 'spellCompare' ? 'Unpin from compare' : 'Pin or unpin for compare'
 		},
 		{ id: 'copyDetails', label: 'Copy Details to Clipboard' },
 		{ id: 'copyNames', label: 'Copy Name(s) to Clipboard' },
@@ -183,10 +183,10 @@ function auxMenu(c: MenuContext): MenuItem[] {
 					id: 'monsterList',
 					label:
 						list === 'monsters'
-							? 'Add/Remove on Save List'
+							? 'Pin or unpin for compare'
 							: list === 'monsterCompare'
-								? 'Remove from Save List'
-								: 'Add to Monster List'
+								? 'Unpin from compare'
+								: 'Pin for compare'
 				}
 			];
 			if (!rowList) {

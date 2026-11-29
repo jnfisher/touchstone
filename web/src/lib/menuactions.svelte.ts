@@ -6,14 +6,13 @@ import { goto } from '$app/navigation';
 import { characterClient, BLESS_SLOT_COUNT } from './character';
 import { getCharacterStore, type CharacterStore } from './character.svelte';
 import { clipboardClient, deliver, type ClipColumn, type ClipRow, type ClipResult } from './clipboard';
-import { compareClient, type CompareKind } from './compare';
+import { fullMessage, pinKindOfItem, type CompareKind } from './compare';
 import { getCompareStore, type CompareStore } from './compare.svelte';
 import { LV_NAME, menuKind, type ActionId, type MenuList } from './contextmenu';
 import { calcPrefill, combatPrefill, vsMob } from './handoff.svelte';
 import { dialogs } from './dialogs.svelte';
 import { recordPath } from './recordurl';
 import { toolHref } from './tools';
-import { getSettingsStore } from './settings.svelte';
 import { api } from './api';
 import { castRows, chestClipText, counterRows } from './spelltools';
 
@@ -42,8 +41,6 @@ export interface Deps {
 	chars?: CharacterStore;
 	cmp?: CompareStore;
 	go?: (to: string) => unknown;
-	/** Options > Jump to Equip/Lists on Add (`mnuJumpToCompare.Checked`). */
-	jump?: () => boolean;
 }
 
 const COMPARE_OF_LIST: Partial<Record<MenuList, CompareKind>> = {
@@ -78,18 +75,13 @@ export function createMenuActions(deps: Deps = {}) {
 	const chars = deps.chars ?? getCharacterStore();
 	const cmp = deps.cmp ?? getCompareStore();
 	const go = deps.go ?? ((to: string) => goto(to));
-	const jump = deps.jump ?? (() => getSettingsStore().current.jump_to_compare);
 
 	/**
-	 * `CompareAddItem` and its siblings: on the list means off it, otherwise on the end; an add (not a removal)
-	 * opens the Compare tab on that list when the Options item is checked.
+	 * `CompareAddItem` and its siblings as pins: pinned means unpinned, otherwise pinned. The answer is
+	 * the message for a kind that is full.
 	 */
-	async function addToCompare(kind: CompareKind, n: number) {
-		const had = cmp.lists[kind].includes(n);
-		cmp.toggle(kind, n);
-		if (had || !jump()) return;
-		cmp.setActive?.(kind);
-		await go('/compare');
+	async function addToCompare(kind: CompareKind, n: number): Promise<string | undefined> {
+		return cmp.toggle(kind, n) === 'full' ? fullMessage(kind) : undefined;
 	}
 
 	async function copy(res: ClipResult): Promise<string> {
@@ -122,19 +114,20 @@ export function createMenuActions(deps: Deps = {}) {
 		});
 	}
 
-	async function toggleList(kind: CompareKind, n: number, remove: boolean) {
+	async function toggleList(kind: CompareKind, n: number, remove: boolean): Promise<string | undefined> {
 		if (remove) {
 			const at = cmp.lists[kind].indexOf(n);
 			if (at >= 0) cmp.removeAt(kind, at);
-		} else {
-			await addToCompare(kind, n);
+			return undefined;
 		}
+		return addToCompare(kind, n);
 	}
 
-	async function addItemToCompare(n: number) {
-		const [c] = await compareClient.classify([n]);
-		if (c?.kind === 'weapon') await addToCompare('weapons', n);
-		else if (c?.kind === 'armour') await addToCompare('armour', n);
+	/** The item's kind comes from the items table the page already caches. */
+	async function addItemToCompare(n: number): Promise<string | undefined> {
+		const item = (await api.table('items')).find((i) => i.number === n);
+		const kind = item && pinKindOfItem(item);
+		return kind ? addToCompare(kind, n) : undefined;
 	}
 
 	function setBless(n: number): string {
@@ -235,19 +228,17 @@ export function createMenuActions(deps: Deps = {}) {
 				case 'equip':
 					return equip(n);
 				case 'saveList':
-					if (kind) await toggleList(kind, n, removeOnly);
-					return undefined;
+					return kind ? toggleList(kind, n, removeOnly) : undefined;
 				case 'monsterList':
 					if (t.list === 'monsterDetail' || t.list === 'monsterCompareLoc') {
 						const l = t.line;
 						if (!l) return undefined;
-						if (l.kind === 'monster') await addToCompare('monsters', l.number);
-						else if (l.kind === 'item') await addItemToCompare(l.number);
-						else if (l.kind === 'spell') await addToCompare('spells', l.number);
-					} else {
-						await toggleList('monsters', n, t.list === 'monsterCompare');
+						if (l.kind === 'monster') return addToCompare('monsters', l.number);
+						if (l.kind === 'item') return addItemToCompare(l.number);
+						if (l.kind === 'spell') return addToCompare('spells', l.number);
+						return undefined;
 					}
-					return undefined;
+					return toggleList('monsters', n, t.list === 'monsterCompare');
 				case 'copyNames':
 					return copy(await linesFor(t, true));
 				case 'copyDetails':

@@ -278,8 +278,10 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
   "By monster" or "By lair" and the party boxes as they are.
 - A list's title is never starred. MME's caption reads `*Monsters*` or `*Spells*` while a filter hides records; the
   filter bar's pills and its "N of M" count say what filters instead.
-- The two checked items are stored in `settings.json` (`jump_to_compare`, `shops_first`, off when absent as in
-  `LoadSettings`). "Jump to Equip/Lists on Add" opens the Compare tab on the list that was added to.
+- The checked item `shops_first` is stored in `settings.json` (off when absent, as in `LoadSettings`). MME's "Jump to
+  Equip/Lists on Add" has no counterpart; an old `settings.json` that holds the key is read and the value ignored.
+- MME keeps the four compare lists in the character file; touchstone keeps pins per browser, at most twelve a kind, and
+  no longer reads a character's `Compare` entries (the server still stores them with the character).
 - The menu shortcuts (Ctrl+P, Ctrl+D, Ctrl+J, Ctrl+F2, Ctrl+F5) are not bound: the browser owns most of them.
 - MME's back button (a stack of 50 tabs, on the mouse's back button) is the browser's Back and Forward here. They
   restore the list with its search, its sort and its selected row, which are all in the address (U-011b). The app has

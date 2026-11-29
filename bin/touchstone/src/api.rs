@@ -12,9 +12,9 @@ use serde_json::json;
 
 use crate::state::AppState;
 use crate::{
-    calc, character, chests, class_race_builder, clipboard, combat_setup, compare, detail, equip,
-    evaluate, gear_plan, map, monster_damage, monster_sim, panes, party, paste, profile, reach,
-    realm, rooms, route, settings, spell_tools, weapon_sim,
+    calc, character, chests, class_race_builder, clipboard, combat_setup, detail, equip, evaluate,
+    gear_plan, map, monster_damage, monster_sim, panes, party, paste, profile, reach, realm, rooms,
+    route, settings, spell_tools, weapon_sim,
 };
 
 pub fn router(state: Arc<AppState>) -> Router {
@@ -123,7 +123,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/clipboard/monster", post(clipboard::monster_route))
         .route("/api/clipboard/shop", post(clipboard::shop_route))
         .route("/api/clipboard/lines", post(clipboard::lines_route))
-        .route("/api/compare/classify", post(compare::classify_route))
         .route("/api/evaluate/{tab}", post(evaluate::evaluate_route))
         .route("/api/realm/characters", get(realm::list_route))
         .route("/api/realm/characters/{id}", get(realm::get_route))

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { fullMessage } from './compare';
 import { createMenuActions } from './menuactions.svelte';
 import { dialogs } from './dialogs.svelte';
 import { calcPrefill, combatPrefill, vsMob } from './handoff.svelte';
@@ -9,7 +10,10 @@ function deps() {
 	const lists = { weapons: [5], armour: [], spells: [], monsters: [7] };
 	const cmp = {
 		lists,
-		toggle: (k: string, n: number) => toggles.push([k, n]),
+		toggle: (k: string, n: number) => {
+			toggles.push([k, n]);
+			return 'pinned';
+		},
 		removeAt: (k: string, i: number) => removed.push([k, i])
 	};
 	const doc = { bless: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], learned_spells: [3], equipped: [] as number[] };
@@ -30,23 +34,11 @@ describe('menu actions', () => {
 		expect(x.toggles.at(-1)).toEqual(['monsters', 4]);
 	});
 
-	it('opens the Compare tab after an add, not a removal, when Jump to Equip/Lists on Add is checked', async () => {
+	it('says so when a kind is full', async () => {
 		const x = deps();
-		const setActive = vi.fn();
-		const d = { ...(x.d as object), jump: () => true } as never;
-		(d as { cmp: { setActive: unknown } }).cmp.setActive = setActive;
-		const a = createMenuActions(d);
-		await a.run('saveList', { list: 'weapons', number: 9 });
-		expect(setActive).toHaveBeenCalledWith('weapons');
-		expect(x.go).toHaveBeenLastCalledWith('/compare');
-		x.go.mockClear();
-		// weapon 5 is already on the list, so this removes it
-		await a.run('saveList', { list: 'weapons', number: 5 });
-		expect(x.go).not.toHaveBeenCalled();
-		// unchecked: stay where you are
-		const off = createMenuActions({ ...(x.d as object), jump: () => false } as never);
-		await off.run('saveList', { list: 'weapons', number: 10 });
-		expect(x.go).not.toHaveBeenCalled();
+		const full = { ...(x.d as { cmp: object }).cmp, toggle: () => 'full' };
+		const a = createMenuActions({ ...(x.d as object), cmp: full } as never);
+		expect(await a.run('saveList', { list: 'weapons', number: 9 })).toBe(fullMessage('weapons'));
 	});
 
 	it('opens the combat setup with what MME passes it', async () => {
