@@ -289,7 +289,12 @@ price in its own column. A kind adds `kinds/<kind>.ts`, whose default export is 
 (tiles, actions, source titles), and `kinds/<kind>.svelte`, its sections, and edits nothing else;
 a kind without them gets the generic body. `registry.ts` alone loads the kinds; `view.ts` (the
 shared types and pure helpers) and `links.ts` (record addresses, through `recordurl.ts`) stay free
-of them, so a kind's logic can import them without an import cycle.
+of them, so a kind's logic can import them without an import cycle. The view is mounted in three
+places: the panel beside each list (`ExplorerView`, Compare's lists included), the Weapon Simulator,
+and the record page (`/<section>/<id>`), which renders `RecordView`, a host that asks for its own
+pane through `pane.svelte.ts` with the body the list's panel sends. `host.ts` holds what hosts add:
+"Copy details" (the list menu's copy of the row, or the pane's MME text), "Add to compare", "Open
+page" and the Rooms list a link to several rooms opens. The old `DetailPane` is gone.
 
 **Item, spell, shop, class and race views.** Not written yet (U-031).
 

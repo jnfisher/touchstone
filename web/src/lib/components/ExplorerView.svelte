@@ -4,7 +4,8 @@
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { api, type Item, type Shop, type Spell, type TableName, type TableTypes } from '$lib/api';
 	import ClassRaceBuilder from '$lib/components/ClassRaceBuilder.svelte';
-	import DetailPane from '$lib/components/DetailPane.svelte';
+	import { DetailView } from '$lib/components/detail';
+	import { compareAction, copyAction, copyActionId, copyPaneText, openHrefFor, roomListOf } from '$lib/components/detail/host';
 	import MonsterParty from '$lib/components/MonsterParty.svelte';
 	import MonsterStatus from '$lib/components/MonsterStatus.svelte';
 	import ProfileModelNotice from '$lib/components/ProfileModelNotice.svelte';
@@ -44,7 +45,6 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Chip } from '$lib/components/ui/chip';
 	import { pathForTarget } from '$lib/follow';
-	import { isRoomList } from '$lib/rooms';
 	import { toColDefs } from '$lib/grid/columns';
 	import DataGrid from '$lib/grid/DataGrid.svelte';
 	import { PARAM, formatSorts, parseSorts, readInt, readText, type SortSpec } from '$lib/urlstate';
@@ -348,7 +348,8 @@
 	const isShops = $derived(slug === 'shops');
 	let pane = $state.raw<Pane>();
 	let paneError = $state<string>();
-	let compare = $state(true);
+	// whether the body last sent carried a character: the view marks requirements met or unmet only then
+	let paneHasCharacter = $state(false);
 	$effect(() => {
 		const k = kind;
 		void monsterBoxes.reachRev;
@@ -368,6 +369,7 @@
 			options: k === 'monsters' ? { monsters: $state.snapshot(monsterBoxes.controls) } : undefined,
 			keepCharacter: k === 'monsters'
 		});
+		paneHasCharacter = body.character !== undefined;
 		const ctl = new AbortController();
 		const timer = setTimeout(
 			async () => {
@@ -413,11 +415,11 @@
 	const pick = (m: Record<string, [MenuList, MenuList]>) => m[slug]?.[list ? 1 : 0];
 	const val = (t: string | undefined) => Number.parseFloat(t ?? '') || 0;
 
-	function rowMenu(row: EvalRow) {
+	function rowTarget(row: EvalRow): MenuTarget | undefined {
 		const l = pick(LIST_OF);
-		if (!l) return;
+		if (!l) return undefined;
 		const cells = row.cells.map((c) => c.text);
-		ctx = {
+		return {
 			list: l,
 			number: row.number,
 			columns: payload?.columns.map((c) => c.header),
@@ -425,6 +427,9 @@
 			shop: isShops ? { charm: shopView.buying || shopView.selling ? shopView.charm : 0, showSell: shopView.selling } : undefined,
 			lairStats: slug === 'monsters' && nmr >= 1.83 && monsterBoxes.controls.lair && val(cells[2]) === 0 && val(cells[12]) > 0
 		};
+	}
+	function rowMenu(row: EvalRow) {
+		ctx = rowTarget(row);
 	}
 
 	function paneMenu(e: { part: 'line' | 'shopLine' | 'ref'; index: number }) {
@@ -470,9 +475,7 @@
 
 	const menuItems = $derived(ctx ? buildMenu({ list: ctx.list, lairStats: ctx.lairStats, autoCalcDamage: true }) : []);
 
-	async function runMenu(id: ActionId) {
-		const t = ctx;
-		if (!t) return undefined;
+	async function runFor(t: MenuTarget, id: ActionId) {
 		const p = livePane;
 		// the pane belongs to the selected record: use it when it is the row's
 		const mine = p && t.number === p.number && t.list === (pick(LIST_OF) ?? t.list);
@@ -486,20 +489,42 @@
 			: t;
 		return menuActions.run(id, full);
 	}
+	async function runMenu(id: ActionId) {
+		const t = ctx;
+		if (!t) return undefined;
+		return runFor(t, id);
+	}
+	// The action row's "Copy details" is the list menu's copy of the selected row, so the two copy the same
+	// text; a record with no row of a server-built list copies the pane's MME text.
+	async function copySelected() {
+		const row = evalRows.find((r) => r.number === Number(selectedId));
+		const target = row ? rowTarget(row) : undefined;
+		if (target) return runFor(target, copyActionId(target.list));
+		return copyPaneText(livePane?.text ?? '');
+	}
+	const hostActions = $derived.by(() => {
+		const out = [copyAction(copySelected)];
+		const n = Number(selectedId);
+		if (compareKind && !list && n > 0) {
+			const k = compareKind;
+			out.push(compareAction(cmp.has(k, n), () => menuActions.addToCompare(k, n)));
+		}
+		return out;
+	});
 	const vsNote = $derived(
 		slug === 'weapons' ? vsMob.weapons : slug === 'spells' ? vsMob.spells : undefined
 	);
 
-	async function follow(r: { target: RefTarget | null; text?: string; label?: string; cells?: { text: string }[] }) {
-		if (!r.target) return;
-		if (r.target.table === 'rooms' && r.target.key && isRoomList(r.target.key)) {
-			// GotoLocation -> ShowRoomCmdRoomList: the row's text (its first sub-item's when it has one) and percent
-			const withCells = (r.cells?.length ?? 0) > 0;
-			roomsView.list = { key: r.target.key, rowText: withCells ? r.cells![0].text : (r.text ?? ''), percent: withCells ? (r.text ?? '').trim() : '' };
+	// A target with an address is a real link; this is a list of rooms (GotoLocation -> ShowRoomCmdRoomList,
+	// captioned from the reference row) or a target the server gave no section.
+	async function followUnlinked(t: RefTarget, from?: { label: string; chance: string }) {
+		const rooms = roomListOf(t, from);
+		if (rooms) {
+			roomsView.list = rooms;
 			void goto('/rooms');
 			return;
 		}
-		const to = await pathForTarget(r.target);
+		const to = await pathForTarget(t);
 		if (to) void goto(to);
 	}
 	// The Items tab's chest button (cmdSundryChests): enabled for a container; the contents list opens as a dialog.
@@ -601,18 +626,6 @@
 				>
 					Clear
 				</button>
-			{:else if compareKind}
-				{@const on = selectedId !== undefined && cmp.has(compareKind, Number(selectedId))}
-				<button
-					type="button"
-					class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm disabled:opacity-50"
-					disabled={selectedId === undefined || !(Number(selectedId) > 0)}
-					aria-pressed={on}
-					data-testid="compare-add"
-					onclick={() => void menuActions.addToCompare(compareKind, Number(selectedId))}
-				>
-					{on ? 'Remove from compare' : 'Add to compare'}
-				</button>
 			{/if}
 			{#if isChest}
 				<button
@@ -694,14 +707,20 @@
 					{/if}
 				{/snippet}
 				{#snippet right()}
-					{#if selected}
-						<DetailPane
-							{groups}
+					{#if selected && kind}
+						<DetailView
+							{kind}
+							{slug}
+							number={Number(selectedId)}
 							pane={livePane}
 							error={paneError}
-							bind:compare
-							canCompare={slug === 'weapons' || slug === 'armour'}
-							onLink={follow}
+							title={groups[0]?.title}
+							mode="panel"
+							hideNumbers={settings.current.hide_record_numbers}
+							hasCharacter={paneHasCharacter}
+							openHref={openHrefFor(page.url.pathname, slug, Number(selectedId))}
+							extraActions={hostActions}
+							onLink={(t, from) => void followUnlinked(t, from)}
 							onMenu={paneMenu}
 							onRoute={slug === 'monsters' ? (alt) => void openRoute({ monster: Number(selectedId), alt }) : undefined}
 							onReachCompute={slug === 'monsters' ? () => void options.reachRow() : undefined}
@@ -717,7 +736,7 @@
 								<ClassRaceBuilder kind={slug === 'races' ? 'race' : 'class'} number={Number(explorer.rowId(selected))} />
 								<ExpTable kind={slug === 'races' ? 'race' : 'class'} number={Number(explorer.rowId(selected))} />
 							{/if}
-						</DetailPane>
+						</DetailView>
 					{:else}
 						<div class="text-muted-foreground bg-card h-full rounded-md border p-3 text-[13px]">
 							Select a record to see its details.

@@ -460,17 +460,6 @@ export function linkFor(
 	}
 }
 
-/** The columns of the reference table: the ListItem text first, then each sub-item. */
-export function refColumns(rows: RefRow[]): number {
-	return 1 + rows.reduce((n, r) => Math.max(n, r.cells.length), 0);
-}
-
-export function refCells(r: RefRow, columns: number): string[] {
-	const out = [r.text, ...r.cells.map((c) => c.text)];
-	while (out.length < columns) out.push('');
-	return out;
-}
-
 export class PaneError extends Error {
 	constructor(
 		public status: number,

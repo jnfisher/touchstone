@@ -7,8 +7,7 @@
 	import { api, type Item, type Monster } from '$lib/api';
 	import { monsterChoices, weaponChoices, type MonsterChoice, type WeaponChoice } from '$lib/calc';
 	import { evalRequest } from '$lib/character';
-	import { paneClient, type Pane, type RefTarget } from '$lib/detail';
-	import { pathForTarget } from '$lib/follow';
+	import { paneClient, type Pane } from '$lib/detail';
 	import { recordPath } from '$lib/recordurl';
 	import { DEFAULT_FILTER } from '$lib/globalfilter';
 	import DataGrid from '$lib/grid/DataGrid.svelte';
@@ -36,7 +35,7 @@
 		type WeaponSimForm,
 		type WeaponSimRow
 	} from '$lib/weaponsim';
-	import DetailPane from '../DetailPane.svelte';
+	import { DetailView } from '../detail';
 	import SplitPane from '../SplitPane.svelte';
 	import PlanHeader from './PlanHeader.svelte';
 	import { useCurrentCharacter } from './current.svelte';
@@ -143,11 +142,6 @@
 	});
 	const livePane = $derived(pane && pane.number === selected?.number ? pane : undefined);
 
-	async function follow(t: RefTarget | null) {
-		if (!t) return;
-		const to = await pathForTarget(t);
-		if (to) void goto(to);
-	}
 	function openInWeapons(n: number) {
 		void goto(recordPath('weapons', n));
 	}
@@ -351,7 +345,16 @@
 							{@const r = selected}
 							{@const scale = scaleOf(r)}
 							{@const versus = versusEquipped(r, result, view)}
-							<DetailPane groups={[{ title: `${r.name} (${r.number})`, rows: [] }]} pane={livePane} error={paneError} onLink={(l) => void follow(l.target)}>
+							<DetailView
+								kind="items"
+								slug="weapons"
+								number={r.number}
+								title={r.name}
+								pane={livePane}
+								error={paneError}
+								hasCharacter
+								openHref={recordPath('weapons', r.number)}
+							>
 								{#snippet before()}
 									<section class="mb-4" data-testid="wsim-detail">
 										<p class="mb-2">
@@ -409,7 +412,7 @@
 										{/if}
 									</section>
 								{/snippet}
-							</DetailPane>
+							</DetailView>
 						{:else}
 							<div class="text-muted-foreground bg-card h-full rounded-md border p-3 text-[13px]">Select a weapon to see its numbers.</div>
 						{/if}

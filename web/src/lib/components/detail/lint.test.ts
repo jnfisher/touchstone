@@ -12,6 +12,9 @@ const pure = import.meta.glob<string>(['/src/lib/components/detail/view.ts', '/s
 	eager: true
 });
 
+// Every app source, to check that nothing still uses the pane this framework replaced.
+const app = import.meta.glob<string>('/src/**/*.{svelte,ts}', { query: '?raw', import: 'default', eager: true });
+
 const DIR = '/src/lib/components/detail/';
 /** Path to text with markup comments removed (a comment may name an element). */
 const sources = Object.entries(raw).map(([path, text]): [string, string] => [path, text.replace(/<!--[\s\S]*?-->/g, '')]);
@@ -68,5 +71,15 @@ describe('detail sources', () => {
 			.filter(([, text]) => /import\.meta\.glob|from\s+['"][^'"]*(kinds\/|registry)/.test(text))
 			.map(([path]) => path);
 		expect(cyclic).toEqual([]);
+	});
+
+	it('leave no user of the old pane', () => {
+		// built here so that this file does not name it either
+		const name = 'Detail' + 'Pane';
+		const users = Object.entries(app)
+			.filter(([path]) => !path.endsWith('.test.ts') && path !== '/src/lib/controls-legacy.ts')
+			.filter(([, text]) => text.includes(name))
+			.map(([path]) => path);
+		expect(users).toEqual([]);
 	});
 });

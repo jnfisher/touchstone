@@ -1,0 +1,97 @@
+<script lang="ts">
+	// A record shown on its own (the page at its address): it asks for its pane itself, with the same body
+	// the list's panel sends, so the two show the same values.
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { onMount } from 'svelte';
+	import { getCharacterStore, openLastCharacter } from '$lib/character.svelte';
+	import { paneBody, paneKind } from '$lib/detail';
+	import { roomsView } from '$lib/explorer-state.svelte';
+	import { pathForTarget } from '$lib/follow';
+	import { getGlobalFilterStore } from '$lib/globalfilter.svelte';
+	import { getDamageStore } from '$lib/monsterdamage.svelte';
+	import { getMonsterFilterStore } from '$lib/monsters.svelte';
+	import type { SectionSlug } from '$lib/sections';
+	import { getSettingsStore } from '$lib/settings.svelte';
+	import DetailView from './DetailView.svelte';
+	import { copyAction, copyPaneText, openHrefFor, roomListOf } from './host';
+	import { createPaneLoader } from './pane.svelte';
+	import type { DetailContext } from './view';
+
+	let {
+		slug,
+		number,
+		mode = 'page'
+	}: {
+		slug: SectionSlug;
+		number: number;
+		mode?: 'panel' | 'page';
+	} = $props();
+
+	const store = getCharacterStore();
+	const settings = getSettingsStore();
+	const bar = getGlobalFilterStore();
+	const monsterBoxes = getMonsterFilterStore();
+	const damage = getDamageStore();
+	// the pane is worked out for the character the lists use
+	onMount(() => {
+		void settings.load();
+		void openLastCharacter(store);
+	});
+
+	const kind = $derived(paneKind(slug));
+	const loader = createPaneLoader();
+
+	// The shop's Charm box is left out: the shop's own view asks for its prices. The monster boxes are sent
+	// because the monster pane's damage and lair lines depend on the party, as in the list's panel.
+	const request = $derived.by(() => {
+		const k = kind;
+		if (!k) return undefined;
+		void monsterBoxes.reachRev;
+		// the server writes record numbers into the text or leaves them out by this setting
+		void settings.current.hide_record_numbers;
+		if (k === 'monsters') void damage.version;
+		const body = paneBody($state.snapshot(store.doc), $state.snapshot(bar.filter), {
+			shopsFirst: k === 'items' && settings.current.shops_first,
+			keepCharacter: k === 'monsters',
+			options: k === 'monsters' ? { monsters: $state.snapshot(monsterBoxes.controls) } : undefined
+		});
+		return { kind: k, number, body };
+	});
+	$effect(() => {
+		loader.load(request);
+		return () => loader.cancel();
+	});
+
+	const onLink: DetailContext['onLink'] = (t, from) => {
+		const rooms = roomListOf(t, from);
+		if (rooms) {
+			roomsView.list = rooms;
+			void goto('/rooms');
+			return;
+		}
+		void pathForTarget(t).then((to) => {
+			if (to) void goto(to);
+		});
+	};
+
+	const actions = $derived([copyAction(() => copyPaneText(loader.pane?.text ?? ''))]);
+</script>
+
+{#if !kind || loader.status === 404}
+	<p data-testid="not-found" class="text-muted-foreground">No {slug} record {number}.</p>
+{:else}
+	<DetailView
+		{kind}
+		{slug}
+		{number}
+		pane={loader.pane}
+		error={loader.error}
+		{mode}
+		hideNumbers={settings.current.hide_record_numbers}
+		hasCharacter={request?.body.character !== undefined}
+		openHref={mode === 'panel' ? openHrefFor(page.url.pathname, slug, number) : undefined}
+		extraActions={actions}
+		{onLink}
+	/>
+{/if}

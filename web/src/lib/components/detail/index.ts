@@ -15,3 +15,4 @@ export { default as SourcesTable } from './SourcesTable.svelte';
 export { default as RecordLink } from './RecordLink.svelte';
 export { default as LinesTable } from './LinesTable.svelte';
 export { default as GenericBody } from './GenericBody.svelte';
+export { default as RecordView } from './RecordView.svelte';

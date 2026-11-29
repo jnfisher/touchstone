@@ -7,11 +7,8 @@ import {
 	linkFor,
 	paneBody,
 	paneKind,
-	refCells,
-	refColumns,
 	routeLine,
-	isReachCompute,
-	type RefRow
+	isReachCompute
 } from './detail';
 import {
 	SAMPLE_ARMOUR_PANE,
@@ -23,8 +20,6 @@ import {
 	SAMPLE_TRAINER_PANE,
 	SAMPLE_WEAPON_PANE
 } from './detail.samples';
-
-const ref = (o: Partial<RefRow>): RefRow => ({ kind: 'monster', text: '', tag: null, cells: [], target: null, ...o });
 
 describe('detail panes', () => {
 	it('maps tabs to panes', () => {
@@ -78,19 +73,6 @@ describe('detail panes', () => {
 		expect(linkFor({ table: 'rooms', number: 0, key: '1/405' })).toEqual({ slug: 'rooms', id: '1/405' });
 		expect(linkFor({ table: 'items', number: 7 }, items)).toEqual({ slug: 'weapons', id: 7 });
 		expect(linkFor({ table: 'items', number: 8 }, items)).toBeUndefined();
-	});
-
-	it('lays reference rows out in as many columns as the widest row', () => {
-		const rows = [
-			ref({ text: '10%', cells: [{ text: 'Monster: x(1)', tag: '1' }] }),
-			ref({ text: 'Room: y' })
-		];
-		const n = refColumns(rows);
-		expect(n).toBe(2);
-		expect(rows.map((r) => refCells(r, n))).toEqual([
-			['10%', 'Monster: x(1)'],
-			['Room: y', '']
-		]);
 	});
 
 	it('posts the body and reports a failure with its reason', async () => {
