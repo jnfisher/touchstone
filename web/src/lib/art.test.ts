@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { render } from "svelte/server";
+import { api } from "./api";
 import {
   artUrl,
   glyphFor,
@@ -8,7 +10,9 @@ import {
   slotKind,
   type ArtKind,
 } from "./art";
+import { getArtStore } from "./art.svelte";
 import { EQUIP_SLOTS, WEAPON_SLOT } from "./character";
+import SlotGrid from "./components/character/SlotGrid.svelte";
 import { SAMPLE_ARMOUR_PANE, SAMPLE_WEAPON_PANE } from "./detail.samples";
 import { wornType } from "./enums";
 
@@ -191,5 +195,47 @@ describe("wiring", () => {
     expect(text).toContain("slotKind(");
     expect(text).toContain('data-slot="slot-art"');
     expect(text).toContain('size="sm"');
+  });
+});
+
+describe("the slot grid", () => {
+  it("gives each tile the worn item's image, else its slot's glyph", async () => {
+    // item 77 has an image and item 12 has none
+    const index = vi
+      .spyOn(api, "artIndex")
+      .mockResolvedValue({ items: [[77, 5]] });
+    await getArtStore().refresh();
+    index.mockRestore();
+
+    const slots = EQUIP_SLOTS.map(({ index }) => ({
+      item: index === 3 ? 77 : index === WEAPON_SLOT ? 12 : 0,
+      name: index === 3 ? "Pack" : index === WEAPON_SLOT ? "Blade" : "",
+    }));
+    const { body } = render(SlotGrid, {
+      props: { slots, doc: undefined, editable: false },
+    });
+    // one piece of markup for each tile, from its test id to the next tile's
+    const tiles = new Map(
+      body
+        .split(/(?=data-testid="slot-\d+")/)
+        .slice(1)
+        .map((t) => [Number(/slot-(\d+)/.exec(t)?.[1]), t] as const),
+    );
+    expect(tiles.size).toBe(20);
+    for (const { index } of EQUIP_SLOTS) {
+      const tile = tiles.get(index) ?? "";
+      const at = `slot ${index}`;
+      expect(tile.match(/data-testid="item-art"/g), at).toHaveLength(1);
+      expect(tile, at).toContain('data-slot="slot-art"');
+      if (index === 3) {
+        expect(tile).toContain('data-art="image"');
+        expect(tile).toContain('src="/api/art/items/77?v=5"');
+        continue;
+      }
+      expect(tile, at).toContain(`data-glyph="${glyphFor(slotKind(index))}"`);
+    }
+    // a worn item without an image: the tile still names it, under the slot's glyph
+    expect(tiles.get(WEAPON_SLOT)).toContain('data-item="12"');
+    expect(tiles.get(WEAPON_SLOT)).toContain('data-glyph="sword"');
   });
 });
