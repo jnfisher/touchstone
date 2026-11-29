@@ -4,7 +4,6 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Wordmark } from '$lib/components/brand';
 	import { NAV_GROUPS, isActive } from '$lib/nav';
-	import { getOptionsStore } from '$lib/options.svelte';
 	import type { ThemeStore } from '$lib/theme.svelte';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
@@ -12,7 +11,6 @@
 
 	let { theme }: { theme: ThemeStore } = $props();
 
-	const options = getOptionsStore();
 	const pathname = $derived(page.url.pathname);
 	const dark = $derived(theme.current === 'dark');
 </script>
@@ -50,7 +48,15 @@
 		{/each}
 	</div>
 	<div class="flex shrink-0 items-center gap-1 border-t p-2">
-		<Button variant="ghost" size="icon-sm" aria-label="Settings" data-testid="settings-button" onclick={() => options.openSettings()}>
+		<Button
+			href="/settings"
+			variant="ghost"
+			size="icon-sm"
+			aria-label="Settings"
+			aria-current={pathname === '/settings' ? 'page' : undefined}
+			class={pathname === '/settings' ? 'bg-muted text-foreground' : ''}
+			data-testid="settings-button"
+		>
 			<SettingsIcon />
 		</Button>
 		<Button

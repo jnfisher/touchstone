@@ -1,5 +1,5 @@
-// Local helper, not run in CI: dark screenshot of the Settings dialog against a running
-// `touchstone serve`, after a round trip (edit, Save, reopen) that checks the server clamps.
+// Local helper, not run in CI: dark screenshot of the Settings page against a running
+// `touchstone serve`, after a round trip (edit, Save, reload) that checks the server clamps.
 //   node web/scripts/settings-shots.cjs [baseUrl] [outDir]
 const { chromium } = require('playwright');
 const path = require('node:path');
@@ -16,9 +16,8 @@ const out = process.argv[3] ?? '/tmp/P4-29/shots';
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(String(e)));
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-	await page.goto(`${base}/weapons`);
-	await page.getByTestId('settings-button').click();
-	await page.getByTestId('settings-dialog').waitFor();
+	await page.goto(`${base}/settings#advanced`);
+	await page.getByTestId('settings-page').waitFor();
 
 	// Save an out-of-range set; the server answers with the clamped values.
 	await page.getByTestId('settings-knob_dmg').fill('12');
@@ -29,10 +28,10 @@ const out = process.argv[3] ?? '/tmp/P4-29/shots';
 	assert.match(await page.getByTestId('settings-knob_dmg-note').innerText(), /saved as 10/);
 	assert.match(await page.getByTestId('settings-sim-rounds-note').innerText(), /saved as 100/);
 	await page.getByTestId('settings-save').click();
-	await page.getByTestId('settings-dialog').waitFor({ state: 'detached' });
+	await page.getByTestId('settings-saved').waitFor();
 
-	await page.getByTestId('settings-button').click();
-	await page.getByTestId('settings-dialog').waitFor();
+	await page.reload();
+	await page.getByTestId('settings-page').waitFor();
 	await page.waitForTimeout(300);
 	assert.equal(await page.getByTestId('settings-knob_dmg').inputValue(), '10');
 	assert.equal(await page.getByTestId('settings-sim-rounds').inputValue(), '100');
@@ -51,7 +50,7 @@ const out = process.argv[3] ?? '/tmp/P4-29/shots';
 	await page.getByTestId('settings-sim-rounds').fill('500');
 	await page.getByTestId('settings-show-all').uncheck();
 	await page.getByTestId('settings-save').click();
-	await page.getByTestId('settings-dialog').waitFor({ state: 'detached' });
+	await page.getByTestId('settings-saved').waitFor();
 
 	assert.deepEqual(errors, []);
 	await browser.close();

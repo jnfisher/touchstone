@@ -163,10 +163,4 @@ describe('Options menu actions', () => {
 		expect(await n.opts.resetAllCharacterFields()).toBe(false);
 		expect(n.chars.doc.name).toBe('Arden');
 	});
-
-	it('Settings opens the settings dialog', () => {
-		const x = setup();
-		x.opts.openSettings();
-		expect(x.opts.settingsOpen).toBe(true);
-	});
 });

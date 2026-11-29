@@ -119,4 +119,27 @@ describe("settings store", () => {
     expect(sent.monster_sim_rounds).toBe(500);
     expect(store.current.shops_first).toBe(true);
   });
+
+  it("a switch saves at once and keeps the rest", async () => {
+    const { client, raw } = fake();
+    const store = createSettingsStore(client);
+    await store.load();
+    expect(await store.setToggle("hide_record_numbers", true)).toBe(true);
+    const sent = raw.put.mock.calls.at(-1)![0];
+    expect(sent.hide_record_numbers).toBe(true);
+    expect(sent.monster_sim_rounds).toBe(500);
+  });
+
+  it("saving the advanced draft keeps a switch flipped since the draft was made", async () => {
+    const { client, raw } = fake();
+    const store = createSettingsStore(client);
+    await store.load();
+    const d = toDraft(store.current);
+    await store.setToggle("shops_first", true);
+    d.simRounds = "900";
+    await store.save(d, false);
+    const sent = raw.put.mock.calls.at(-1)![0];
+    expect(sent.shops_first).toBe(true);
+    expect(sent.monster_sim_rounds).toBe(900);
+  });
 });

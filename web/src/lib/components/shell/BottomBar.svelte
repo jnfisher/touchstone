@@ -5,22 +5,15 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { NAV_GROUPS, activeGroup, isActive, type NavGroupId } from '$lib/nav';
-	import { getOptionsStore } from '$lib/options.svelte';
 	import type { ThemeStore } from '$lib/theme.svelte';
 	import { GROUP_ICON } from './icons';
 
 	let { theme }: { theme: ThemeStore } = $props();
 
-	const options = getOptionsStore();
 	const pathname = $derived(page.url.pathname);
 	const current = $derived(activeGroup(pathname)?.id);
 	let open = $state<NavGroupId>();
 	const group = $derived(NAV_GROUPS.find((g) => g.id === open));
-
-	function settings() {
-		options.openSettings();
-		open = undefined;
-	}
 </script>
 
 {#each NAV_GROUPS as g (g.id)}
@@ -69,7 +62,7 @@
 			</ul>
 			{#if group.id === 'you'}
 				<div class="flex flex-col gap-0.5 border-t pt-3">
-					<Button variant="ghost" class="min-h-11 justify-start px-3" data-testid="bar-settings" onclick={settings}>
+					<Button href="/settings" variant="ghost" class="min-h-11 justify-start px-3" data-testid="bar-settings" onclick={() => (open = undefined)}>
 						Settings
 					</Button>
 					<Button variant="ghost" class="min-h-11 justify-start px-3" data-testid="bar-theme" onclick={() => theme.toggle()}>

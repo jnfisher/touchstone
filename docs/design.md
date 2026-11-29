@@ -175,7 +175,7 @@ the UI fetches whole tables once and filters and sorts in the browser:
   file is reported by GET and moved aside by the next PUT.
   `?character=NAME` adds the exp/hr block that character calculates with. With "by character" on,
   that is the character's own `exp_hr` block (missing keys read as defaults, as in MME). View
-  options (theme, name in the page title) stay in browser storage. `tasks/P4-29-settings.md` maps
+  options (theme, list density, name in the page title) stay in browser storage. `tasks/P4-29-settings.md` maps
   every `settings.ini` key to server, browser or not applicable.
 
 **Detail panes.** `GET/POST /api/detail/{items,spells,shops,classes,races,monsters}/{n}` returns
@@ -303,7 +303,7 @@ of them, so a kind's logic can import them without an import cycle.
 
 **Rooms and map.** Not written yet (U-042).
 
-**Settings.** Not written yet (U-043).
+**Settings.** Settings are the page `/settings`, not a window. The switches (theme, list density, record numbers, shops first, open the last character) take effect at once; the exp/hr models, knobs and simulation rounds sit in a closed Advanced section with its own Save, because their numbers are clamped and the page shows what will be stored first.
 
 **Screen widths.** Not written yet (U-051).
 

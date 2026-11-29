@@ -1,5 +1,5 @@
 // Settings the server keeps (`GET/PUT /api/settings`, bin/touchstone/src/settings.rs) and the
-// validation the dialog shows while typing. The server applies MME's save rules and answers with
+// validation the Settings page shows while typing. The server applies MME's save rules and answers with
 // what it stored; the helpers here only predict that so the page can say "will be saved as 10".
 // The text boxes stay text, as in MME, which reads them with Val().
 
@@ -153,7 +153,7 @@ export function normalizeModels(b: ExpHrBlock): ExpHrBlock {
 export const QUICKSILVER_MODEL_NOTE =
   "Quicksilver rules: only Model D is used. Models A to C assume a character rests or meditates, never both, and on Quicksilver both recover at once.";
 
-/** The model ticks the dialog shows: under Quicksilver only Model D, whatever is stored. */
+/** The model ticks the page shows: under Quicksilver only Model D, whatever is stored. */
 export function shownModels(quicksilver: boolean, b: ExpHrBlock): ExpHrBlock {
   if (!quicksilver) return b;
   return { ...b, model_a: false, model_b: false, model_c: false, model_d: true };
@@ -168,20 +168,22 @@ export function noModelTicked(b: ExpHrBlock): boolean {
   return !MODELS.some((m) => b[m]);
 }
 
-// ---------- the dialog's draft ----------
+// ---------- the Advanced draft ----------
 
-/** The form as typed: numbers are text until saved. */
+/** The Advanced section as typed: numbers are text until saved. The switches save at once and are not here. */
 export interface Draft {
   block: ExpHrBlock;
   knobs: Record<KnobKey, string>;
   byCharacter: boolean;
   simRounds: string;
-  autoLoad: boolean;
-  hideNumbers: boolean;
-  /** MME's two checked Options menu items; here they are ticks of the Settings dialog. */
-  jumpToCompare: boolean;
-  shopsFirst: boolean;
 }
+
+/** The settings that are single switches, each saved the moment it is flipped. */
+export type ToggleKey =
+  | "auto_load_last_char"
+  | "hide_record_numbers"
+  | "shops_first"
+  | "jump_to_compare";
 
 export function toDraft(s: Settings, block: ExpHrBlock = s.exp_per_hour.global): Draft {
   return {
@@ -194,11 +196,12 @@ export function toDraft(s: Settings, block: ExpHrBlock = s.exp_per_hour.global):
     },
     byCharacter: s.exp_per_hour.by_character,
     simRounds: fmt(s.monster_sim_rounds),
-    autoLoad: s.auto_load_last_char,
-    hideNumbers: s.hide_record_numbers,
-    jumpToCompare: s.jump_to_compare,
-    shopsFirst: s.shops_first,
   };
+}
+
+/** True when the Advanced section holds something other than what is saved. */
+export function draftDirty(d: Draft, saved: Draft): boolean {
+  return JSON.stringify(d) !== JSON.stringify(saved);
 }
 
 /** The exp/hr block a draft will save (the server repeats these clamps). */
@@ -208,21 +211,15 @@ export function draftBlock(d: Draft): ExpHrBlock {
   return normalizeModels(b);
 }
 
-/** `current` supplies the global block when the draft's block goes to the character instead. */
-export function draftSettings(
-  d: Draft,
-  globalBlock: ExpHrBlock,
-  mapPresets: Settings["map_presets"] = [],
-): Settings {
+/**
+ * `base` is the settings as last stored: everything the draft does not hold (the switches, the map
+ * presets) comes from it, so a switch flipped after the draft was made is not overwritten.
+ */
+export function draftSettings(d: Draft, globalBlock: ExpHrBlock, base: Settings): Settings {
   return {
+    ...base,
     exp_per_hour: { global: globalBlock, by_character: d.byCharacter },
     monster_sim_rounds: clampSimRounds(vbVal(d.simRounds)),
-    auto_load_last_char: d.autoLoad,
-    hide_record_numbers: d.hideNumbers,
-    jump_to_compare: d.jumpToCompare,
-    shops_first: d.shopsFirst,
-    // not on the Settings window: the map's preset editor owns them, so a save keeps what is stored
-    map_presets: mapPresets,
   };
 }
 

@@ -5,8 +5,8 @@
 	import { page } from '$app/state';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { isEditable, listFilterIn, shortcutFor } from '$lib/shortcuts';
-	import { createThemeStore } from '$lib/theme.svelte';
-	import { createViewStore } from '$lib/view.svelte';
+	import { getThemeStore } from '$lib/theme.svelte';
+	import { getViewStore } from '$lib/view.svelte';
 	import { pageTitle } from '$lib/view';
 	import { getActiveCharacter, getCharacterStore } from '$lib/character.svelte';
 	import { getInfoStore } from '$lib/info.svelte';
@@ -21,16 +21,11 @@
 	import { getOptionsStore } from '$lib/options.svelte';
 	import { getSettingsStore } from '$lib/settings.svelte';
 	import SpellBookDialog from '$lib/components/SpellBookDialog.svelte';
-	import SettingsDialog from '$lib/components/settings/SettingsDialog.svelte';
 
 	let { children } = $props();
 
-	const theme = createThemeStore(
-		typeof localStorage === 'undefined' ? undefined : localStorage,
-		(t) => document.documentElement.classList.toggle('dark', t === 'dark')
-	);
-
-	const view = createViewStore(typeof localStorage === 'undefined' ? undefined : localStorage);
+	const theme = getThemeStore();
+	const view = getViewStore();
 	const character = getCharacterStore();
 	const activeChar = getActiveCharacter();
 	const infoStore = getInfoStore();
@@ -114,7 +109,6 @@
 			<button type="button" class="border-input hover:bg-accent h-6 rounded-md border px-2 text-xs" onclick={() => options.dismissNotice()}>OK</button>
 		</div>
 	{/if}
-	<SettingsDialog bind:open={options.settingsOpen} {theme} {view} />
 	<SpellBookDialog />
 	<SearchPalette />
 	{#if options.pasteOpen}

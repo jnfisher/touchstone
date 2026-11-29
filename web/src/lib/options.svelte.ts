@@ -47,7 +47,6 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 	const reachApi = deps.reachability ?? api;
 
 	let pasteOpen = $state(false);
-	let settingsOpen = $state(false);
 	let reach = $state.raw<ReachabilityStatus>();
 	let reachBusy = $state(false);
 	let notice = $state<string>();
@@ -66,12 +65,6 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 		},
 		set pasteOpen(v: boolean) {
 			pasteOpen = v;
-		},
-		get settingsOpen() {
-			return settingsOpen;
-		},
-		set settingsOpen(v: boolean) {
-			settingsOpen = v;
 		},
 		get reach() {
 			return reach;
@@ -179,9 +172,6 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 			}
 			bar.reset();
 			return true;
-		},
-		openSettings() {
-			settingsOpen = true;
 		}
 	};
 }
