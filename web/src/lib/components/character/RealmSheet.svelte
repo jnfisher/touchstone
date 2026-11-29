@@ -39,8 +39,9 @@
 		void goto(roomPath(id.map, id.room));
 	}
 
-	// a record link inside running text: the link button without its control height and padding
-	const link = 'h-auto justify-start p-0 text-left font-normal whitespace-normal';
+	// a record link inside running text: the link button without its control height and padding, and free to
+	// narrow so a long name wraps instead of pushing its row wider
+	const link = 'h-auto min-w-0 shrink justify-start p-0 text-left font-normal whitespace-normal';
 	const sub = 'text-muted-foreground mt-3 mb-1 text-[11px] font-medium tracking-wide uppercase';
 </script>
 

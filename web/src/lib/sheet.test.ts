@@ -131,6 +131,30 @@ describe('sheet', () => {
 			}
 		};
 		expect(candidates(table, 20).against).toBe('Ring A');
+		// only the two worn rings listed: each stands against itself, so the first of them is named
+		expect(candidates({ ...table, rows: table.rows.slice(0, 2) }, 20).against).toBe('Ring B');
+		// no row was compared at all
+		const bare = { ...table, rows: table.rows.map((r) => ({ number: r.number, cells: r.cells })) };
+		expect(candidates(bare, 20).against).toBe('nothing');
+	});
+
+	it('orders each group by the first compared column, the better way first, then by name', () => {
+		const table = (better: 'higher' | 'lower'): EvalTable => ({
+			columns: [{ id: 'name', header: 'Name', numeric: false }],
+			rows: [
+				{ number: 1, cells: [cell('Delta')], vs_worn: { slot: 0, worn: 9, deltas: [-2], upgrade: false } },
+				{ number: 2, cells: [cell('Charlie')], vs_worn: { slot: 0, worn: 9, deltas: [1], upgrade: true } },
+				{ number: 3, cells: [cell('Bravo')], vs_worn: { slot: 0, worn: 9, deltas: [3], upgrade: true } },
+				{ number: 4, cells: [cell('Alpha')], vs_worn: { slot: 0, worn: 9, deltas: [1], upgrade: true } },
+				{ number: 5, cells: [cell('Echo')] }
+			],
+			vs_worn: { columns: [{ id: 'x', header: 'X', of: 'x', better }], worn: [] }
+		});
+		// upgrades by the larger gain, a tie by name; then the rest, an uncompared row counting as no change
+		expect(candidates(table('higher'), 0).rows.map((r) => r.name)).toEqual(['Bravo', 'Alpha', 'Charlie', 'Echo', 'Delta']);
+		expect(candidates(table('lower'), 0).rows.map((r) => r.name)).toEqual(['Alpha', 'Charlie', 'Bravo', 'Delta', 'Echo']);
+		// a column the client has no word for keeps the server's header
+		expect(candidates(table('higher'), 0).rows[0].deltas).toEqual([{ id: 'x', label: 'X', text: '+3', verdict: 'better' }]);
 	});
 
 	it('tiles quote the sheet', () => {

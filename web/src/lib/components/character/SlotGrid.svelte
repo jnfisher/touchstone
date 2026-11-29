@@ -24,6 +24,9 @@
 
 	let openSlot = $state<number>();
 
+	// the outline button sets its dark border in a `dark:` class, which outranks a plain one
+	const FLAGGED = 'border-destructive dark:border-destructive';
+
 	function pick(index: number, item: number) {
 		openSlot = undefined;
 		onpick?.(index, item);
@@ -43,7 +46,7 @@
 						data-testid="slot-{index}"
 						data-item={item || undefined}
 						data-flagged={flagged}
-						class="h-auto w-full justify-start gap-2 px-2 py-1.5 text-left {flagged ? 'border-destructive' : ''}"
+						class="h-auto w-full justify-start gap-2 px-2 py-1.5 text-left {flagged ? FLAGGED : ''}"
 					>
 						<span data-slot="slot-art" aria-hidden="true" class="bg-muted size-9 shrink-0 rounded-md"></span>
 						<span class="flex min-w-0 flex-col">

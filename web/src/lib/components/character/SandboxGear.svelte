@@ -6,6 +6,7 @@
 	import type { CharacterStore } from '$lib/character.svelte';
 	import { getCompareStore } from '$lib/compare.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Switch } from '$lib/components/ui/switch';
 	import ItemPicker from './ItemPicker.svelte';
 	import SlotGrid from './SlotGrid.svelte';
@@ -113,7 +114,7 @@
 			}}
 		/>
 		<label class="mt-1 flex items-center gap-1.5 text-xs">
-			<Switch bind:checked={toggleOff} data-testid="equip-toggle" /> Choosing a worn item takes it off
+			<Checkbox bind:checked={toggleOff} data-testid="equip-toggle" /> Choosing a worn item takes it off
 		</label>
 	</div>
 	{#if flagged.length}
