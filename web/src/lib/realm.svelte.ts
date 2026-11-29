@@ -1,5 +1,4 @@
-// The Characters tab's realm state: the roster, the selected character's sheet, and which of the tab's two
-// views is open. `refresh()` is called whenever the server reloads its live database (the info load number
+// The Characters tab's realm state: the roster, the selected character's sheet. `refresh()` is called whenever the server reloads its live database (the info load number
 // changes), so the list and the open sheet follow it. A request overtaken by a newer one is dropped.
 import type { CharacterDoc } from './character';
 import { realmClient, type RealmClient, type RealmDetail, type RealmList } from './realm';
@@ -14,7 +13,6 @@ export function createRealmStore(client: RealmClient = realmClient) {
 	let detailError = $state<string>();
 	// The selected character as the editor takes it: the sheet's slot candidates are asked for it.
 	let input = $state.raw<CharacterDoc>();
-	let view = $state<'realm' | 'sandbox'>('realm');
 	let listTicket = 0;
 	let detailTicket = 0;
 	let first: Promise<void> | undefined;
@@ -77,12 +75,6 @@ export function createRealmStore(client: RealmClient = realmClient) {
 		},
 		get input() {
 			return input;
-		},
-		get view() {
-			return view;
-		},
-		setView(v: 'realm' | 'sandbox') {
-			view = v;
 		},
 		/** Reads the roster once; later calls share that read. */
 		load(): Promise<void> {

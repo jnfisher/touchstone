@@ -104,11 +104,9 @@ describe('current character of a calculator', () => {
 		const a = s.make();
 		const go = vi.fn();
 		a.openSheet(go);
-		expect(s.realm.view).toBe('sandbox');
+		expect(go).toHaveBeenLastCalledWith('/character/sandbox');
 		await a.useAnother(3);
 		a.openSheet(go);
-		expect(s.realm.view).toBe('realm');
-		expect(s.realm.selected).toBe(3);
-		expect(go).toHaveBeenLastCalledWith('/character');
+		expect(go).toHaveBeenLastCalledWith('/character/realm/3');
 	});
 });

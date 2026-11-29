@@ -15,6 +15,7 @@ import {
 } from '$lib/character.svelte';
 import type { CharacterDoc } from '$lib/character';
 import { getRealmStore, type RealmStore } from '$lib/realm.svelte';
+import { characterPath } from '$lib/characters';
 import { fullName, realmClient, type RealmClient, type RealmSummary } from '$lib/realm';
 import { untrack } from 'svelte';
 
@@ -37,7 +38,7 @@ export interface CurrentDeps {
 	store: CharacterStore;
 	/** The realm character the header picked, if one is. */
 	activeRealmId: () => number | undefined;
-	realm: Pick<RealmStore, 'characters' | 'available' | 'list' | 'select' | 'setView'>;
+	realm: Pick<RealmStore, 'characters' | 'available' | 'list'>;
 	client?: Pick<RealmClient, 'input'>;
 	classes?: () => ClassRec[];
 	races?: () => Race[];
@@ -192,13 +193,7 @@ export function createCurrentCharacter(deps: CurrentDeps) {
 		/** The link to the character's sheet: the Characters tab opens on it. */
 		openSheet(go: (path: string) => void) {
 			const id = describe.realmId;
-			if (id !== undefined) {
-				void realm.select(id);
-				realm.setView('realm');
-			} else {
-				realm.setView('sandbox');
-			}
-			go('/character');
+			go(characterPath(id !== undefined ? { kind: 'realm', id } : { kind: 'sandbox' }));
 		}
 	};
 }

@@ -1,7 +1,6 @@
-// The realm's characters (`/api/realm/*`, card R-001): the wire types, the client, the list's filters and
-// columns, and the view model of a character's sheet. Every number is the server's; this module words and
+// The realm's characters (`/api/realm/*`, card R-001): the wire types, the client, the picker's filters and
+// the list's row text, and the view model of a character's sheet. Every number is the server's; this module words and
 // groups them. A realm character is read-only, so nothing here writes.
-import type { ColDef } from 'ag-grid-community';
 import type { CharacterDoc, EvalState } from './character';
 
 // ---------- wire types ----------
@@ -219,18 +218,6 @@ export function filterRealm(rows: readonly RealmSummary[], f: RealmFilters): Rea
 	});
 }
 
-/** The distinct races and classes of a roster, by name, for the filter boxes. */
-export function facets(rows: readonly RealmSummary[]): { races: { id: number; name: string }[]; classes: { id: number; name: string }[] } {
-	const races = new Map<number, string>();
-	const classes = new Map<number, string>();
-	for (const r of rows) {
-		races.set(r.race, r.race_name);
-		classes.set(r.class, r.class_name);
-	}
-	const sorted = (m: Map<number, string>) => [...m].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
-	return { races: sorted(races), classes: sorted(classes) };
-}
-
 /** A character in the picker's words: "Name Last, Race Class L12". */
 export function pickerLabel(c: RealmSummary): string {
 	return `${fullName(c)} (${c.race_name} ${c.class_name} L${c.level})`;
@@ -245,45 +232,6 @@ export function searchPicker(rows: readonly RealmSummary[], text: string): Realm
 export function lastOnText(c: Pick<RealmSummary, 'last_on' | 'last_on_iso'>): string {
 	if (!c.last_on || !c.last_on_iso) return 'never';
 	return c.last_on_iso.replace('T', ' ').slice(0, 16);
-}
-
-const plain = { type: 'rightAligned', filter: false } as const;
-
-export function realmColumns(): ColDef<RealmSummary>[] {
-	return [
-		{ colId: 'name', headerName: 'Name', field: 'first_name', width: 100 },
-		{ colId: 'last', headerName: 'Last name', field: 'last_name', width: 100 },
-		{ colId: 'race', headerName: 'Race', field: 'race_name', width: 90 },
-		{ colId: 'class', headerName: 'Class', field: 'class_name', width: 95 },
-		{ colId: 'level', headerName: 'Level', field: 'level', type: 'rightAligned', filter: 'agNumberColumnFilter', width: 75 },
-		{
-			colId: 'exp',
-			headerName: 'Exp',
-			field: 'exp',
-			type: 'rightAligned',
-			filter: 'agNumberColumnFilter',
-			width: 135,
-			valueFormatter: (p) => (typeof p.value === 'number' ? p.value.toLocaleString('en-US') : '')
-		},
-		{ colId: 'gang', headerName: 'Gang', field: 'gang', width: 100 },
-		{
-			colId: 'laston',
-			headerName: 'Last on',
-			valueGetter: (p) => p.data?.last_on,
-			valueFormatter: (p) => (p.data ? lastOnText(p.data) : ''),
-			width: 140
-		},
-		{ colId: 'lives', headerName: 'Lives', field: 'lives', ...plain, width: 70 },
-		{
-			colId: 'differs',
-			headerName: 'Differs',
-			field: 'differs',
-			type: 'rightAligned',
-			filter: 'agNumberColumnFilter',
-			width: 80,
-			tooltipValueGetter: () => "Stored values touchstone's calculation disagrees with"
-		}
-	];
 }
 
 // ---------- the sheet ----------

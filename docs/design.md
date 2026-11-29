@@ -349,6 +349,13 @@ Each row shows its differences from what the server compared it with, and the po
 item, since for a paired slot it may be the other ring or wrist. In the Sandbox "Wear" posts
 `/api/character/equip` with the slot; a realm sheet has the same popover without it, built from the
 character's mapped input (`GET /api/realm/characters/{id}/input`).
+The Characters page is one list and a sheet: `characters.ts` merges the Sandbox's saved characters
+(and the open unsaved one) with the realm's into one grid with one filter bar, whose values live in
+the query string. A sheet has an address, `/character/sandbox` or `/character/realm/<id>`, one route
+for all three forms; `/character` shows the active character. Opening an address changes nothing
+else ("Make active" stays a button), and a saved Sandbox character has no address of its own,
+since opening one loads it into the single editor. The Realm / Sandbox view state is gone from
+`realm.svelte.ts`.
 
 **Tools.** The five tools (Weapon Simulator, Gear Planner, Hit Calculator, Exp Calculator, Monster
 Attack Simulator) are `/tools`, a hub with a sentence on each, and `/tools/<slug>`.

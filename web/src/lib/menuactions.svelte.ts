@@ -243,11 +243,11 @@ export function createMenuActions(deps: Deps = {}) {
 				}
 				case 'setBackstabWeapon':
 					combatPrefill.set({ backstab: n });
-					await go('/character');
+					await go('/character/sandbox');
 					return undefined;
 				case 'setCombatSpell':
 					combatPrefill.set({ spell: n });
-					await go('/character');
+					await go('/character/sandbox');
 					return undefined;
 				case 'learn':
 					return learn(n);

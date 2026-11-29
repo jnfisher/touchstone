@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import CharacterTab from '$lib/components/character/CharacterTab.svelte';
 	import ChestsTab from '$lib/components/chests/ChestsTab.svelte';
 	import ComparePage from '$lib/components/compare/ComparePage.svelte';
 	import ExplorerView from '$lib/components/ExplorerView.svelte';
@@ -12,9 +11,7 @@
 	const explorer = $derived(explorerFor(slug));
 </script>
 
-{#if slug === 'character'}
-	<CharacterTab />
-{:else if slug === 'chests'}
+{#if slug === 'chests'}
 	<ChestsTab />
 {:else if slug === 'compare'}
 	<ComparePage />

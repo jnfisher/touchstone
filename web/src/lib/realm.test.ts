@@ -7,11 +7,9 @@ import {
 	coinText,
 	copyName,
 	createRealmClient,
-	facets,
 	filterRealm,
 	lastOnText,
 	pickerLabel,
-	realmColumns,
 	searchPicker,
 	sheetGroups,
 	sheetRow,
@@ -43,11 +41,6 @@ describe('realm list filters', () => {
 		expect(boundOf(' 12 ')).toBe(12);
 		expect(boundOf('-3')).toBeUndefined();
 	});
-	it('lists the races and classes of the roster for the boxes', () => {
-		const f = facets(roster);
-		expect(f.races.map((r) => r.name)).toEqual(['Dwarf', 'Elf', 'Human']);
-		expect(f.classes.map((c) => c.name)).toEqual(['Mage', 'Priest', 'Thief', 'Warrior']);
-	});
 	it('words the picker rows and searches them like the list', () => {
 		expect(pickerLabel(roster[2])).toBe('Cormac Fixture (Dwarf Priest L16)');
 		expect(names(searchPicker(roster, 'elf'))).toEqual(['Brenna']);
@@ -55,10 +48,6 @@ describe('realm list filters', () => {
 	it('formats last on in UTC, never for 0', () => {
 		expect(lastOnText({ last_on: 1760010800, last_on_iso: '2025-10-09T11:53:20Z' })).toBe('2025-10-09 11:53');
 		expect(lastOnText({ last_on: 0, last_on_iso: null })).toBe('never');
-	});
-	it('has a column for each field the card lists, sortable by value', () => {
-		const ids = realmColumns().map((c) => c.colId);
-		expect(ids).toEqual(['name', 'last', 'race', 'class', 'level', 'exp', 'gang', 'laston', 'lives', 'differs']);
 	});
 });
 

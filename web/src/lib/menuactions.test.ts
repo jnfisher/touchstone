@@ -63,7 +63,7 @@ describe('menu actions', () => {
 		await a.run('setBackstabWeapon', { list: 'weapons', number: 14 });
 		expect(combatPrefill.take()).toEqual({ backstab: 14 });
 		await a.run('setCombatSpell', { list: 'spells', number: 15 });
-		expect(x.go).toHaveBeenLastCalledWith('/character');
+		expect(x.go).toHaveBeenLastCalledWith('/character/sandbox');
 		expect(combatPrefill.take()).toEqual({ spell: 15 });
 	});
 
