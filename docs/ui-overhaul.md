@@ -299,6 +299,7 @@ of its parts.
 | 7 | U-055a | Loose ends: lists, detail, compare, rooms | opus | U-054 |
 | 7 | U-055b | Loose ends: character sheet, tools, settings | opus | U-055a |
 | 7 | U-056 | Loose ends: server answers, wording and docs | opus | U-053 |
+| 7 | U-057 | Words for the monster detail's calculated lines; Try again for a failed list build | opus | U-056 |
 | art | A-002 | Item art generator (ComfyUI) | sonnet | — |
 | art | A-003a | Serve item art (art_dir, image and index endpoints) | sonnet | — |
 | art | A-001a | Item description field (model field, None everywhere) | haiku | U-053, A-003a |
