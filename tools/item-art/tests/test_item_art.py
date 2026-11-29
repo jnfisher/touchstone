@@ -134,6 +134,18 @@ class Items(Base):
         self.assertTrue(pos.endswith("Desc."))
         self.assertEqual(neg, style["negative"])
 
+    def test_describe_replaces_one_items_description(self):
+        style = {"prefix": "P.", "negative": "", "scaffolds": {"other": "Called {name}."},
+                 "describe": {"7": "Plain words."}}
+        self.assertEqual(ia.build_prompt(style, ia.Item(7, "x", 0, 0, 0, 0, "Held in your hand."))[0],
+                         "P. Called x. Plain words.")
+        self.assertEqual(ia.build_prompt(style, ia.Item(8, "y", 0, 0, 0, 0, "Kept."))[0], "P. Called y. Kept.")
+        bad = os.path.join(self.dir, "style.json")
+        with open(bad, "w") as f:
+            json.dump(dict(style, describe={"seven": "x"}), f)
+        with self.assertRaises(ia.UsageError):
+            ia.load_style(bad)
+
 
 class Template(Base):
     def test_fill_workflow(self):

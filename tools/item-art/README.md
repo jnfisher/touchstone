@@ -28,6 +28,10 @@ with one space.
 - Items whose description text is identical share one image: one prompt, seeded by the lowest
   item number of the group, written once per item number.
 - The seed is the item number (plus `--seed-offset`), so a rerun reproduces an image.
+- `style.json`'s `describe` maps a group's lead item number to text used in place of its
+  description. It is for look texts that ask for what the prefix forbids ("take both your hands to
+  lift"): the model follows the description over the prefix, and a new seed draws the hands again.
+  Changing an entry changes only that item's prompt hash, so a plain rerun redraws just it.
 
 ## Options
 
@@ -116,6 +120,8 @@ The default is Z-Image Turbo (`cyberrealistic_zit_v10_fp8`, Qwen3 text encoder o
 5. Re-roll one image: `--only N --force --seed-offset 1` (it redoes N's whole group). `--force`
    without a seed offset sends the same graph again, which ComfyUI may answer from its cache with
    no new image; the item then fails with "no image in the history entry".
+   If the flaw comes from the look text itself (hands, lettering it quotes), add a `describe`
+   entry instead and rerun.
 
 ## Exit codes
 

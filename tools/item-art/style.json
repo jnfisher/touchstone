@@ -34,5 +34,11 @@
     "type:8": "The object is a container called {name}.",
     "type:9": "The object is a scroll called {name}.",
     "other": "The object is called {name}."
+  },
+  "describe": {
+    "1260": "A huge milky-white pearl, larger than a melon, resting on its own. Its surface reflects rainbow colours in the light.",
+    "1332": "A few oval black diamonds lying loose, the kind worn ornamentally on the forehead. They are living stones that seem to hum faintly with life.",
+    "1997": "An ornate steel wrist guard lying on its own, empty, with glittering runes of power engraved along its length and cured leather straps hanging loose.",
+    "2001": "A pair of small brass finger cymbals lying on their own, engraved with orchids painted violet."
   }
 }
