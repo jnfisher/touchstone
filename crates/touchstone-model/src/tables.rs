@@ -98,6 +98,8 @@ pub struct Item {
     pub in_game: bool,
     pub obtained_from: Option<String>,
     pub references: Option<String>,
+    /// The item's look text as one paragraph, its `description`; only a live source has one.
+    pub description: Option<String>,
 }
 
 impl Item {

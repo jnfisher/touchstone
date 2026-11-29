@@ -10,14 +10,17 @@ import {
 	cellNumber,
 	createMapClient,
 	directionForKey,
+	keepsWalkKeys,
 	loadPrefs,
+	mapPageUrl,
 	mapQuery,
+	OPTION_BOXES,
 	optionsFromList,
 	optionsList,
-	parsePopout,
-	popoutUrl,
+	parseMapPage,
 	presetPage,
 	savePrefs,
+	tooltipRoomOptions,
 	withPreset,
 	type LegendEntry,
 	type MapResponse,
@@ -54,11 +57,6 @@ describe('MapGrid', () => {
 		expect(count(out, 'data-testid="map-start"')).toBe(1);
 		for (const m of ['command', 'npc', 'lair', 'missing', 'overwritten']) expect(out).toContain(`var(--map-mark-${m})`);
 	});
-
-	it('outlines every block only when asked', () => {
-		expect(html(hubGrid)).not.toContain('map-block');
-		expect(count(html(hubGrid, { showBlocks: true }), 'data-testid="map-block"')).toBe(hubGrid.cols * hubGrid.rows);
-	});
 });
 
 describe('MapLegend', () => {
@@ -72,8 +70,8 @@ describe('MapLegend', () => {
 
 describe('options and queries', () => {
 	it('round-trip through the server list', () => {
-		const o = { ...DEFAULT_MAP_OPTIONS, follow: true, noLairs: true, overwrite: true, alsoMark: 'shops' as const };
-		expect(optionsList(o)).toBe('follow,no_lairs,overwrite,mark_shops');
+		const o = { ...DEFAULT_MAP_OPTIONS, follow: true, noLairs: true, noRestricted: true, alsoMark: 'shops' as const };
+		expect(optionsList(o)).toBe('follow,no_lairs,no_restricted,mark_shops');
 		expect(optionsFromList(optionsList(o))).toEqual(o);
 		expect(optionsFromList('bogus,no_tips').noTips).toBe(true);
 	});
@@ -92,15 +90,30 @@ describe('options and queries', () => {
 		expect(cellNumber('zoom21', 0, 0)).toBe(9001);
 	});
 
-	it('carry the room and options to the pop-out and back', () => {
-		const o = { ...DEFAULT_MAP_OPTIONS, dupes: true, noTips: true };
-		const url = popoutUrl({ map: 1, room: 224 }, '50x50', o);
-		expect(url).toBe('/map?map=1&room=224&size=50x50&options=dupes%2Cno_tips');
-		const p = parsePopout(url.slice(4));
+	it('carry the room and options to the map page and back', () => {
+		const o = { ...DEFAULT_MAP_OPTIONS, noHidden: true, noTips: true };
+		const url = mapPageUrl({ map: 1, room: 224 }, '50x50', o);
+		expect(url).toBe('/map?map=1&room=224&size=50x50&options=no_hidden%2Cno_tips');
+		const p = parseMapPage(url.slice(4));
 		expect(p.at).toEqual({ map: 1, room: 224 });
 		expect(p.size).toBe('50x50');
 		expect(p.options).toEqual(o);
-		expect(parsePopout('?map=x').at).toBeUndefined();
+		expect(parseMapPage('?map=x').at).toBeUndefined();
+	});
+
+	it('ignores the options that were removed', () => {
+		expect(optionsFromList('dupes,overwrite,follow')).toEqual({ ...DEFAULT_MAP_OPTIONS, follow: true });
+		const store = {
+			getItem: () => '{"size":"30x30","options":{"dupes":true,"follow":true}}',
+			setItem: () => {}
+		};
+		const o = loadPrefs('tab', store).options;
+		expect(o.follow).toBe(true);
+		expect('dupes' in o).toBe(false);
+	});
+
+	it('offers seven option boxes', () => {
+		expect(OPTION_BOXES.map((b) => b.key)).toEqual(['follow', 'noHidden', 'noLairs', 'noNpcs', 'noCmds', 'noTips', 'noRestricted']);
 	});
 
 	it('remember per browser, surviving bad storage', () => {
@@ -128,12 +141,24 @@ describe('keys', () => {
 		expect(k('x')).toBeUndefined();
 		expect(directionForKey({ key: 'ArrowUp', ctrlKey: true, altKey: false, metaKey: false })).toBeUndefined();
 	});
+
+	it('leave a text box and the size select their own keys', () => {
+		const el = (tagName: string, role: string | null = null) => ({ tagName, getAttribute: (n: string) => (n === 'role' ? role : null) });
+		// the size select's trigger is a button with the combobox role: its arrows move the list, not the walker
+		expect(keepsWalkKeys(el('BUTTON', 'combobox'))).toBe(true);
+		expect(keepsWalkKeys(el('INPUT'))).toBe(true);
+		expect(keepsWalkKeys(el('TEXTAREA'))).toBe(true);
+		// the walk pad, the presets and the map itself still walk
+		expect(keepsWalkKeys(el('BUTTON'))).toBe(false);
+		expect(keepsWalkKeys(el('DIV', 'group'))).toBe(false);
+		expect(keepsWalkKeys(null)).toBe(false);
+	});
 });
 
 describe('client', () => {
 	const reply = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
 
-	it('walking calls the go endpoint, with the window rules in the pop-out', async () => {
+	it('walking calls the go endpoint, with the window rules on the large map page', async () => {
 		const f = vi.fn((..._a: unknown[]) => reply({ Go: { map: 9001, room: 2 } }));
 		const c = createMapClient(f as unknown as typeof fetch);
 		expect(await c.go({ map: 9001, room: 1 }, 'N', false)).toEqual({ Go: { map: 9001, room: 2 } });
@@ -179,5 +204,12 @@ describe('presets', () => {
 		const edited = withPreset(stored.map_presets, 7, { name: 'Camp', map: '3', room: '9' });
 		const back = await client.put({ ...stored, map_presets: edited });
 		expect(back.map_presets).toEqual([{ index: 7, name: 'Camp', map: 3, room: 9 }]);
+	});
+});
+
+describe('the cell tooltip', () => {
+	it("asks for the room with the character's illumination, as the room panel does", () => {
+		expect(tooltipRoomOptions(DEFAULT_MAP_OPTIONS, 25).illu).toBe(25);
+		expect(tooltipRoomOptions({ ...DEFAULT_MAP_OPTIONS, noNpcs: true }, 0)).toMatchObject({ hideNpc: true, illu: 0 });
 	});
 });

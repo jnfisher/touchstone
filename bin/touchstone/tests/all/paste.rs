@@ -1,6 +1,6 @@
-//! `/api/paste/*`: the dialog's endpoints against cases of fixtures/rules/paste_char.json and
-//! paste_party.json (worlds rebuilt from the fixture headers), the question loop, and the
-//! Char-tab reset.
+//! `/api/paste/character`: the dialog's endpoint against cases of fixtures/rules/paste_char.json
+//! (the world rebuilt from the fixture header), the question loop, and the Char-tab reset. The
+//! world builders here also serve the party tests (`party.rs`).
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
@@ -73,6 +73,7 @@ pub(crate) fn char_world(data: &Value) -> World {
                 in_game: i(&r["ig"]) != 0,
                 obtained_from: opt_str(&r["of"]),
                 references: None,
+                description: None,
             }
         })
         .collect();
@@ -268,6 +269,7 @@ fn item(r: &Value) -> Item {
         in_game: i(&r[12]) != 0,
         obtained_from: None,
         references: None,
+        description: None,
     }
 }
 
@@ -351,7 +353,7 @@ pub(crate) fn fixture(name: &str) -> Value {
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
-fn party_world(data: &Value, nmr: &str) -> World {
+pub(crate) fn party_world(data: &Value, nmr: &str) -> World {
     let keys: Vec<&str> = data["spell_keys"]
         .as_array()
         .unwrap()
@@ -626,112 +628,6 @@ async fn bad_requests_are_rejected() {
     assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
 }
 
-fn party_request(fx: &Value, id: &str) -> Value {
-    let t = case(fx, id)["inputs"]["forms"]["frmPasteChar"]["txtText"]["Text"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    json!({ "text": t })
-}
-
-#[tokio::test]
-async fn party_no_data_asks_then_follows_the_answer() {
-    let fx = fixture("paste_party");
-    let (_d, app) = app_for(party_world(&fx["header"]["data"], "v1.83"));
-    // fixtures/rules/paste_party.json: nomatch-total0 asks "Continue to party screen anyway?"
-    let req = party_request(&fx, "nomatch-total0");
-    let (status, first) = post(&app, "/api/paste/party", &req).await;
-    assert_eq!(status, StatusCode::OK, "{first}");
-    assert_eq!(first["needs_answer"]["kind"], "no_data");
-    let mut yes = req.clone();
-    yes["no_data_continue"] = json!(true);
-    let (_, done) = post(&app, "/api/paste/party", &yes).await;
-    assert!(done["needs_answer"].is_null());
-    assert_eq!(done["status"], "done");
-    let mut no = req.clone();
-    no["no_data_continue"] = json!(false);
-    let (_, done) = post(&app, "/api/paste/party", &no).await;
-    assert_eq!(done["status"], "no_data_exit");
-}
-
-#[tokio::test]
-async fn party_member_rows_and_attack_prompt() {
-    let fx = fixture("paste_party");
-    // fixtures/rules/paste_party.json: one-01 (nNMRVer 1.83, default attack accepted) gives AC 78
-    let (_d, app) = app_for(party_world(&fx["header"]["data"], "v1.83"));
-    let mut req = party_request(&fx, "one-01");
-    let (_, first) = post(&app, "/api/paste/party", &req).await;
-    assert_eq!(first["needs_answer"]["kind"], "attack", "{first}");
-    assert_eq!(first["needs_answer"]["index"], 0);
-    req["attack_answers"] = json!([null]);
-    let (_, done) = post(&app, "/api/paste/party", &req).await;
-    assert!(done["needs_answer"].is_null(), "{done}");
-    let o = &case(&fx, "one-01")["outputs"];
-    assert_eq!(done["form"]["ac"][1], o["txtPastePartyAC"][1]);
-    assert_eq!(done["form"]["ac"][0], o["txtPastePartyAC"][0]);
-    assert_eq!(done["form"]["party_total"], o["partyTotal"]);
-}
-
-#[tokio::test]
-async fn party_edits_recount_the_averages() {
-    let fx = fixture("paste_party");
-    let (_d, app) = app_for(party_world(&fx["header"]["data"], "v1.83"));
-    let form = json!({
-        "ac": ["", "40", "60", "", "", "", ""],
-        "name": ["", "A", "B", "", "", "", ""],
-    });
-    let (status, got) = post(&app, "/api/paste/party", &json!({ "form": form })).await;
-    assert_eq!(status, StatusCode::OK, "{got}");
-    assert_eq!(got["form"]["ac"][0], "50");
-    assert_eq!(got["form"]["party_total"], "2");
-}
-
-#[tokio::test]
-async fn party_continue_builds_the_filter() {
-    let fx = fixture("paste_party");
-    let (_d, app) = app_for(party_world(&fx["header"]["data"], "v1.83"));
-    let one = json!({ "form": { "party_total": "1" } });
-    let (_, got) = post(&app, "/api/paste/party/continue", &one).await;
-    assert_eq!(got["status"], "info");
-    // cmdContinue_Click: regen 12 -> Round(12/6)=2, heals 5 -> 7 (all given, so no question)
-    let form = json!({
-        "party_total": "3",
-        "ac": ["50", "", "", "", "", "", ""],
-        "regen_hp": ["12", "", "", "", "", "", ""],
-        "heals": ["5", "", "", "", "", "", ""],
-        "dmg": ["80", "", "", "", "", "", ""],
-    });
-    let req = json!({ "form": form, "current_damage": 99999 });
-    let (_, got) = post(&app, "/api/paste/party/continue", &req).await;
-    assert_eq!(got["status"], "applied", "{got}");
-    assert_eq!(got["filter"]["damage"], "7");
-    assert_eq!(got["filter"]["ac"], "50");
-    assert_eq!(got["filter"]["party_size"], "3");
-    assert_eq!(got["filter"]["damage_out_phys"], "80");
-    // only one of regen/heals given and a different value on the filter: the question comes first
-    let form = json!({
-        "party_total": "2",
-        "regen_hp": ["12", "", "", "", "", "", ""],
-    });
-    let req = json!({ "form": form, "current_damage": 10 });
-    let (_, ask) = post(&app, "/api/paste/party/continue", &req).await;
-    assert_eq!(ask["status"], "needs_answer");
-    assert!(
-        ask["question"]["text"]
-            .as_str()
-            .unwrap()
-            .contains("[HEALS]")
-    );
-    let mut cancel = req.clone();
-    cancel["answer"] = json!(2);
-    let (_, got) = post(&app, "/api/paste/party/continue", &cancel).await;
-    assert_eq!(got["status"], "canceled");
-    let mut no = req.clone();
-    no["answer"] = json!(7);
-    let (_, got) = post(&app, "/api/paste/party/continue", &no).await;
-    assert!(got["filter"]["damage"].is_null());
-}
-
 #[test]
 fn value_sort_is_descending_and_stable() {
     use touchstone::paste::sort_by_value_desc;
@@ -751,4 +647,120 @@ fn value_sort_is_descending_and_stable() {
     sort_by_value_desc(&mut rows);
     let order: Vec<&str> = rows.iter().map(|r| r.text.as_str()).collect();
     assert_eq!(order, ["2", "1", "3", "4"]);
+}
+
+// ---------- the saved carried and stash lists ----------
+
+/// One item-list row in the request's shape: the item number, then Name, Flag, QTY, Source, Enc
+/// and five empty cells.
+fn im_row(item: &str, name: &str, flag: &str, qty: &str, source: &str, enc: &str) -> Value {
+    let cells: Vec<Value> = [name, flag, qty, source, enc]
+        .iter()
+        .map(|t| json!({ "text": t }))
+        .chain((0..5).map(|_| json!({ "text": "" })))
+        .collect();
+    json!({ "text": item, "subs": cells })
+}
+
+// P4-26 follow-up: a paste's rows land in the saved lists.
+#[tokio::test]
+async fn a_paste_saves_its_carried_and_stash_rows() {
+    let fx = fixture("paste_char");
+    let (_d, app) = app_for(char_world(&fx["header"]["data"]));
+    let req = json!({
+        "character": { "level": 1, "stats": [0,0,0,0,0,0] },
+        "text": "stat",
+        "rows": [im_row("325", "hellblade", "CARRIED x2", "2", "Saved", "125"),
+                 im_row("298", "scroll", "STASH", "1", "Saved", "10")],
+    });
+    let (status, got) = post(&app, "/api/paste/character", &req).await;
+    assert_eq!(status, StatusCode::OK, "{got}");
+    assert_eq!(
+        got["character"]["carried"],
+        json!([{ "item": 325, "qty": 2 }])
+    );
+    assert_eq!(
+        got["character"]["stash"],
+        json!([{ "item": 298, "qty": 1 }])
+    );
+}
+
+// The page sends no `rows`: the paste starts from the saved lists and writes them back.
+#[tokio::test]
+async fn a_paste_without_rows_keeps_the_saved_lists() {
+    let (_d, app) = app_for(char_world(&fixture("paste_char")["header"]["data"]));
+    let req = json!({
+        "character": { "level": 1, "stats": [0,0,0,0,0,0],
+            "carried": [{ "item": 325, "qty": 2 }], "stash": [{ "item": 298, "qty": 1 }] },
+        "text": "stat",
+    });
+    let (status, got) = post(&app, "/api/paste/character", &req).await;
+    assert_eq!(status, StatusCode::OK, "{got}");
+    let rows = got["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 2, "{got}");
+    // LoadCharacter adds the carried rows first; the flag carries the quantity
+    assert_eq!(rows[0]["text"], "325");
+    assert_eq!(rows[0]["subs"][1]["text"], "CARRIED x2");
+    assert_eq!(rows[1]["text"], "298");
+    assert_eq!(rows[1]["subs"][1]["text"], "STASH");
+    assert_eq!(
+        got["character"]["carried"],
+        json!([{ "item": 325, "qty": 2 }])
+    );
+    assert_eq!(
+        got["character"]["stash"],
+        json!([{ "item": 298, "qty": 1 }])
+    );
+}
+
+/// `PUT /api/settings` with `hide_record_numbers` switched.
+async fn put_hide(app: &axum::Router, hide: bool) {
+    let get = Request::builder()
+        .uri("/api/settings")
+        .body(Body::empty())
+        .unwrap();
+    let res = app.clone().oneshot(get).await.unwrap();
+    let bytes = http_body_util::BodyExt::collect(res.into_body())
+        .await
+        .unwrap()
+        .to_bytes();
+    let mut s: Value = serde_json::from_slice(&bytes).unwrap();
+    s["hide_record_numbers"] = json!(hide);
+    let put = Request::builder()
+        .method("PUT")
+        .uri("/api/settings")
+        .header("content-type", "application/json")
+        .body(Body::from(s.to_string()))
+        .unwrap();
+    let res = app.clone().oneshot(put).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn paste_rows_follow_the_hide_record_numbers_setting() {
+    let (_d, app) = app_for(char_world(&fixture("paste_char")["header"]["data"]));
+    // a paste with no text still rebuilds the item list from the saved lists
+    let req =
+        json!({ "character": { "level": 1, "carried": [{ "item": 325, "qty": 1 }] }, "text": "" });
+    let shop = |v: &Value| v["rows"][0]["subs"][9]["text"].as_str().unwrap().to_owned();
+    let (st, shown) = post(&app, "/api/paste/character", &req).await;
+    assert_eq!(st, StatusCode::OK, "{shown}");
+    put_hide(&app, true).await;
+    let (_, hidden) = post(&app, "/api/paste/character", &req).await;
+    // the shop cell is GetShopRoomNames(shop, 0, bHideRecordNumbers)
+    assert_eq!(
+        shop(&shown),
+        "Junkyard, Entrance (1/168), Portal Room (1/2337)"
+    );
+    assert_eq!(shop(&hidden), "Junkyard, Entrance, Portal Room");
+}
+
+// U-003d removed the Item Manager; nothing may answer on its old paths.
+#[tokio::test]
+async fn item_manager_routes_are_gone() {
+    let (_d, app) = app_for(char_world(&fixture("paste_char")["header"]["data"]));
+    for name in ["rows", "action", "delete", "copy", "add"] {
+        let (status, _) = post(&app, &format!("/api/item-manager/{name}"), &json!({})).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{name}");
+    }
 }

@@ -2,8 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ClassRec, Item, Monster } from './api';
 import { newCharacter, type EvalState } from './character';
 import {
-	BACKSTAB_DEFAULTS,
-	CALCULATORS,
 	HIT_DEFAULTS,
 	applyHit,
 	captionLines,
@@ -11,34 +9,20 @@ import {
 	monsterChoices,
 	type HitResult,
 	CalcError,
-	COIN_DEFAULTS,
 	EXP_DEFAULTS,
-	afterLabel,
-	SWING_DEFAULTS,
-	backstabFromCharacter,
-	backstabRequest,
 	calcCharacter,
 	captionNumber,
 	classCombat,
 	classHasStealth,
-	coinCharm,
 	hitFromCharacter,
-	megaFromFields,
 	strikeOf,
-	swingFromCharacter,
-	coinButtonRequest,
-	coinIndex,
-	coinTypedRequest,
 	createCalcClient,
 	pctText,
 	SIM_DEFAULTS,
 	simRequest,
 	expRequest,
 	filterWeapons,
-	isCalc,
-	swingRequest,
-	weaponChoices,
-	withSpeedOption
+	weaponChoices
 } from './calc';
 
 function item(number: number, name: string, over: Partial<Item> = {}): Item {
@@ -96,84 +80,6 @@ describe('request mapping', () => {
 		expect(expRequest({ ...EXP_DEFAULTS, table: '-' })).not.toHaveProperty('table');
 		expect(expRequest({ ...EXP_DEFAULTS, table: '' })).not.toHaveProperty('table');
 	});
-
-	it('converts the box that was typed in', () => {
-		expect(coinTypedRequest(COIN_DEFAULTS, 0)).toEqual({
-			source: 0,
-			text: '1',
-			top: 2,
-			bottom: 0
-		});
-		expect(coinTypedRequest(COIN_DEFAULTS, 1)).toEqual({
-			source: 1,
-			text: '100',
-			top: 2,
-			bottom: 0
-		});
-	});
-
-	it('converts a clicked row from the coin it held, in its own box', () => {
-		// The top row held gold (index 2) and silver (1) was just picked.
-		const form = { ...COIN_DEFAULTS, coin: [1, 0] as [number, number] };
-		expect(coinButtonRequest(form, 0, 2)).toEqual({
-			source: 0,
-			destination: 0,
-			text: '1',
-			top: 1,
-			bottom: 0,
-			force_source: 100
-		});
-		expect(coinIndex(1_000_000)).toBe(4);
-		expect(coinIndex(7)).toBe(0);
-	});
-
-	it('maps the swing form to the body', () => {
-		expect(swingRequest({ ...SWING_DEFAULTS, weapon: 217, bashing: true })).toEqual({
-			weapon: 217,
-			combat: 3,
-			slowness: false,
-			bashing: true,
-			level: '60',
-			agility: '100',
-			strength: '100',
-			encum: '1000',
-			max_encum: '4800',
-			max_encum_auto: true,
-			speed: '100',
-			speed_option: 1,
-			hit_pct: '',
-			hit_avg: '',
-			extra_pct: '',
-			extra_avg: '',
-			crit_pct: '',
-			crit_avg: ''
-		});
-	});
-
-	it('ticks Slowness with the Slow speed option only', () => {
-		const slow = withSpeedOption(SWING_DEFAULTS, 2);
-		expect(slow.slowness).toBe(true);
-		expect(swingRequest(slow).speed_option).toBe(2);
-		expect(withSpeedOption(slow, 3).slowness).toBe(false);
-	});
-
-	it('maps the backstab form to the body', () => {
-		expect(backstabRequest({ ...BACKSTAB_DEFAULTS, weapon: 875, classStealth: true })).toEqual({
-			weapon: 875,
-			level: '50',
-			stealth: '100',
-			strength: '100',
-			bs_min: '0',
-			bs_max: '0',
-			max_dmg: '0',
-			class_stealth: true
-		});
-	});
-
-	it('knows the calculator slugs', () => {
-		expect(isCalc('swing')).toBe(true);
-		expect(isCalc('weapons')).toBe(false);
-	});
 });
 
 describe('calc client', () => {
@@ -189,23 +95,12 @@ describe('calc client', () => {
 	});
 
 	it('turns a 400 into an error carrying the reason', async () => {
-		const f = vi.fn(
-			async () => new Response('combat must be 1 (Poor) to 5 (Excellent)', { status: 400 })
-		);
+		const f = vi.fn(async () => new Response('expected text or number, got [1]', { status: 400 }));
 		const c = createCalcClient(f as unknown as typeof fetch);
-		const err = await c.swing(swingRequest(SWING_DEFAULTS)).catch((e: unknown) => e);
+		const err = await c.exp(expRequest(EXP_DEFAULTS)).catch((e: unknown) => e);
 		expect(err).toBeInstanceOf(CalcError);
 		expect((err as CalcError).status).toBe(400);
-		expect((err as CalcError).message).toMatch(/combat must be/);
-	});
-});
-
-describe('captions', () => {
-	it('strips the label from a result caption', () => {
-		expect(afterLabel('Energy per swing: 58')).toBe('58');
-		expect(afterLabel('QND Crits: None')).toBe('None');
-		expect(afterLabel('Raw swing: 0')).toBe('0');
-		expect(afterLabel('')).toBe('');
+		expect((err as CalcError).message).toMatch(/expected text or number/);
 	});
 });
 
@@ -238,11 +133,6 @@ describe('hit calculator', () => {
 		state: { ...HIT_DEFAULTS.state, monster_ac: 50, defender_ac: 7 },
 		errors: []
 	};
-
-	it('is the sixth entry of the calculators menu', () => {
-		expect(CALCULATORS.map((c) => c.slug)).toEqual(['exp', 'coin', 'swing', 'backstab', 'hit', 'monster-sim', 'weapon-sim', 'gear-plan']);
-		expect(isCalc('hit')).toBe(true);
-	});
 
 	it('maps the form and the event to the body', () => {
 		const body = hitRequest(HIT_DEFAULTS, { event: 'refresh' });
@@ -470,43 +360,6 @@ describe('filling the calculators', () => {
 	const ev = evaluation({ stats: { 0: '125', 1: '7776', 11: '7', 14: '3', 15: '9', 19: '40' }, tags: { 10: 187 } });
 	const c = calcCharacter(loaded(), ev, [thief].map((t) => ({ ...t, number: 1 })))!;
 
-	it('swing copies what Form_Load copies', () => {
-		const f = swingFromCharacter(c, { ...SWING_DEFAULTS });
-		expect(f).toMatchObject({
-			combat: 2,
-			level: '50',
-			strength: '120',
-			agility: '90',
-			encum: '125',
-			maxEncum: '7776',
-			maxEncumAuto: false,
-			weapon: 875
-		});
-	});
-
-	it('swing keeps a box whose character value is 0 and the weapon when none is equipped', () => {
-		const bare = calcCharacter(loaded({ equipped: Array<number>(20).fill(0) }), evaluation(), [warrior])!;
-		const f = swingFromCharacter(bare, { ...SWING_DEFAULTS, weapon: 7, encum: '1000' });
-		expect(f.encum).toBe('1000');
-		expect(f.maxEncum).toBe(SWING_DEFAULTS.maxEncum);
-		expect(f.maxEncumAuto).toBe(true);
-		expect(f.weapon).toBe(7);
-	});
-
-	it('backstab copies strength, level, damage boxes, class stealth and weapon', () => {
-		const f = backstabFromCharacter(c, { ...BACKSTAB_DEFAULTS });
-		expect(f).toMatchObject({
-			strength: '120',
-			level: '50',
-			maxDmg: '7',
-			stealth: '40',
-			classStealth: true,
-			bsMin: '3',
-			bsMax: '9',
-			weapon: 875
-		});
-	});
-
 	it('hit fills the character section, including what SetHitCalcVals reads from the globals', () => {
 		const h = hitFromCharacter(c, HIT_DEFAULTS.character);
 		expect(h).toMatchObject({
@@ -536,38 +389,6 @@ describe('filling the calculators', () => {
 			accy_abilities: 2,
 			weapon_number: 875
 		});
-	});
-
-	it('coin sends the charm only while the character is used and its global filter is on', () => {
-		expect(coinCharm(undefined)).toBeUndefined();
-		expect(coinCharm({ ...c, globalFilter: false })).toBeUndefined();
-		expect(coinCharm({ ...c, globalFilter: true })).toBe(70);
-	});
-});
-
-describe('MegaMUD paste', () => {
-	it('maps the six fields to the boxes in order', () => {
-		expect(megaFromFields(['43', '34', '12', '6', '5', '55'])).toEqual({
-			hitPct: '43',
-			hitAvg: '34',
-			extraPct: '12',
-			extraAvg: '6',
-			critPct: '5',
-			critAvg: '55'
-		});
-	});
-	it('goes to the swing request', () => {
-		const body = swingRequest({ ...SWING_DEFAULTS, mega: megaFromFields(['43', '34', '0', '0', '5', '55']) });
-		expect(body).toMatchObject({ hit_pct: '43', hit_avg: '34', crit_pct: '5', crit_avg: '55', extra_pct: '0' });
-	});
-	it('posts the text to /api/calc/mega-stat', async () => {
-		const fetchFn = vi.fn(async () => new Response(JSON.stringify({ ok: false, fields: null, message: 'm', error: null })));
-		const client = createCalcClient(fetchFn as unknown as typeof fetch);
-		const r = await client.megaStat('Hit: 1%');
-		expect(r.message).toBe('m');
-		const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
-		expect(url).toBe('/api/calc/mega-stat');
-		expect(JSON.parse(init.body as string)).toEqual({ text: 'Hit: 1%' });
 	});
 });
 

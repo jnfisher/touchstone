@@ -177,6 +177,11 @@ Every column of every table, once. Series columns are listed one by one.
 | `In Game` | `in_game` | `bool` |
 | `Obtained From` | `obtained_from` | `Option<String>` |
 | `References` | `references` | `Option<String>` |
+| (none; live `items.desc0..desc5`) | `description` | `Option<String>` |
+
+`description` has no `.mdb` column and is `None` for an `.mdb` source. A live source fills it with
+the item's look text: the six lines `desc0`..`desc5`, each trimmed, empty lines dropped, the rest
+joined with one space (`None` when nothing is left).
 
 ## Lairs -> `Lair`
 

@@ -64,6 +64,7 @@ fn item(number: i32, name: String, limit: i32, encum: i32, item_type: i32) -> It
         in_game: true,
         obtained_from: None,
         references: None,
+        description: None,
     }
 }
 
@@ -282,7 +283,7 @@ fn world_with(data: &Value, items_from: Option<Vec<Item>>) -> World {
     .unwrap()
 }
 
-fn fixture() -> Value {
+pub(crate) fn fixture() -> Value {
     let path =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rules/rows.json");
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
@@ -300,7 +301,7 @@ fn router(fx: &Value) -> axum::Router {
     ))
 }
 
-async fn post(app: &axum::Router, uri: &str, body: &Value) -> (StatusCode, Value) {
+pub(crate) async fn post(app: &axum::Router, uri: &str, body: &Value) -> (StatusCode, Value) {
     let req = Request::builder()
         .method("POST")
         .uri(uri)
@@ -315,7 +316,7 @@ async fn post(app: &axum::Router, uri: &str, body: &Value) -> (StatusCode, Value
     (status, v)
 }
 
-fn case<'a>(fx: &'a Value, id: &str) -> &'a Value {
+pub(crate) fn case<'a>(fx: &'a Value, id: &str) -> &'a Value {
     fx["cases"]
         .as_array()
         .unwrap()
@@ -325,7 +326,7 @@ fn case<'a>(fx: &'a Value, id: &str) -> &'a Value {
 }
 
 /// The loaded character of a case, as the wire character (global filter on, as the explorer sends).
-fn character(fx: &Value, c: &Value) -> Value {
+pub(crate) fn character(fx: &Value, c: &Value) -> Value {
     let setup = &fx["header"]["setup"]["forms"]["frmMain"];
     let forms = &c["inputs"]["forms"]["frmMain"];
     let g = &c["inputs"]["globals"];
@@ -775,20 +776,28 @@ fn filter_items(fx: &Value) -> Vec<Item> {
     out
 }
 
-fn filters_fixture() -> Value {
+pub(crate) fn filters_fixture() -> Value {
     let path =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rules/filters.json");
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
-fn filters_router() -> axum::Router {
+pub(crate) fn filters_router() -> axum::Router {
+    filters_router_with(|_| {})
+}
+
+/// [`filters_router`] with its items changed by `edit` first.
+pub(crate) fn filters_router_with(edit: impl FnOnce(&mut Vec<Item>)) -> axum::Router {
     let rows = fixture();
     let ours = filters_fixture();
     let info = SourceInfo {
         kind: "mdb",
         path: "test".into(),
     };
-    let w = world_with(&rows["header"]["data"], Some(filter_items(&ours)));
+    let mut items = filter_items(&ours);
+    edit(&mut items);
+    items.sort_by_key(|r| r.number);
+    let w = world_with(&rows["header"]["data"], Some(items));
     let loaded = Loaded::build(w, info, None, 1).unwrap();
     app(AppState::with_data_dir(
         loaded,
@@ -798,7 +807,7 @@ fn filters_router() -> axum::Router {
 
 /// The record numbers of a response, in number order: MME adds rows in the order of its table
 /// (the Access file's physical order), the world keeps them by number, and the grid sorts anyway.
-fn numbers(got: &Value) -> Vec<String> {
+pub(crate) fn numbers(got: &Value) -> Vec<String> {
     let mut n: Vec<i64> = got["rows"]
         .as_array()
         .unwrap()
@@ -810,7 +819,7 @@ fn numbers(got: &Value) -> Vec<String> {
 }
 
 /// The record numbers a fixture case lists, in number order (weapon rows are "number:kind").
-fn listed(case: &Value, key: &str) -> Vec<String> {
+pub(crate) fn listed(case: &Value, key: &str) -> Vec<String> {
     let mut n: Vec<i64> = case["outputs"][key]
         .as_array()
         .unwrap()
@@ -926,6 +935,8 @@ async fn bad_bar_values_are_refused() {
         json!({"alignment": -1}),
         json!({"level": 1000}),
         json!({"min_item_level": -1}),
+        json!({"level_ahead": -1}),
+        json!({"level_ahead": 1000}),
         json!({"class": -1}),
         json!({"race": 40000}),
         json!({"nonsense": 1}),
@@ -1112,38 +1123,9 @@ async fn a_monster_compare_list_is_made_of_plain_monster_rows() {
 }
 
 #[tokio::test]
-async fn items_are_classified_the_way_compare_add_item_chooses_a_list() {
-    // CompareAddItem: ItemType 0 is armour, 1 a weapon, anything else has no list; an unknown record adds nothing
+async fn compare_classify_is_gone() {
     let fx = fixture();
     let app = router(&fx);
-    let world = world(&fx["header"]["data"]);
-    let mut asked = vec![987_654];
-    let mut want = vec![("missing", false)];
-    for it in world.items.iter().take(200) {
-        asked.push(it.number);
-        want.push((
-            match it.item_type {
-                0 => "armour",
-                1 => "weapon",
-                _ => "other",
-            },
-            it.worn != 0,
-        ));
-    }
-    let (st, got) = post(&app, "/api/compare/classify", &json!({"items": asked})).await;
-    assert_eq!(st, StatusCode::OK, "{got}");
-    let items = got["items"].as_array().unwrap();
-    assert_eq!(items.len(), want.len());
-    for (g, (kind, worn)) in items.iter().zip(want) {
-        assert_eq!(g["kind"], kind);
-        assert_eq!(g["worn"], worn);
-    }
-    let kinds: std::collections::HashSet<&str> =
-        items.iter().map(|g| g["kind"].as_str().unwrap()).collect();
-    assert!(
-        kinds.contains("weapon") && kinds.contains("armour"),
-        "{kinds:?}"
-    );
-    let (st, _) = post(&app, "/api/compare/classify", &json!({"nope": 1})).await;
-    assert_eq!(st, StatusCode::BAD_REQUEST);
+    let (st, _) = post(&app, "/api/compare/classify", &json!({"items": [1]})).await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
 }

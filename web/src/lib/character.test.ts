@@ -9,9 +9,6 @@ import {
   evalRequest,
   filterChoices,
   fromServer,
-  exportUrl,
-  importUrl,
-  isMmecName,
   nameProblem,
   newCharacter,
   QUESTS,
@@ -181,100 +178,5 @@ describe("character client", () => {
   it("treats 204 as empty", async () => {
     const f = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     await expect(createCharacterClient(f).remove("a")).resolves.toBeUndefined();
-  });
-});
-
-describe("mmec import and export", () => {
-  it("builds urls", () => {
-    expect(exportUrl("Zed the Bold")).toBe(
-      "/api/characters/Zed%20the%20Bold/export.mmec",
-    );
-    expect(importUrl("C:\\a b.mmec")).toBe(
-      "/api/characters/import?file=C%3A%5Ca+b.mmec",
-    );
-    expect(importUrl("x.mmec", true)).toBe(
-      "/api/characters/import?file=x.mmec&overwrite=true",
-    );
-  });
-
-  it("accepts only .mmec names", () => {
-    expect(isMmecName("Char.MMEC")).toBe(true);
-    expect(isMmecName("Char.json")).toBe(false);
-  });
-
-  it("posts the raw bytes and maps the answer; a taken name is a 409", async () => {
-    const bytes = new Uint8Array([1, 2, 3]).buffer;
-    const fetchFn = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ name: "Imp", level: 9, extra: [] }), {
-          status: 200,
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response('a character named "Imp" already exists', { status: 409 }),
-      );
-    const client = createCharacterClient(fetchFn);
-    const file = { name: "Imp.mmec", arrayBuffer: async () => bytes };
-    const doc = await client.importMmec(file);
-    expect(doc.name).toBe("Imp");
-    expect(doc.equipped).toHaveLength(20);
-    expect(fetchFn.mock.calls[0][0]).toBe(
-      "/api/characters/import?file=Imp.mmec",
-    );
-    expect(fetchFn.mock.calls[0][1]).toMatchObject({
-      method: "POST",
-      body: bytes,
-    });
-    await expect(client.importMmec(file)).rejects.toMatchObject({
-      status: 409,
-    });
-  });
-});
-
-describe("find best menu", () => {
-  it("lists MME's entries in the designer's order", async () => {
-    const { FIND_BEST_MENU, findBestLabel, toggleExcluded } =
-      await import("./character");
-    expect(FIND_BEST_MENU.map((g) => g.label)).toEqual([
-      "Armour",
-      "Attacking",
-      "Attributes",
-      "Resistances",
-      "Stats",
-    ]);
-    const all = FIND_BEST_MENU.flatMap((g) => [
-      ...g.entries,
-      ...(g.sub?.entries ?? []),
-    ]);
-    // 45 entries in MME's menu, minus the GreaterMUD-only VileWard
-    expect(all).toHaveLength(44);
-    expect(all[0]).toMatchObject({
-      label: "AC/DR Combo",
-      criterion: 0,
-      index: 0,
-    });
-    expect(findBestLabel({ index: 5, criterion: 4 })).toBe(
-      "Mystic Attacks: Punch DMG",
-    );
-    expect(findBestLabel({ index: 6, criterion: 0 })).toBe("");
-    expect(toggleExcluded(null, 5)).toEqual([5]);
-    expect(toggleExcluded([5, 6], 5)).toEqual([6]);
-  });
-
-  it("posts a find best to the server", async () => {
-    const fetchMock = vi.fn(
-      async () => new Response(JSON.stringify({ ok: 1 })),
-    );
-    const c = createCharacterClient(fetchMock as unknown as typeof fetch);
-    await c.findBest({
-      character: newCharacter("A"),
-      next: true,
-      excluded: null,
-      last: { index: 0, criterion: 0 },
-    });
-    const first = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(first[0]).toBe("/api/character/find-best");
-    expect(JSON.parse(first[1].body as string).next).toBe(true);
   });
 });

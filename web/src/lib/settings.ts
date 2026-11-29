@@ -1,5 +1,5 @@
 // Settings the server keeps (`GET/PUT /api/settings`, bin/touchstone/src/settings.rs) and the
-// validation the dialog shows while typing. The server applies MME's save rules and answers with
+// validation the Settings page shows while typing. The server applies MME's save rules and answers with
 // what it stored; the helpers here only predict that so the page can say "will be saved as 10".
 // The text boxes stay text, as in MME, which reads them with Val().
 
@@ -21,12 +21,9 @@ export interface ExpHrBlock {
 export interface Settings {
   exp_per_hour: { global: ExpHrBlock; by_character: boolean };
   monster_sim_rounds: number;
-  route_waypoint_interval: number;
   auto_load_last_char: boolean;
   /** `HideRecordNumbers` (`bHideRecordNumbers`): names print without their "(n)". */
   hide_record_numbers: boolean;
-  /** `JumpToCompare`: Options > Jump to Equip/Lists on Add. */
-  jump_to_compare: boolean;
   /** `ShopsFirstInRefs`: Options > Show shops first in item references. */
   shops_first: boolean;
   /** Edited map presets (`EditPreset`); a button with no entry keeps MME's default. */
@@ -37,8 +34,6 @@ export const KNOB_MIN = 0.01;
 export const KNOB_MAX = 10;
 export const SIM_ROUNDS_MIN = 100;
 export const SIM_ROUNDS_MAX = 10000;
-export const WAYPOINT_DEFAULT = 25;
-export const WAYPOINT_MAX = 1000;
 
 export const MODELS = ["model_a", "model_b", "model_c", "model_d"] as const;
 export type ModelKey = (typeof MODELS)[number];
@@ -65,10 +60,8 @@ export function defaultSettings(): Settings {
   return {
     exp_per_hour: { global: defaultBlock(), by_character: false },
     monster_sim_rounds: 500,
-    route_waypoint_interval: WAYPOINT_DEFAULT,
     auto_load_last_char: true,
     hide_record_numbers: false,
-    jump_to_compare: false,
     shops_first: false,
     map_presets: [],
   };
@@ -98,12 +91,6 @@ export function clampKnob(x: number): number {
 
 export function clampSimRounds(n: number): number {
   return Math.min(SIM_ROUNDS_MAX, Math.max(SIM_ROUNDS_MIN, Math.trunc(n)));
-}
-
-/** Blank or below 1 means the default 25; above 1000 is 1000. */
-export function clampWaypoint(n: number): number {
-  const i = Math.trunc(n);
-  return i < 1 ? WAYPOINT_DEFAULT : Math.min(WAYPOINT_MAX, i);
 }
 
 /** Digits (and one point for knobs) only: `NumberKeysOnly`. */
@@ -153,21 +140,6 @@ export function predictSimRounds(text: string): Predicted {
   return { value };
 }
 
-export function predictWaypoint(text: string): Predicted {
-  const typed = vbVal(text);
-  const value = clampWaypoint(typed);
-  if (value !== Math.trunc(typed)) {
-    return {
-      value,
-      note:
-        typed < 1
-          ? `blank or 0 means the default, saved as ${value}`
-          : `at most ${WAYPOINT_MAX}, saved as ${value}`,
-    };
-  }
-  return { value };
-}
-
 /** The save rule: with no model ticked, A, B and C are turned on. */
 export function normalizeModels(b: ExpHrBlock): ExpHrBlock {
   if (MODELS.some((m) => b[m])) return b;
@@ -178,7 +150,7 @@ export function normalizeModels(b: ExpHrBlock): ExpHrBlock {
 export const QUICKSILVER_MODEL_NOTE =
   "Quicksilver rules: only Model D is used. Models A to C assume a character rests or meditates, never both, and on Quicksilver both recover at once.";
 
-/** The model ticks the dialog shows: under Quicksilver only Model D, whatever is stored. */
+/** The model ticks the page shows: under Quicksilver only Model D, whatever is stored. */
 export function shownModels(quicksilver: boolean, b: ExpHrBlock): ExpHrBlock {
   if (!quicksilver) return b;
   return { ...b, model_a: false, model_b: false, model_c: false, model_d: true };
@@ -193,21 +165,21 @@ export function noModelTicked(b: ExpHrBlock): boolean {
   return !MODELS.some((m) => b[m]);
 }
 
-// ---------- the dialog's draft ----------
+// ---------- the Advanced draft ----------
 
-/** The form as typed: numbers are text until saved. */
+/** The Advanced section as typed: numbers are text until saved. The switches save at once and are not here. */
 export interface Draft {
   block: ExpHrBlock;
   knobs: Record<KnobKey, string>;
   byCharacter: boolean;
   simRounds: string;
-  waypoint: string;
-  autoLoad: boolean;
-  hideNumbers: boolean;
-  /** Not on the Settings window (they are Options menu items); carried so a save keeps them. */
-  jumpToCompare: boolean;
-  shopsFirst: boolean;
 }
+
+/** The settings that are single switches, each saved the moment it is flipped. */
+export type ToggleKey =
+  | "auto_load_last_char"
+  | "hide_record_numbers"
+  | "shops_first";
 
 export function toDraft(s: Settings, block: ExpHrBlock = s.exp_per_hour.global): Draft {
   return {
@@ -220,12 +192,12 @@ export function toDraft(s: Settings, block: ExpHrBlock = s.exp_per_hour.global):
     },
     byCharacter: s.exp_per_hour.by_character,
     simRounds: fmt(s.monster_sim_rounds),
-    waypoint: fmt(s.route_waypoint_interval),
-    autoLoad: s.auto_load_last_char,
-    hideNumbers: s.hide_record_numbers,
-    jumpToCompare: s.jump_to_compare,
-    shopsFirst: s.shops_first,
   };
+}
+
+/** True when the Advanced section holds something other than what is saved. */
+export function draftDirty(d: Draft, saved: Draft): boolean {
+  return JSON.stringify(d) !== JSON.stringify(saved);
 }
 
 /** The exp/hr block a draft will save (the server repeats these clamps). */
@@ -235,22 +207,15 @@ export function draftBlock(d: Draft): ExpHrBlock {
   return normalizeModels(b);
 }
 
-/** `current` supplies the global block when the draft's block goes to the character instead. */
-export function draftSettings(
-  d: Draft,
-  globalBlock: ExpHrBlock,
-  mapPresets: Settings["map_presets"] = [],
-): Settings {
+/**
+ * `base` is the settings as last stored: everything the draft does not hold (the switches, the map
+ * presets) comes from it, so a switch flipped after the draft was made is not overwritten.
+ */
+export function draftSettings(d: Draft, globalBlock: ExpHrBlock, base: Settings): Settings {
   return {
+    ...base,
     exp_per_hour: { global: globalBlock, by_character: d.byCharacter },
     monster_sim_rounds: clampSimRounds(vbVal(d.simRounds)),
-    route_waypoint_interval: clampWaypoint(vbVal(d.waypoint)),
-    auto_load_last_char: d.autoLoad,
-    hide_record_numbers: d.hideNumbers,
-    jump_to_compare: d.jumpToCompare,
-    shops_first: d.shopsFirst,
-    // not on the Settings window: the map's preset editor owns them, so a save keeps what is stored
-    map_presets: mapPresets,
   };
 }
 

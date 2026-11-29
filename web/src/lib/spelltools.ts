@@ -1,9 +1,8 @@
 // The small rules around the spell tools: what the Spells tab's option boxes enable
-// (`chkSpellOptions_Click`), how the lookups' answers become dialog rows, the Spell Book window's
-// request, and the chest text MME copies. The rules themselves run on the server.
-import type { BuilderSpellbook, Chest, Counters, SpellBookRequest, SpellCasts } from './api';
+// (`chkSpellOptions_Click`), how the lookups' answers become dialog rows, how the Spell Book list's
+// columns sort, and the chest text MME copies. The rules themselves run on the server.
+import type { Chest, Counters, SpellCasts } from './api';
 import type { EvalOptions } from './evaluate';
-import type { GlobalFilter } from './globalfilter';
 import type { RefTarget } from './detail';
 
 /** A line of the results dialog: the cells and the record the line stands for. */
@@ -124,54 +123,9 @@ export function chestClipText(name: string, number: number, c: Chest): string | 
 	return [`Chest info for ${name} (${number}):`, ...c.rows.map((r) => r.text)].join('\r\n');
 }
 
-/** The Spell Book window's controls. */
-export interface BookForm {
-	class: number;
-	level: string;
-	alignment: number;
-	magery: number;
-	magery_level: number;
-}
-
 export const MAGERY_NAMES = ['Any', 'Mage', 'Priest', 'Druid', 'Bard', 'Kai'] as const;
 export const MAGERY_LEVELS = ['Any', '1', '2', '3'] as const;
 export const ALIGNMENTS = ['Any', 'Good', 'Neutral', 'Evil'] as const;
-
-/** The window as the Spellbook button of the builder opens it: level 999 and the class's magery. */
-export function bookSeed(sb: BuilderSpellbook): Partial<BookForm> | undefined {
-	if (sb.action !== 'open' || sb.class === null) return undefined;
-	return {
-		class: sb.class,
-		level: String(sb.level ?? 999),
-		magery: sb.magery ?? 0,
-		magery_level: sb.magery_level ?? 0
-	};
-}
-
-/** Is the global filter bar filtering anything (MME's `chkGlobalFilter`)? */
-export function barIsOn(f: GlobalFilter): boolean {
-	return f.class > 0 || f.level < 999 || f.alignment > 0;
-}
-
-/** The request for the list: the form plus what the bar and the character say. */
-export function bookRequest(
-	form: BookForm,
-	bar: GlobalFilter,
-	magery: { type: number; level: number }
-): SpellBookRequest {
-	return {
-		class: form.class,
-		level: form.level,
-		alignment: form.alignment,
-		magery: form.magery,
-		magery_level: form.magery_level,
-		filter_on: barIsOn(bar),
-		global_level: String(bar.level),
-		global_class: bar.class,
-		char_magery: magery.type,
-		char_magery_level: Math.min(magery.level, 3)
-	};
-}
 
 /** Sort a Spell Book column the way MME's click handler does: text for Name, Short, Magery and Detail. */
 export function isTextColumn(index: number): boolean {

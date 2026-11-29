@@ -139,10 +139,10 @@ fn spell_name(world: &World, n: i32) -> String {
 /// Why `equip_slot` found no place for `item`.
 fn no_slot_reason(item: &Item) -> String {
     if item.item_type == 1 || matches!(item.worn, 4 | 13 | 14) {
-        "a copy of it is already mapped to the pair of slots MME has".to_owned()
+        "a copy of it already fills both slots of its kind".to_owned()
     } else {
         format!(
-            "MME has no equip slot for an item of type {} worn at location {}",
+            "no equipment slot takes an item of type {} worn at location {}",
             item.item_type, item.worn
         )
     }
@@ -213,7 +213,7 @@ pub fn map_character(world: &World, rc: &RealmCharacter) -> Mapped {
                     id: item.number,
                     name: item.name.clone(),
                     reason: format!(
-                        "MME holds one item in its {} slot, which already has {}",
+                        "the {} slot holds one item and already has {}",
                         equip_caption(to),
                         item_name(world, eq[to])
                     ),
@@ -278,7 +278,7 @@ pub fn map_character(world: &World, rc: &RealmCharacter) -> Mapped {
                 kind: "active_spell",
                 id: c.spell,
                 name: spell_name(world, c.spell),
-                reason: "not a bless spell, so MME has no slot for it; its effect shows only in the game's stored values"
+                reason: "not a bless spell, so no slot takes it; its effect shows only in the game's stored values"
                     .to_owned(),
             });
         }
@@ -293,7 +293,7 @@ pub fn map_character(world: &World, rc: &RealmCharacter) -> Mapped {
             id: 0,
             name: "coins".to_owned(),
             reason: format!(
-                "the coins weigh {coin_weight}; MME's extra-weight box holds at most {MAX_ADD_WEIGHT}"
+                "the coins weigh {coin_weight}; the extra weight box holds at most {MAX_ADD_WEIGHT}"
             ),
         });
     }
@@ -497,7 +497,7 @@ pub fn compare(
         touchstone: range.map(|r| r.average),
         range: range.map(|r| [i64::from(r.min), i64::from(r.max)]),
         differs: range.is_none_or(|r| rc.max_hp < r.min || rc.max_hp > r.max),
-        tolerance: "inside MME's min to max range",
+        tolerance: "inside the class and level's min to max range",
         cause: None,
     }));
 
@@ -542,7 +542,7 @@ pub fn compare(
         touchstone: Some(s.stat[18]),
         range: None,
         differs: ((rc.perception as i64 - perception_base(rc)) as f64 - s.stat[18]).abs() >= 0.5,
-        tolerance: "exact; the game's perception less its Int/Wil/Cha term against MME's ability total",
+        tolerance: "exact; the game's perception less its Int/Wil/Cha term against the ability total",
         cause: None,
     }));
     let stealth = exact(

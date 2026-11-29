@@ -1,6 +1,7 @@
-// The Characters tab's realm state: the roster, the selected character's sheet, and which of the tab's two
-// views is open. `refresh()` is called whenever the server reloads its live database (the info load number
-// changes), so the list and the open sheet follow it. A request overtaken by a newer one is dropped.
+// The Characters page's realm state: the roster and the selected character's sheet. `refresh()` is called
+// whenever the server reloads its live database (the info load number changes), so the list and the open
+// sheet follow it. A request overtaken by a newer one is dropped.
+import type { CharacterDoc } from './character';
 import { realmClient, type RealmClient, type RealmDetail, type RealmList } from './realm';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -11,7 +12,8 @@ export function createRealmStore(client: RealmClient = realmClient) {
 	let selected = $state<number>();
 	let detail = $state.raw<RealmDetail>();
 	let detailError = $state<string>();
-	let view = $state<'realm' | 'sandbox'>('realm');
+	// The selected character as the editor takes it: the sheet's slot candidates are asked for it.
+	let input = $state.raw<CharacterDoc>();
 	let listTicket = 0;
 	let detailTicket = 0;
 	let first: Promise<void> | undefined;
@@ -20,17 +22,19 @@ export function createRealmStore(client: RealmClient = realmClient) {
 		const mine = ++detailTicket;
 		if (selected === undefined) {
 			detail = undefined;
+			input = undefined;
 			return;
 		}
-		try {
-			const d = await client.detail(selected);
-			if (mine !== detailTicket) return;
-			detail = d;
+		const [d, i] = await Promise.allSettled([client.detail(selected), client.input(selected)]);
+		if (mine !== detailTicket) return;
+		// without the input the sheet still shows; only the slot candidates need it
+		input = i.status === 'fulfilled' ? i.value : undefined;
+		if (d.status === 'fulfilled') {
+			detail = d.value;
 			detailError = undefined;
-		} catch (e) {
-			if (mine !== detailTicket) return;
+		} else {
 			detail = undefined;
-			detailError = message(e);
+			detailError = message(d.reason);
 		}
 	}
 
@@ -70,11 +74,8 @@ export function createRealmStore(client: RealmClient = realmClient) {
 		get detailError() {
 			return detailError;
 		},
-		get view() {
-			return view;
-		},
-		setView(v: 'realm' | 'sandbox') {
-			view = v;
+		get input() {
+			return input;
 		},
 		/** Reads the roster once; later calls share that read. */
 		load(): Promise<void> {
@@ -83,7 +84,8 @@ export function createRealmStore(client: RealmClient = realmClient) {
 		/** Reads the roster again and, if a character is open, its sheet; a character gone from the roster closes. */
 		async refresh(): Promise<void> {
 			await loadList();
-			if (selected !== undefined && list && !list.characters.some((c) => c.id === selected)) {
+			// a source without a realm answers with no `characters` at all
+			if (selected !== undefined && list && !(list.characters ?? []).some((c) => c.id === selected)) {
 				selected = undefined;
 			}
 			await loadDetail();
@@ -91,6 +93,7 @@ export function createRealmStore(client: RealmClient = realmClient) {
 		async select(id: number | undefined) {
 			selected = id;
 			detail = undefined;
+			input = undefined;
 			detailError = undefined;
 			await loadDetail();
 		}

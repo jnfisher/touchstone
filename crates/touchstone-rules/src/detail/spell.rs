@@ -19,7 +19,8 @@ use crate::locations::{
 };
 use crate::pipeline::CharacterState;
 use crate::spell_cast::{
-    CastRequest, SpellCastEnv, SpellCasterProfile, UsableEnv, spell_attack_type_enum,
+    CastRequest, SpellCastEnv, SpellCastValues, SpellCasterProfile, UsableEnv,
+    spell_attack_type_enum,
 };
 use crate::spells::{MinMaxRequest, PullArgs, get_current_spell_min_max};
 
@@ -59,6 +60,13 @@ pub struct SpellDetail {
     /// The location list: the rows `PullSpellEQ` adds, then "Learned From" (header "(learn) ") and
     /// "Casted By".
     pub locations: LocationList,
+    /// What `CalculateSpellCast` answered for the pane; `None` when the procedure ended before it.
+    pub cast: Option<SpellCastValues>,
+    /// Whether the cast is the loaded character's (the filter is on, the level box is set and the
+    /// class can use the spell) rather than the maximum-level stand-in's.
+    pub used_character: bool,
+    /// `SpellIsUsable` for the filter's character; `None` when the pane did not ask.
+    pub usable: Option<bool>,
 }
 
 fn auto(base: &str, add: &str, glue: &str) -> String {
@@ -420,7 +428,9 @@ fn detail_inner(
         }
         .spell_is_usable(sp.number, class, 0, 0, false);
         use_character = usable;
+        out.usable = Some(usable);
     }
+    out.used_character = use_character;
     // LocationLV.ListItems.clear
     out.locations = LocationList::default();
 
@@ -461,6 +471,7 @@ fn detail_inner(
         req.vs_anti_magic = opts.anti_magic;
     }
     let cast = cast_env.calculate_spell_cast(&caster, &req);
+    out.cast = Some(cast.clone());
     let cast_lvl = cast.n_cast_level;
     let mut b = Build {
         detail: String::new(),

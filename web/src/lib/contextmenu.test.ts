@@ -4,38 +4,21 @@ import { buildMenu, menuKind, type MenuList } from './contextmenu';
 const labels = (list: MenuList, extra: object = {}) => buildMenu({ list, ...extra }).map((i) => i.label);
 
 describe('items menu (PopUpItemsMenu)', () => {
-	it('weapons get all eight items, in MME order', () => {
-		// PopUpItemsMenu case lvWeapons; captions from the menu designer
+	it('weapons get the weapon items, in MME order', () => {
+		// PopUpItemsMenu case lvWeapons, less its two calculator items (those windows are cut, U-003a)
+		// and "Add to Item Manager" (cut, U-003d); captions from the menu designer
 		expect(labels('weapons')).toEqual([
 			'Equip / Unequip Item',
-			'Add/Remove Save List',
+			'Pin or unpin for compare',
 			'Copy Name(s) to Clipboard',
 			'Copy Details to Clipboard',
-			'Calculate Swings',
-			'Calculate Backstab Damage',
-			'Set Combat Backstab Weapon',
-			'Add to Item Manager'
+			'Set Combat Backstab Weapon'
 		]);
 	});
-	it('armour has no weapon calculators', () => {
+	it('armour has no weapon items', () => {
 		expect(labels('armour')).toEqual([
 			'Equip / Unequip Item',
-			'Add/Remove Save List',
-			'Copy Name(s) to Clipboard',
-			'Copy Details to Clipboard',
-			'Add to Item Manager'
-		]);
-	});
-	it('compare lists can only remove', () => {
-		expect(labels('weaponCompare')[1]).toBe('Remove From Save List');
-		expect(labels('armourCompare')[1]).toBe('Remove From Save List');
-		expect(labels('weaponCompare')).toContain('Calculate Swings');
-		expect(labels('armourCompare')).not.toContain('Calculate Swings');
-	});
-	it("the Item Manager's menu does not offer Add to Item Manager", () => {
-		expect(labels('itemManager')).toEqual([
-			'Equip / Unequip Item',
-			'Add/Remove Save List',
+			'Pin or unpin for compare',
 			'Copy Name(s) to Clipboard',
 			'Copy Details to Clipboard'
 		]);
@@ -45,9 +28,8 @@ describe('items menu (PopUpItemsMenu)', () => {
 describe('spells menu (PopUpSpellsMenu)', () => {
 	it('shows all eight items; the first depends on the list', () => {
 		expect(labels('spells')).toHaveLength(8);
-		expect(labels('spells')[0]).toBe('Add/Remove Save List');
-		expect(labels('spellBook')[0]).toBe('Add/Remove Save List');
-		expect(labels('spellCompare')[0]).toBe('Remove from Save List');
+		expect(labels('spells')[0]).toBe('Pin or unpin for compare');
+		expect(labels('spellBook')[0]).toBe('Pin or unpin for compare');
 		expect(labels('spells').slice(1)).toEqual([
 			'Copy Details to Clipboard',
 			'Copy Name(s) to Clipboard',
@@ -74,12 +56,11 @@ describe('aux menu (PopUpAuxMenu)', () => {
 			'Copy Details to Clipboard',
 			'Copy Name to Clipboard',
 			'Where/How is this Monster Summoned?',
-			'Add/Remove on Save List',
+			'Pin or unpin for compare',
 			'Hit Calc vs Mob',
 			"Calc Weapons vs Mob's Stats",
 			"Calc Spells vs Mob's Stats"
 		]);
-		expect(labels('monsterCompare', { autoCalcDamage: true })[3]).toBe('Remove from Save List');
 	});
 	it('offers the re-calculation only when damage is not automatic', () => {
 		expect(labels('monsters', { autoCalcDamage: false })).toContain(
@@ -97,31 +78,18 @@ describe('aux menu (PopUpAuxMenu)', () => {
 	it('pane lines swap the re-calculation for the counters finder', () => {
 		const l = labels('monsterDetail');
 		expect(l).toContain('Find counters (negates/dispells)');
-		expect(l[3]).toBe('Add to Monster List');
+		expect(l[3]).toBe('Pin for compare');
 	});
-	it('shop stock lines', () => {
-		expect(labels('shopDetail')).toEqual([
-			'Copy Details to Clipboard',
-			'Copy Name to Clipboard',
-			'Add to Item Manager'
-		]);
-	});
-	it('reference lists copy text; spell references can add the item', () => {
+	it('reference lists copy text', () => {
 		expect(labels('weaponLoc')).toEqual(['Copy Text to Clipboard']);
 		expect(labels('mapLoc')).toEqual(['Copy Text to Clipboard']);
-		expect(labels('spellLoc')).toEqual(['Copy Text to Clipboard', 'Add to Item Manager']);
-		expect(labels('spellCompareLoc')).toEqual(['Copy Text to Clipboard', 'Add to Item Manager']);
+		expect(labels('spellLoc')).toEqual(['Copy Text to Clipboard']);
 	});
-	it('the Item Manager reference list sets a shop', () => {
-		expect(labels('itemManagerLoc')).toEqual(['Copy Text to Clipboard', 'Set Row(s) to This Shop']);
-		expect(buildMenu({ list: 'itemManagerLoc' })[1].disabled).toBeTruthy();
-	});
-	it('sundry items copy the chest and can be added', () => {
+	it('sundry items copy the chest', () => {
 		expect(labels('otherItems')).toEqual([
 			'Copy Details to Clipboard',
 			'Copy Name to Clipboard',
-			'Copy Chest to Clipboard',
-			'Add to Item Manager'
+			'Copy Chest to Clipboard'
 		]);
 		expect(labels('otherItemLoc')).toEqual(['Copy Name to Clipboard']);
 		expect(buildMenu({ list: 'otherItems' }).find((i) => i.id === 'copyChest')?.disabled).toBeUndefined();
@@ -140,9 +108,7 @@ describe('aux menu (PopUpAuxMenu)', () => {
 describe('menuKind', () => {
 	it('sends each list to its menu', () => {
 		expect(menuKind('weapons')).toBe('items');
-		expect(menuKind('itemManager')).toBe('items');
-		expect(menuKind('spellCompare')).toBe('spells');
+		expect(menuKind('spellBook')).toBe('spells');
 		expect(menuKind('shops')).toBe('aux');
-		expect(menuKind('itemManagerLoc')).toBe('aux');
 	});
 });

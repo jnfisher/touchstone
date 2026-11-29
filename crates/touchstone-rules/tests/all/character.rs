@@ -120,6 +120,7 @@ fn item_table(case: &Value) -> Vec<Item> {
                 in_game: false,
                 obtained_from: None,
                 references: None,
+                description: None,
             }
         })
         .collect()

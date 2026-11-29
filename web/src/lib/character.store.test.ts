@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  CharacterError,
-  type CharacterClient,
-  type CharacterDoc,
-} from "./character";
+import type { CharacterClient, CharacterDoc } from "./character";
 import { newCharacter as newDoc } from "./character";
 import {
   createCharacterStore,
@@ -30,7 +26,6 @@ function fakeClient() {
       return d;
     }),
     remove: vi.fn(async (n: string) => void files.delete(n)),
-    importMmec: vi.fn(),
   };
   return { client: client as unknown as CharacterClient, files, raw: client };
 }
@@ -92,6 +87,53 @@ describe("character store", () => {
     s.edit((d) => (d.name = "Rob"));
     await s.flush();
     expect([...files.keys()]).toEqual(["Rob"]);
+  });
+
+  it("a character opened while a save is in flight keeps its file and its name", async () => {
+    const { client, files, raw } = fakeClient();
+    files.set("Ann", { ...newDoc(), name: "Ann", level: 7 });
+    const s = createCharacterStore(client);
+    s.edit((d) => (d.name = "Bob"));
+    await s.flush();
+    // Ann's read is held at the server, and then a save of Bob (the sheet's teardown save) as well
+    let releaseGet = () => {};
+    raw.get.mockImplementationOnce(
+      (n: string) =>
+        new Promise((done) => {
+          releaseGet = () => done(structuredClone(files.get(n)!));
+        }),
+    );
+    // lets the promise chains inside the store run up to their next server call
+    const settle = async () => {
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+    };
+    const loading = s.load("Ann");
+    await settle();
+    expect(raw.get).toHaveBeenCalledTimes(1);
+    const puts = raw.put.mock.calls.length;
+    let releasePut = () => {};
+    raw.put.mockImplementationOnce(
+      (n: string, d: CharacterDoc) =>
+        new Promise((done) => {
+          releasePut = () => {
+            files.set(n, structuredClone({ ...d, name: n }));
+            done(d);
+          };
+        }),
+    );
+    const saving = s.flush();
+    await settle();
+    expect(raw.put).toHaveBeenCalledTimes(puts + 1);
+    // Ann opens while Bob's save is still out
+    releaseGet();
+    await loading;
+    releasePut();
+    await saving;
+    // without the guard Ann's file was removed as "Bob's old name" and the open character was named Bob
+    expect(raw.remove).not.toHaveBeenCalled();
+    expect([...files.keys()].sort()).toEqual(["Ann", "Bob"]);
+    expect(s.storedName).toBe("Ann");
+    expect(s.doc.name).toBe("Ann");
   });
 
   it("reports a failed save", async () => {
@@ -195,37 +237,5 @@ describe("shared store and opening the last character", () => {
     } finally {
       vi.unstubAllGlobals();
     }
-  });
-});
-
-describe("mmec import in the store", () => {
-  const file = {
-    name: "Imp.mmec",
-    arrayBuffer: async () => new ArrayBuffer(0),
-  };
-
-  it("opens the imported character as saved", async () => {
-    const { client, raw } = fakeClient();
-    raw.importMmec.mockResolvedValue({ ...newDoc(), name: "Imp", level: 9 });
-    const s = createCharacterStore(client);
-    expect(await s.importMmec(file)).toBe("ok");
-    expect(s.doc.name).toBe("Imp");
-    expect(s.storedName).toBe("Imp");
-    expect(s.saveStatus).toBe("saved");
-  });
-
-  it("reports a taken name and a failure", async () => {
-    const { client, raw } = fakeClient();
-    const s = createCharacterStore(client);
-    raw.importMmec.mockRejectedValueOnce(new CharacterError(409, "exists"));
-    expect(await s.importMmec(file)).toBe("exists");
-    raw.importMmec.mockRejectedValueOnce(
-      new CharacterError(422, "not an MMUD Explorer character file"),
-    );
-    expect(await s.importMmec(file)).toBe("error");
-    expect(s.saveError).toContain("not an MMUD");
-    raw.importMmec.mockResolvedValueOnce({ ...newDoc(), name: "Imp" });
-    expect(await s.importMmec(file, true)).toBe("ok");
-    expect(raw.importMmec).toHaveBeenLastCalledWith(file, true);
   });
 });

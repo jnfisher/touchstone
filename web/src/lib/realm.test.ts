@@ -7,19 +7,18 @@ import {
 	coinText,
 	copyName,
 	createRealmClient,
-	facets,
 	filterRealm,
 	lastOnText,
 	pickerLabel,
-	realmColumns,
 	searchPicker,
 	sheetGroups,
 	sheetRow,
 	storedOnly,
 	unexplained,
-	wornLines
+	type RealmClient
 } from './realm';
 import { cormac, roster } from './realm.fixture';
+import { createRealmStore } from './realm.svelte';
 
 const names = (rows: { first_name: string }[]) => rows.map((r) => r.first_name);
 
@@ -43,11 +42,6 @@ describe('realm list filters', () => {
 		expect(boundOf(' 12 ')).toBe(12);
 		expect(boundOf('-3')).toBeUndefined();
 	});
-	it('lists the races and classes of the roster for the boxes', () => {
-		const f = facets(roster);
-		expect(f.races.map((r) => r.name)).toEqual(['Dwarf', 'Elf', 'Human']);
-		expect(f.classes.map((c) => c.name)).toEqual(['Mage', 'Priest', 'Thief', 'Warrior']);
-	});
 	it('words the picker rows and searches them like the list', () => {
 		expect(pickerLabel(roster[2])).toBe('Cormac Fixture (Dwarf Priest L16)');
 		expect(names(searchPicker(roster, 'elf'))).toEqual(['Brenna']);
@@ -55,10 +49,6 @@ describe('realm list filters', () => {
 	it('formats last on in UTC, never for 0', () => {
 		expect(lastOnText({ last_on: 1760010800, last_on_iso: '2025-10-09T11:53:20Z' })).toBe('2025-10-09 11:53');
 		expect(lastOnText({ last_on: 0, last_on_iso: null })).toBe('never');
-	});
-	it('has a column for each field the card lists, sortable by value', () => {
-		const ids = realmColumns().map((c) => c.colId);
-		expect(ids).toEqual(['name', 'last', 'race', 'class', 'level', 'exp', 'gang', 'laston', 'lives', 'differs']);
 	});
 });
 
@@ -84,13 +74,7 @@ describe('realm sheet from a fixed response', () => {
 		expect(causeText('active-spell')).toContain('running on the character');
 		expect(unexplained([base, { ...base, cause: 'kai-mana' }, { ...base, differs: false }])).toBe(1);
 	});
-	it('lists worn gear by MME slot with the weapon last, and the stored-only values', () => {
-		expect(wornLines(cormac).map((w) => [w.slot, w.name])).toEqual([
-			['Head', 'silvery skullcap'],
-			['Torso', 'shimmering white robes'],
-			['Hands', 'padded gloves'],
-			['Weapon', 'platinum mace']
-		]);
+	it('lists the stored-only values', () => {
 		expect(storedOnly(cormac.game).map((s) => s.label)).toEqual(['HP now', 'Mana now', 'Martial arts']);
 		expect(cormac.unmapped[0]).toMatchObject({ kind: 'worn', name: 'skullcap' });
 	});
@@ -117,5 +101,19 @@ describe('realm client', () => {
 		await expect(c.list()).resolves.toEqual({ ok: '/api/realm/characters' });
 		await expect(c.input(3)).resolves.toEqual({ ok: '/api/realm/characters/3/input' });
 		await expect(c.detail(9)).rejects.toMatchObject({ status: 404, message: 'no realm character 9' });
+	});
+});
+
+describe('realm store', () => {
+	it('survives a reload on a source without a realm while an address names a character', async () => {
+		// what the server answers on such a source for the list, a sheet and an input alike: no `characters`
+		const none = { available: false, reason: 'this data source has no realm' };
+		const client = { list: vi.fn(async () => none), detail: vi.fn(async () => none), input: vi.fn(async () => none) };
+		const store = createRealmStore(client as unknown as RealmClient);
+		await store.select(3);
+		await expect(store.refresh()).resolves.toBeUndefined();
+		expect(store.available).toBe(false);
+		expect(store.characters).toEqual([]);
+		expect(store.selected).toBeUndefined();
 	});
 });

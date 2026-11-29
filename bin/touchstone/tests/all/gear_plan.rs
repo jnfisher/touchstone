@@ -366,10 +366,42 @@ async fn a_suggested_item_says_where_it_comes_from() {
 }
 
 #[tokio::test]
+async fn levels_ahead_admits_items_up_to_that_level() {
+    // the champion's helm asks level 40 (ability 135) and the character is level 25: a gap of 15
+    for (over, gets) in [
+        (json!({ "level_ahead": 15 }), true),
+        (json!({ "level_ahead": 40 }), true),
+        (json!({ "ignore_level": true }), true),
+        (json!({ "level_ahead": 14 }), false),
+        (json!({}), false),
+    ] {
+        let v = run(&[(HEAD, CAP)], over.clone()).await;
+        assert_eq!(suggested(&v, HEAD) == i64::from(HIGH_HELM), gets, "{over}");
+        if gets {
+            let helm = &v["slots"][HEAD]["suggested"];
+            assert_eq!(helm["needs_level"], true, "{over}");
+            assert_eq!(helm["level"], 40, "{over}");
+        }
+    }
+    let v = run(&[(HEAD, CAP)], json!({ "level_ahead": 5 })).await;
+    assert_eq!(v["level_ahead"], 5);
+    assert_eq!(v["ignore_level"], false);
+    let v = run(&[(HEAD, CAP)], json!({})).await;
+    assert_eq!(v["level_ahead"], 0);
+    assert_eq!(v["ignore_level"], false);
+    assert_eq!(
+        run(&[(HEAD, CAP)], json!({ "ignore_level": true })).await["ignore_level"],
+        true
+    );
+}
+
+#[tokio::test]
 async fn bad_requests_are_refused() {
     for over in [
         json!({ "locked": [20] }),
         json!({ "min_ac": -1 }),
+        json!({ "level_ahead": -1 }),
+        json!({ "level_ahead": 1001 }),
         json!({ "max_encum": 1e9 }),
         json!({ "target": { "ac": -5 } }),
         json!({ "skipped": (0..201).collect::<Vec<i32>>() }),

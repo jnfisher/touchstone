@@ -209,6 +209,7 @@ fn item(c: &Cols, r: &Value) -> Item {
         in_game: c.i(r, "In Game") != 0,
         obtained_from: Some(c.s(r, "Obtained From")),
         references: None,
+        description: None,
     }
 }
 

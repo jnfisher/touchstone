@@ -28,10 +28,28 @@ export function createDamageStore(client: DamageClient = damageClient, opts: Dam
 	let note = $state<string>();
 	/** Counts every change to the stored damage, so the Monsters list and pane read it again. */
 	let version = $state(0);
+	/** Counts the Clears a person asked for, not the ones a character load makes (see `handClears`). */
+	let handClears = $state(0);
 	/** Who the stored damage was calculated for (a character's name, or the party's members), per mode. */
 	let calculatedFor = $state<{ char?: string; party?: string }>({});
 	let timer: ReturnType<typeof setInterval> | undefined;
 	let seenToken: number | undefined;
+
+	async function clearAll(byHand: boolean): Promise<void> {
+		if (busy) return;
+		busy = 'clear';
+		error = undefined;
+		try {
+			status = await client.clear();
+			calculatedFor = {};
+			if (byHand) handClears++;
+		} catch (e) {
+			error = message(e);
+		} finally {
+			busy = undefined;
+			version++;
+		}
+	}
 
 	async function refresh() {
 		try {
@@ -56,6 +74,14 @@ export function createDamageStore(client: DamageClient = damageClient, opts: Dam
 		},
 		get version() {
 			return version;
+		},
+		/**
+		 * The Monsters list lists once with the damage cleared before it calculates again: a Clear that the list
+		 * answered by calculating at once would undo itself. A character load clears too, and is not counted: the
+		 * new character's damage is wanted straight away.
+		 */
+		get handClears() {
+			return handClears;
 		},
 		get calculatedFor() {
 			return calculatedFor;
@@ -105,19 +131,8 @@ export function createDamageStore(client: DamageClient = damageClient, opts: Dam
 			}
 		},
 		/** `ClearMonsterDamageVsCharALL` for both arrays: the menu's "Clear Calculated Monster Damage". */
-		async clear(): Promise<void> {
-			if (busy) return;
-			busy = 'clear';
-			error = undefined;
-			try {
-				status = await client.clear();
-				calculatedFor = {};
-			} catch (e) {
-				error = message(e);
-			} finally {
-				busy = undefined;
-				version++;
-			}
+		clear(): Promise<void> {
+			return clearAll(true);
 		},
 		/** The question was answered No: it is not asked again until the defenses (or the party boxes) change. */
 		async dismiss(prompt: DamagePrompt): Promise<void> {
@@ -136,7 +151,7 @@ export function createDamageStore(client: DamageClient = damageClient, opts: Dam
 			const was = seenToken;
 			seenToken = token;
 			if (was === undefined || was === token) return;
-			await this.clear();
+			await clearAll(false);
 		}
 	};
 }
@@ -145,7 +160,7 @@ export type DamageStore = ReturnType<typeof createDamageStore>;
 
 let shared: DamageStore | undefined;
 
-/** One store for the page: the Monsters list, its pane and the Options menu read it. */
+/** One store for the page: the Monsters list, its pane and its Calculate menu read it. */
 export function getDamageStore(): DamageStore {
 	return (shared ??= createDamageStore());
 }

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Item } from './api';
-import type { Pane } from './detail';
-import { hoveredItem, itemFacts, paneLines, placeCard } from './itemhover';
+import { hoveredItem, itemFacts, placeCard } from './itemhover';
 
 const item = (o: Partial<Item>): Item =>
 	({
@@ -53,24 +52,6 @@ describe('facts', () => {
 			{ label: 'Weight', value: '1' }
 		]);
 		expect(itemFacts(item({ item_type: 9, use_count: 3 })).map((l) => l.label)).toEqual(['Type', 'Uses', 'Weight']);
-	});
-});
-
-describe('pane', () => {
-	it('lists the labelled rows, then the comparisons', () => {
-		const pane = {
-			rows: [
-				{ label: 'Damage', value: '184/round', kind: 'weapon_damage' },
-				{ label: '', value: 'a loose line', kind: 'message' },
-				{ label: 'Abilities', value: 'Crits +3', kind: 'abilities' }
-			],
-			compare: [{ label: 'Compared to katana', text: 'Damage: +4' }]
-		} as Pane;
-		expect(paneLines(pane)).toEqual([
-			{ label: 'Damage', value: '184/round' },
-			{ label: 'Abilities', value: 'Crits +3' },
-			{ label: 'Compared to katana', value: 'Damage: +4' }
-		]);
 	});
 });
 

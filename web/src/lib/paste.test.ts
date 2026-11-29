@@ -3,18 +3,11 @@ import { newCharacter } from "./character";
 import {
   characterChanges,
   createPasteClient,
-  emptyPartyForm,
-  megaDamage,
-  partyMembers,
   pasteIntoBox,
   PasteError,
-  rowCells,
   runCharacterPaste,
-  runPartyContinue,
-  runPartyPaste,
   VB_YES,
   type CharacterPasteResponse,
-  type PartyPasteResponse,
   type Prompt,
 } from "./paste";
 
@@ -30,8 +23,6 @@ const done = (over: Partial<CharacterPasteResponse> = {}): CharacterPasteRespons
   events: [],
   prompts: [],
   needs_answer: null,
-  sort_after: false,
-  rows: [],
   sim_ac: null,
   sim_dr: null,
   ...over,
@@ -81,62 +72,6 @@ describe("character prompt loop", () => {
   });
 });
 
-const partyRes = (over: Partial<PartyPasteResponse> = {}): PartyPasteResponse => ({
-  form: emptyPartyForm(),
-  status: "done",
-  messages: [],
-  prompts: [],
-  needs_answer: null,
-  error: false,
-  ...over,
-});
-
-describe("party prompt loop", () => {
-  it("answers the no-data question, then each attack prompt in order", async () => {
-    const calls: { a: unknown; n: unknown }[] = [];
-    const client = {
-      party: vi.fn(async (b: { attack_answers?: unknown[]; no_data_continue?: boolean | null }) => {
-        calls.push({ a: [...(b.attack_answers ?? [])], n: b.no_data_continue });
-        if (b.no_data_continue === null) return partyRes({ needs_answer: { kind: "no_data", text: "go on?" } });
-        const n = b.attack_answers?.length ?? 0;
-        if (n < 2)
-          return partyRes({ needs_answer: { kind: "attack", index: n, who: `m${n}`, default: "bash" } });
-        return partyRes();
-      }),
-    };
-    const res = await runPartyPaste(
-      client,
-      { text: "party" },
-      async () => true,
-      async (a) => (a.index === 0 ? "strk" : null),
-    );
-    expect(res?.status).toBe("done");
-    expect(calls).toEqual([
-      { a: [], n: null },
-      { a: [], n: true },
-      { a: ["strk"], n: true },
-      { a: ["strk", null], n: true },
-    ]);
-  });
-
-  it("continue asks its question once and re-posts with the answer", async () => {
-    const client = {
-      partyContinue: vi.fn(async (b: { answer?: number }) =>
-        b.answer === undefined
-          ? { status: "needs_answer" as const, filter: null, question: q("update?"), message: null }
-          : { status: "applied" as const, filter: null, question: null, message: null },
-      ),
-    };
-    const res = await runPartyContinue(
-      client,
-      { form: emptyPartyForm(), current_damage: 5, current_damage_out: [0, 0] },
-      async () => 7,
-    );
-    expect(res?.status).toBe("applied");
-    expect(client.partyContinue).toHaveBeenLastCalledWith(expect.objectContaining({ answer: 7 }));
-  });
-});
-
 describe("client", () => {
   it("posts JSON and turns a failure into a PasteError with the server's reason", async () => {
     const fetchFn = vi.fn(async () => new Response("bad paste", { status: 400 }));
@@ -155,25 +90,6 @@ describe("text helpers", () => {
     expect(pasteIntoBox("", "clip", false)).toBe("clip");
     expect(pasteIntoBox("old", "clip", true)).toBe("clip");
     expect(pasteIntoBox("old", "clip", false)).toBe("clip\r\n\r\nold");
-  });
-
-  it("reads MegaMUD damage averages", () => {
-    expect(megaDamage("Round: 3 hits Avg:142 more", false)).toBe("142");
-    expect(megaDamage("nothing", false)).toBeUndefined();
-    expect(megaDamage("Pre-cast x\r\nstuff Avg:77 tail\r\nRound 1", true)).toBe("77");
-  });
-
-  it("lists members that have a name", () => {
-    const f = emptyPartyForm();
-    f.name[1] = "A";
-    f.name[3] = " ";
-    f.name[4] = "B";
-    expect(partyMembers(f)).toEqual([1, 4]);
-  });
-
-  it("reads the visible cells of an Item Manager row", () => {
-    const subs = Array.from({ length: 10 }, (_, i) => ({ text: `c${i}` }));
-    expect(rowCells({ text: "5", subs })).toMatchObject({ number: "5", name: "c0", qty: "c2", value: "c8", shop: "c9" });
   });
 });
 
@@ -206,5 +122,36 @@ describe("preview of changes", () => {
   it("is empty for the same character", () => {
     const c = newCharacter("A");
     expect(characterChanges(c, { ...c }, names)).toEqual([]);
+  });
+
+  it("counts carried and stashed items in the preview", () => {
+    const before = newCharacter("A");
+    const after = {
+      ...before,
+      carried: [{ item: 5, qty: 2 }, { item: 9, qty: 1 }],
+      stash: [{ item: 7, qty: 4 }],
+    };
+    const got = characterChanges(before, after, names);
+    expect(got).toContainEqual({ label: "Carried items", before: "0", after: "3" });
+    expect(got).toContainEqual({ label: "Stashed items", before: "0", after: "4" });
+    // the same stacks on both sides are not a change
+    const same = characterChanges(after, structuredClone(after), names).map((c) => c.label);
+    expect(same).not.toContain("Carried items");
+    expect(same).not.toContain("Stashed items");
+  });
+
+  it("shows carried items that changed without the count changing", () => {
+    const before = { ...newCharacter("A"), carried: [{ item: 5, qty: 1 }], stash: [{ item: 7, qty: 2 }] };
+    // one item swapped for another: the count is the same and the weight and abilities are not
+    const swapped = { ...before, carried: [{ item: 9, qty: 1 }] };
+    expect(characterChanges(before, swapped, names)).toEqual([
+      { label: "Carried items", before: "1", after: "1 (different items)" },
+    ]);
+    // the same items split into other stacks are not a change
+    const rewritten = {
+      ...before,
+      stash: [{ item: 7, qty: 1 }, { item: 7, qty: 1 }],
+    };
+    expect(characterChanges(before, rewritten, names)).toEqual([]);
   });
 });

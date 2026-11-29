@@ -1,21 +1,16 @@
 <script lang="ts">
-	// The Sandbox: MME's Char tab as a what-if editor. The saved-character bar on top, then the panels. It edits its
+	// The Sandbox: the character sheet as a what-if editor. The toolbar on top (the saved characters are the Characters list's), then the sheet. It edits its
 	// own character; the header's active character decides whether the rest of the app reads it.
+	import { Hint } from '$lib/components/ui/hint';
+	import { confirmer } from '$lib/confirm.svelte';
+	import { ErrorState } from '$lib/components/state';
 	import { api, type ClassRec, type Item, type Race } from '$lib/api';
-	import { exportUrl, isMmecName } from '$lib/character';
 	import { getSandboxStore, getActiveCharacter, openLastCharacter, rememberLastCharacter } from '$lib/character.svelte';
-	import { cardCls } from '../calc/styles';
+	import { Button } from '$lib/components/ui/button';
 	import { getOptionsStore } from '$lib/options.svelte';
 	import CombatDialog from './CombatDialog.svelte';
 	import { combatPrefill } from '$lib/handoff.svelte';
-	import BlessPanel from './BlessPanel.svelte';
-	import DerivedPanel from './DerivedPanel.svelte';
-	import EquipPanel from './EquipPanel.svelte';
-	import IdentityPanel from './IdentityPanel.svelte';
-	import ItemManagerPanel from './ItemManagerPanel.svelte';
-	import QuestPanel from './QuestPanel.svelte';
-	import StatsPanel from './StatsPanel.svelte';
-	import VitalsPanel from './VitalsPanel.svelte';
+	import SandboxSheet from './SandboxSheet.svelte';
 
 	const store = getSandboxStore();
 	const active = getActiveCharacter();
@@ -23,7 +18,6 @@
 	let races = $state.raw<Race[]>([]);
 	let items = $state.raw<Item[]>([]);
 	let loadError = $state<string>();
-	let picked = $state(store.storedName ?? '');
 
 	$effect(() => {
 		let alive = true;
@@ -44,12 +38,22 @@
 	});
 
 	async function openLast() {
-		const name = await openLastCharacter(store);
-		if (name) picked = name;
+		await openLastCharacter(store);
 	}
 	$effect(() => rememberLastCharacter(store.storedName));
 
 	const options = getOptionsStore();
+	// The options store's resets edit the active character, which is this sandbox only while no realm character
+	// is active; with one active they would clear its copy and leave the sandbox as it is.
+	const realmActive = $derived(active.choice.kind === 'realm');
+	const RESET_BLOCKED = 'Make the sandbox the active character first';
+	async function resetCharacter() {
+		await options.resetAllCharacterFields();
+	}
+	const COMBAT_HINT = 'Choose the attack, backstab and healing';
+	const COMBAT_BLOCKED = 'Pick a class and race first: the attacks depend on them';
+	const combatReady = $derived(store.doc.class !== null && store.doc.race !== null);
+	const combatLabel = $derived(`Combat${store.evaluated?.attack_name ? `: ${store.evaluated.attack_name}` : ''}`);
 	let combat = $state(false);
 	let combatGoto = $state<{ backstab?: number; spell?: number }>();
 	// a menu's "Set Combat Backstab Weapon" / "Set as Combat Attack/Heal Spell" opens the setup on that choice
@@ -59,23 +63,6 @@
 			combat = true;
 		}
 	});
-	let fileInput = $state<HTMLInputElement>();
-	let importNote = $state<string>();
-
-	async function importFile(file: File | undefined) {
-		importNote = undefined;
-		if (!file) return;
-		if (!isMmecName(file.name)) {
-			importNote = 'Pick an MMUD Explorer character file (.mmec).';
-			return;
-		}
-		let result = await store.importMmec(file);
-		if (result === 'exists' && confirm('A saved character with that name exists. Replace it?')) {
-			result = await store.importMmec(file, true);
-		}
-		if (result === 'ok') picked = store.storedName ?? '';
-		else if (result === 'exists') importNote = 'Not imported: that name is taken.';
-	}
 
 	const statusText = $derived(
 		store.nameProblem && store.doc.name !== ''
@@ -87,121 +74,59 @@
 </script>
 
 <div data-testid="sandbox-view">
-	{#if active.choice.kind === 'realm'}
-		<p class="bg-muted text-muted-foreground mb-3 flex flex-wrap items-center gap-2 rounded-md border px-3 py-1.5 text-sm" data-testid="sandbox-inactive">
-			The active character is a realm character, so the rest of the app is not reading this sandbox.
-			<button
-				type="button"
-				class="bg-secondary text-secondary-foreground h-7 rounded-md px-2 text-xs"
-				onclick={() => active.select({ kind: 'sandbox' })}
-				data-testid="sandbox-make-active">Make the sandbox active</button
-			>
-		</p>
-	{/if}
 	<div class="mb-3 flex flex-wrap items-center gap-2">
-		<select
-			bind:value={picked}
-			onchange={() => {
-				if (picked) void store.load(picked);
-			}}
-			aria-label="Saved characters"
-			data-testid="char-picker"
-			class="bg-background border-input h-8 rounded-md border px-2 text-sm"
-		>
-			<option value="">Saved characters ({store.saved.length})</option>
-			{#each store.saved as s (s.name)}<option value={s.name}>{s.name} (L{s.level})</option>{/each}
-		</select>
-		<button
-			type="button"
-			class="bg-secondary text-secondary-foreground h-8 rounded-md px-3 text-sm"
-			onclick={() => {
-				picked = '';
-				store.startNew();
-			}}
-			data-testid="char-new">New</button
-		>
-		<button
-			type="button"
-			class="border-input h-8 rounded-md border px-3 text-sm disabled:opacity-50"
+		<Button
+			variant="outline"
 			disabled={!store.storedName}
-			onclick={() => {
-				if (confirm(`Delete ${store.storedName}?`)) {
-					picked = '';
-					void store.remove();
-				}
+			onclick={async () => {
+				const ok = await confirmer.ask({ title: `Delete ${store.storedName}?`, confirmLabel: 'Delete', destructive: true });
+				if (ok) void store.remove();
 			}}
-			data-testid="char-delete">Delete</button
+			data-testid="char-delete">Delete</Button
 		>
-		<input
-			bind:this={fileInput}
-			type="file"
-			accept=".mmec"
-			class="hidden"
-			data-testid="char-import-input"
-			onchange={(e) => {
-				void importFile(e.currentTarget.files?.[0]);
-				e.currentTarget.value = '';
-			}}
-		/>
-		<button
-			type="button"
-			class="border-input h-8 rounded-md border px-3 text-sm"
-			onclick={() => fileInput?.click()}
-			data-testid="char-import">Import .mmec</button
-		>
-		{#if store.storedName}
-			<a
-				href={exportUrl(store.storedName)}
-				download
-				class="border-input inline-flex h-8 items-center rounded-md border px-3 text-sm"
-				data-testid="char-export">Export .mmec</a
-			>
+		<Button variant="outline" onclick={() => options.pasteCharacter()} data-testid="char-paste">Import from game text</Button>
+		{#if combatReady}
+			<Hint text={COMBAT_HINT}>
+				{#snippet children(props)}
+					<Button {...props} variant="outline" onclick={() => (combat = true)} data-testid="char-combat">{combatLabel}</Button>
+				{/snippet}
+			</Hint>
 		{:else}
-			<span
-				class="border-input text-muted-foreground inline-flex h-8 items-center rounded-md border px-3 text-sm opacity-50"
-				title="Save the character first"
-				data-testid="char-export-disabled">Export .mmec</span
-			>
+			<!-- as for the resets: the disabled button takes no pointer or focus, so the wrapper carries the reason -->
+			<Hint text={COMBAT_BLOCKED}>
+				{#snippet children(props)}
+					<span {...props} class="inline-flex rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50" data-testid="char-combat-why">
+						<Button variant="outline" disabled data-testid="char-combat">{combatLabel}</Button>
+					</span>
+				{/snippet}
+			</Hint>
 		{/if}
-		<button
-			type="button"
-			class="border-input h-8 rounded-md border px-3 text-sm"
-			onclick={() => options.pasteCharacter()}
-			data-testid="char-paste">Paste character</button
-		>
-		<button
-			type="button"
-			class="border-input h-8 rounded-md border px-3 text-sm disabled:opacity-50"
-			disabled={store.doc.class === null || store.doc.race === null}
-			title="Choose the attack, backstab and healing"
-			onclick={() => (combat = true)}
-			data-testid="char-combat"
-			>Combat{store.evaluated?.attack_name ? `: ${store.evaluated.attack_name}` : ''}</button
-		>
-		<span class="text-muted-foreground ml-auto text-xs" data-testid="char-status">{statusText}</span>
+		{#if realmActive}
+			<!-- a disabled Button takes no pointer events or focus, so the reason sits on a wrapper that takes both -->
+			<Hint text={RESET_BLOCKED}>
+				{#snippet children(props)}
+					<span {...props} class="inline-flex gap-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">{@render resets()}</span>
+				{/snippet}
+			</Hint>
+		{:else}
+			<span class="inline-flex gap-2">{@render resets()}</span>
+		{/if}
+		<!-- a live region, so "Saving..." and what follows it are heard as well as seen -->
+		<span role="status" aria-live="polite" class="text-muted-foreground ml-auto text-xs" data-testid="char-status">{statusText}</span>
 	</div>
 
-	{#if importNote}<p class="text-destructive mb-2 text-sm" data-testid="char-import-note">{importNote}</p>{/if}
-	{#if loadError}<p class="text-destructive mb-2 text-sm">{loadError}</p>{/if}
-	{#if store.saveError}<p class="text-destructive mb-2 text-sm" data-testid="char-save-error">{store.saveError}</p>{/if}
-	{#if store.evalError}<p class="text-destructive mb-2 text-sm" data-testid="char-eval-error">{store.evalError}</p>{/if}
+	{#if loadError}<ErrorState inline class="mb-2" error={loadError} />{/if}
+	{#if store.saveError}<ErrorState inline class="mb-2" error={store.saveError} testid="char-save-error" />{/if}
+	{#if store.evalError}<ErrorState inline class="mb-2" error={store.evalError} testid="char-eval-error" />{/if}
 
-	<div class="grid items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-		<section class={cardCls} aria-label="Identity and stats">
-			<IdentityPanel {store} {classes} {races} />
-			<div class="mt-4"><StatsPanel {store} /></div>
-		</section>
-		<section class={cardCls} aria-label="Vitals"><VitalsPanel {store} /></section>
-		<section class="{cardCls} flex flex-col gap-5" aria-label="Bless and quests">
-			<BlessPanel {store} />
-			<QuestPanel {store} />
-		</section>
-	</div>
-	<section class="{cardCls} mt-4" aria-label="Equipment"><EquipPanel {store} {items} /></section>
-	<section class="{cardCls} mt-4" aria-label="Item Manager"><ItemManagerPanel {store} {items} onpaste={() => options.pasteCharacter()} /></section>
-	<section class="{cardCls} mt-4" aria-label="Derived stats"><DerivedPanel ev={store.evaluated} /></section>
+	<SandboxSheet {store} {classes} {races} {items} />
 </div>
 
 {#if combat}
 	<CombatDialog {store} goto={combatGoto} onclose={() => ((combat = false), (combatGoto = undefined))} />
 {/if}
+
+{#snippet resets()}
+	<Button variant="outline" disabled={realmActive} onclick={() => void options.clearLearnedSpells()} data-testid="char-clear-spells">Clear learned spells</Button>
+	<Button variant="outline" disabled={realmActive} onclick={() => void resetCharacter()} data-testid="char-reset">Reset character</Button>
+{/snippet}

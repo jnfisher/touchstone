@@ -131,6 +131,49 @@ async fn poll_picks_up_changes_and_changes_the_etag() {
     assert_eq!(v["load_count"], 2);
 }
 
+#[tokio::test]
+async fn items_and_item_panes_carry_the_description() {
+    let fx = Fixture::new();
+    fx.writer
+        .execute(
+            "UPDATE items SET desc0 = ?1, desc3 = ?2 WHERE number = 7",
+            ["A plain test blade,", "made up for the tests."],
+        )
+        .unwrap();
+    add_item(&fx.writer, 8, "new charm");
+    assert!(fx.live.poll(&fx.state).unwrap());
+
+    let (status, _, body) = get(&fx, "/api/items").await;
+    assert_eq!(status, StatusCode::OK);
+    let items: Value = serde_json::from_slice(&body).unwrap();
+    let row = |n: i64| {
+        items
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|i| i["number"] == n)
+            .unwrap()
+    };
+    // Expected value from the silvermere loader's description(): the lines joined by a space.
+    assert_eq!(
+        row(7)["description"],
+        "A plain test blade, made up for the tests."
+    );
+    // A table row always has the key, so the web type needs no `undefined`.
+    assert!(row(8).as_object().unwrap().contains_key("description"));
+    assert!(row(8)["description"].is_null());
+
+    let (status, _, body) = get(&fx, "/api/detail/items/7").await;
+    assert_eq!(status, StatusCode::OK);
+    let pane: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(pane["description"], row(7)["description"]);
+
+    let (status, _, body) = get(&fx, "/api/detail/items/8").await;
+    assert_eq!(status, StatusCode::OK);
+    let pane: Value = serde_json::from_slice(&body).unwrap();
+    assert!(!pane.as_object().unwrap().contains_key("description"));
+}
+
 async fn post_reload(app: axum::Router) -> (StatusCode, Value) {
     let res = app
         .oneshot(Request::post("/api/reload").body(Body::empty()).unwrap())

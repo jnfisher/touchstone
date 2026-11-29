@@ -2,7 +2,8 @@
 	// A searchable combobox for one equipment or bless slot: type to narrow, arrows and Enter pick,
 	// and a "none" row clears the slot.
 	import { filterChoices, type ItemChoice } from '$lib/character';
-	import { inputCls, labelCls } from '../calc/styles';
+	import { Input } from '$lib/components/ui/input';
+	import { labelCls } from '../calc/styles';
 
 	let {
 		choices,
@@ -67,7 +68,7 @@
 
 <div class="relative flex flex-col gap-1">
 	<span class={labelCls}>{label}</span>
-	<input
+	<Input
 		type="text"
 		role="combobox"
 		aria-expanded={open}
@@ -89,7 +90,7 @@
 		data-testid={testid}
 		data-flagged={flagged}
 		data-item={hover && !open && value > 0 ? value : undefined}
-		class="{inputCls} {flagged ? 'border-destructive text-destructive' : ''}"
+		class={flagged ? 'border-destructive text-destructive' : ''}
 	/>
 	{#if open}
 		<ul

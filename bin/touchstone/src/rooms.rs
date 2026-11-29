@@ -69,6 +69,7 @@ fn ref_target(text: &str, tag: &str) -> Option<Target> {
             table,
             number,
             key: None,
+            section: None,
         })
     };
     let room = || {
@@ -76,6 +77,7 @@ fn ref_target(text: &str, tag: &str) -> Option<Target> {
             table: "rooms",
             number: 0,
             key: Some(tag.trim().to_owned()),
+            section: None,
         })
     };
     let starts = |p: &str| text.starts_with(p);
@@ -97,11 +99,59 @@ fn ref_target(text: &str, tag: &str) -> Option<Target> {
     }
 }
 
+/// The kind of a reference row, read from the start of its text (the first prefix that matches),
+/// so the page can group rows without testing text itself.
+fn ref_group(text: &str) -> &'static str {
+    const GROUPS: &[(&str, &str)] = &[
+        ("Monster", "monsters"),
+        ("Summon", "monsters"),
+        ("NPC", "npcs"),
+        ("Item", "items"),
+        ("Spell", "spells"),
+        ("Casts", "spells"),
+        ("Shop", "shops"),
+        ("Lair", "lairs"),
+        ("Room", "rooms"),
+        ("Group", "rooms"),
+        ("Teleport", "rooms"),
+        ("Action", "rooms"),
+        ("Command", "commands"),
+        ("cmd", "commands"),
+        ("Textblock", "scripts"),
+        ("Execute", "scripts"),
+        ("Greet", "scripts"),
+    ];
+    GROUPS
+        .iter()
+        .find(|(p, _)| text.starts_with(p))
+        .map_or("other", |(_, g)| g)
+}
+
+/// The row's text without the leading word, only where the group's heading already says it.
+fn ref_label(text: &str) -> String {
+    const DROPPED: [&str; 7] = [
+        "Monster: ",
+        "NPC: ",
+        "Item: ",
+        "Spell: ",
+        "Shop: ",
+        "Lair: ",
+        "Command: ",
+    ];
+    DROPPED
+        .iter()
+        .find_map(|p| text.strip_prefix(p))
+        .unwrap_or(text)
+        .to_owned()
+}
+
 #[derive(Debug, Serialize)]
 struct RefJson {
     text: String,
     tag: String,
     target: Option<Target>,
+    group: &'static str,
+    label: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -230,8 +280,14 @@ pub async fn room_route(
                 .into_iter()
                 .map(|x| {
                     let tag = x.tag.text();
+                    let mut target = ref_target(&x.text, &tag);
+                    if let Some(t) = target.as_mut() {
+                        crate::panes::with_section(world, t);
+                    }
                     RefJson {
-                        target: ref_target(&x.text, &tag),
+                        target,
+                        group: ref_group(&x.text),
+                        label: ref_label(&x.text),
                         text: x.text,
                         tag,
                     }

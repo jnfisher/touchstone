@@ -40,7 +40,7 @@ async fn main() -> anyhow::Result<()> {
             {
                 eprintln!(
                     "touchstone: reload_interval_secs is ignored: game data reloads only when \
-                     asked (the refresh button, or POST /api/reload)"
+                     asked (Reload game data in the web UI, or POST /api/reload)"
                 );
             }
             let addr = bind.unwrap_or(cfg.bind);

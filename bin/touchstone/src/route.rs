@@ -62,10 +62,13 @@ impl RouteDialog {
     }
 }
 
-/// `nRouteWaypointInterval` (below 1 means 25) and `bHideRecordNumbers`.
+/// MME's default `nRouteWaypointInterval`. MME's Settings window can change it; touchstone has no
+/// such setting, so every route list is the one MME prints out of the box.
+pub(crate) const ROUTE_WAYPOINT_INTERVAL: i32 = 25;
+
+/// `bHideRecordNumbers`.
 #[derive(Debug, Clone, Copy)]
 pub struct RouteOptions {
-    pub waypoint_interval: i32,
     pub hide_record_numbers: bool,
 }
 
@@ -213,13 +216,9 @@ fn group_thousands(n: i32) -> String {
 }
 
 /// `ShowRouteResults`: the `Step` / `Location` rows of a route, with a row wherever an action happens and one every
-/// `waypoint_interval` steps in between.
+/// `ROUTE_WAYPOINT_INTERVAL` steps in between.
 fn route_rows(world: &World, route: &Route, opts: RouteOptions) -> Vec<RouteRow> {
-    let interval = if opts.waypoint_interval < 1 {
-        25
-    } else {
-        opts.waypoint_interval
-    };
+    let interval = ROUTE_WAYPOINT_INTERVAL;
     let n = route.n_steps;
     let mut rows: Vec<RouteRow> = Vec::new();
     let mut push = |step: i32, map: i32, room: i32, text: String| {
@@ -401,7 +400,6 @@ pub async fn route_route(
         _ => return Err(bad("give a monster, or a map and a room")),
     };
     let opts = RouteOptions {
-        waypoint_interval: state.settings().map_or(25, |s| s.route_waypoint_interval),
         hide_record_numbers: req
             .hide_record_numbers
             .unwrap_or_else(|| state.hide_record_numbers()),

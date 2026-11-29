@@ -98,7 +98,7 @@ export const cormac = {
 			"id": 30,
 			"kind": "worn",
 			"name": "skullcap",
-			"reason": "MME holds one item in its Head slot, which already has silvery skullcap"
+			"reason": "the Head slot holds one item and already has silvery skullcap"
 		}
 	],
 	"differs": 1,
@@ -144,7 +144,7 @@ export const cormac = {
 				107,
 				152
 			],
-			"tolerance": "inside MME's min to max range",
+			"tolerance": "inside the class and level's min to max range",
 			"touchstone": 130.0
 		},
 		{

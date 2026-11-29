@@ -1,17 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { onMount, untrack } from 'svelte';
-	import { api, type Item, type Shop, type Spell, type TableName, type TableTypes } from '$lib/api';
-	import ClassRaceBuilder from '$lib/components/ClassRaceBuilder.svelte';
-	import DetailPane from '$lib/components/DetailPane.svelte';
-	import DamageQuestion from '$lib/components/DamageQuestion.svelte';
+	import { page } from '$app/state';
+	import { onDestroy, onMount, untrack } from 'svelte';
+	import { api, type TableName, type TableTypes } from '$lib/api';
+	import { DetailView } from '$lib/components/detail';
+	import { clipLines, compareAction, copyAction, copyActionId, copyPaneText, openHrefFor, roomListOf } from '$lib/components/detail/host';
+	import MonsterParty from '$lib/components/MonsterParty.svelte';
 	import MonsterStatus from '$lib/components/MonsterStatus.svelte';
-	import MonsterFilters from '$lib/components/MonsterFilters.svelte';
 	import ProfileModelNotice from '$lib/components/ProfileModelNotice.svelte';
-	import SpellFilters from '$lib/components/SpellFilters.svelte';
-	import ExpTable from '$lib/components/ExpTable.svelte';
-	import ShopControls from '$lib/components/ShopControls.svelte';
-	import SpellEffect from '$lib/components/SpellEffect.svelte';
 	import RowContextMenu from '$lib/components/RowContextMenu.svelte';
 	import SplitPane from '$lib/components/SplitPane.svelte';
 	import { buildMenu, type ActionId, type MenuList } from '$lib/contextmenu';
@@ -21,15 +17,16 @@
 	import { getSettingsStore } from '$lib/settings.svelte';
 	import { getCompareStore } from '$lib/compare.svelte';
 	import { COMPARE_KINDS, type CompareKind } from '$lib/compare';
-	import { linkFor, paneBody, paneClient, paneKind, type Pane, type RefTarget } from '$lib/detail';
-	import { evaluateBody, evaluateClient, toColDefs as evalColDefs, type EvalRow, type EvalTable } from '$lib/evaluate';
+	import { paneBody, paneClient, paneKind, type Pane, type RefTarget } from '$lib/detail';
+	import { evaluateBody, evaluateClient, hasSortColumn, toColDefs as evalColDefs, type EvalRow, type EvalTable } from '$lib/evaluate';
 	import { getGlobalFilterStore } from '$lib/globalfilter.svelte';
 	import { getMonsterFilterStore } from '$lib/monsters.svelte';
-	import { filterReset, roomsView, selection, shopView, spellBar, spellFilters } from '$lib/explorer-state.svelte';
-	import { dialogs } from '$lib/dialogs.svelte';
-	import { chestRows, spellBarOptions, spellFilterOptions, spellOptionsEnabled } from '$lib/spelltools';
+	import { filterReset, roomsView, shopView } from '$lib/explorer-state.svelte';
+	import { characterCharm, effectiveCharm } from '$lib/shopdetail';
 	import { getDamageStore } from '$lib/monsterdamage.svelte';
-	import { damageWho, type DamagePrompt } from '$lib/monsterdamage';
+	import { damageWho, promptAction, promptId, triedAfter, type DamagePrompt } from '$lib/monsterdamage';
+	import { DEFAULT_CONTROLS } from '$lib/monsters';
+	import { monsterFilterControls } from '$lib/monsterfilters';
 	import {
 		buildLookups,
 		listRows,
@@ -39,44 +36,137 @@
 	} from '$lib/explorers';
 	import { openRoute } from '$lib/routeactions.svelte';
 	import { getOptionsStore } from '$lib/options.svelte';
-	import { isRoomList } from '$lib/rooms';
+	import { Button } from '$lib/components/ui/button';
+	import { Chip } from '$lib/components/ui/chip';
+	import { pathForTarget } from '$lib/follow';
 	import { toColDefs } from '$lib/grid/columns';
 	import DataGrid from '$lib/grid/DataGrid.svelte';
+	import { PARAM, formatSorts, parseSorts, readInt, readText, type SortSpec } from '$lib/urlstate';
+	import { query } from '$lib/urlstate.svelte';
+	import {
+		FilterBar,
+		UsableBy,
+		activeCount,
+		clearAll,
+		fromQuery,
+		ownParams,
+		setValue,
+		toQuery,
+		type FilterOption,
+		type FilterValues
+	} from '$lib/components/filter';
+	import { EmptyState, ErrorState, LoadingState } from '$lib/components/state';
+	import { buildFailed, listEmpty, pickOne, RECORD_NOUN } from '$lib/states';
+	import { isFiltering } from '$lib/globalfilter';
+	import { AHEAD, listFiltersFor, withAhead } from '$lib/listfilters';
 
 	type Row = TableTypes[TableName];
 	let {
 		explorer,
-		title,
-		list
+		title
 	}: {
 		explorer: AnyExplorer;
 		title: string;
-		/**
-		 * The Compare tab's list: show exactly these records in this order (the explorer's rows for them, no
-		 * filter), with Remove and Clear in place of "Add to compare".
-		 */
-		list?: { numbers: number[]; onRemove: (index: number) => void; onClear: () => void };
 	} = $props();
 
 	let table = $state.raw<Row[]>();
 	let nmr = $state(0);
 	let lookups = $state.raw<Lookups>();
 	let error = $state<string>();
-	let search = $state('');
+	// What the list shows is in its address: the quick search, the sort and the selected row. This page's own
+	// state leads (the box, the grid and the panel answer the key or click at once) and the address follows a
+	// moment later; the address is copied back only when it changes for another reason (Back, Forward, a link
+	// to this list), which is when the page is not in the middle of writing it.
+	const urlSearch = $derived(readText(page.url.searchParams, PARAM.search));
+	let search = $state(untrack(() => urlSearch));
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
+	function stopSearchTimer() {
+		clearTimeout(searchTimer);
+		searchTimer = undefined;
+	}
+	function typed(text: string) {
+		search = text;
+		// one write when the typing pauses, not one for every letter
+		stopSearchTimer();
+		searchTimer = setTimeout(() => {
+			searchTimer = undefined;
+			query.set({ [PARAM.search]: search });
+		}, 200);
+	}
+	// not written on the way out: the text would land in the address of the page that comes next
+	onDestroy(stopSearchTimer);
 	$effect(() => {
-		if (filterReset.epoch > 0) search = '';
+		const q = urlSearch;
+		untrack(() => {
+			if (searchTimer === undefined && !query.writing && search !== q) search = q;
+		});
+	});
+	// The filter bar's "Clear all". Only a reset made while this list is open counts: the epoch stays above 0 for good,
+	// and acting on it at start would wipe the search and sort of an address the user has just come back to.
+	const seenReset = untrack(() => filterReset.epoch);
+	$effect(() => {
+		if (filterReset.epoch === seenReset) return;
+		untrack(() => {
+			search = '';
+			stopSearchTimer();
+			query.set({ [PARAM.search]: null, [PARAM.sort]: null });
+		});
 	});
 	let shown = $state(0);
 	let gridWidth = $state<number>();
 	let detailHidden = $state(false);
+	// A phone shows the detail as a sheet; it opens on a tap, not on a selection restored from the address.
+	let detailOpen = $state(false);
 
 	// Each table is fetched when its tab first opens (rooms alone is several MB) and cached by the
 	// API client, so coming back to a tab is instant.
 	const store = getCharacterStore();
 	const settings = getSettingsStore();
-	onMount(async () => {
-		void settings.load();
-		void openLastCharacter(store);
+	const monsterBoxes = getMonsterFilterStore();
+
+	// The list's filter bar. Its values live in the address under each def's `param`, beside `q`, `sort` and
+	// `sel`, and follow the same rule as the search: this page's values lead, the address is copied back only
+	// when it changed for another reason.
+	const spec = $derived(listFiltersFor(explorer.slug));
+	let abilities = $state.raw<FilterOption[]>([]);
+	// Names carry their record numbers unless the Settings window hides them, so ask again after a save.
+	$effect(() => {
+		if (!spec?.abilities) return;
+		void settings.current.hide_record_numbers;
+		api.abilityList().then(
+			(a) => (abilities = a.map((x) => ({ value: String(x.number), label: x.name }))),
+			() => {}
+		);
+	});
+	const defs = $derived(spec ? [...spec.defs({ abilities }), ...(spec.usableBy ? [AHEAD] : [])] : []);
+	// compared as the address spells them, so the echo of the list's own write changes nothing
+	const sameValues = (a: FilterValues, b: FilterValues) =>
+		JSON.stringify(toQuery(defs, a)) === JSON.stringify(toQuery(defs, b));
+	const urlValues = $derived(fromQuery(defs, (p) => query.params.get(p)));
+	let values = $state.raw<FilterValues>(untrack(() => urlValues));
+	// The monster boxes are read from the store by the pane and the damage calculation as well as by the list, so
+	// every change of the values is written through to it.
+	function writeMonsterBoxes(v: FilterValues) {
+		if (explorer.slug === 'monsters') monsterBoxes.applyFilters(monsterFilterControls(v));
+	}
+	untrack(() => writeMonsterBoxes(values));
+	$effect(() => {
+		const v = urlValues;
+		untrack(() => {
+			if (!query.writing && !sameValues(values, v)) {
+				values = v;
+				writeMonsterBoxes(v);
+			}
+		});
+	});
+	function changeValues(next: FilterValues) {
+		values = next;
+		writeMonsterBoxes(next);
+		query.set({ ...Object.fromEntries(ownParams(defs).map((p) => [p, null])), ...toQuery(defs, next) });
+	}
+	const ahead = $derived(spec?.usableBy ? Number(values.ahead ?? 0) : 0);
+	async function load() {
+		error = undefined;
 		try {
 			const info = await api.info();
 			nmr = parseNmr(info.version.nmr_version);
@@ -88,18 +178,30 @@
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		}
+	}
+	onMount(() => {
+		void settings.load();
+		void openLastCharacter(store);
+		void load();
 	});
 
 	const computedTab = $derived(explorer.computed);
 	const rows = $derived(table && !computedTab ? listRows(explorer, table, { nmr }) : []);
 	const columnDefs = $derived(toColDefs(explorer.columns, explorer.defaultSort));
 	const slug = $derived(explorer.slug);
-	const selKey = $derived(list ? `compare:${slug}` : slug);
-	const selectedRaw = $derived(selection.get(selKey));
-	// A compare list always has a row selected, as MME clicks the first one after a change.
-	const selectedId = $derived(
-		list && !list.numbers.includes(Number(selectedRaw)) ? list.numbers[0] : selectedRaw
-	);
+	const urlSel = $derived(readInt(page.url.searchParams, PARAM.selected));
+	let picked = $state<number | undefined>(untrack(() => urlSel));
+	$effect(() => {
+		const n = urlSel;
+		untrack(() => {
+			if (!query.writing) picked = n;
+		});
+	});
+	function select(n: number) {
+		picked = n;
+		query.set({ [PARAM.selected]: n });
+	}
+	const selectedId = $derived(picked);
 	const compareKind = $derived(
 		(COMPARE_KINDS as readonly string[]).includes(slug) ? (slug as CompareKind) : undefined
 	);
@@ -108,39 +210,60 @@
 	// The server builds these lists (MME's columns and cells for the current character). The
 	// character store is shared with the Character tab; edits re-fetch after a short pause.
 	const bar = getGlobalFilterStore();
-	const monsterBoxes = getMonsterFilterStore();
 	const options = getOptionsStore();
 	const damage = getDamageStore();
 	// MME clears the calculated monster damage when a character is loaded or pasted
 	$effect(() => {
 		const token = store.replaceEpoch;
-		if (slug === 'monsters' && !list) void damage.characterChanged(token);
+		if (slug === 'monsters') void damage.characterChanged(token);
 	});
-	// FilterMonsters' "calculate the monster damage first?" question, while the list waits for the answer
-	let question = $state<DamagePrompt>();
-	async function answer(a: 'yes' | 'no' | 'cancel') {
-		const q = question;
-		question = undefined;
-		if (!q || a === 'cancel') return;
-		if (a === 'yes' && (await damage.calculate(store.doc, q.mode, monsterBoxes.controls.party, damageWho(q.mode, store.doc.name, monsterBoxes.partyNames)))) return;
+	// Where FilterMonsters would ask "calculate the monster damage first?", the list calculates. Plain, not state:
+	// only the next prompt reads it. A run that could not start, failed or was cancelled is MME's "No", so the
+	// same question is acted on once.
+	let tried: string | undefined;
+	let seenHandClears = untrack(() => damage.handClears);
+	async function calculateFirst(q: DamagePrompt) {
+		// a run is under way: it bumps damage.version when it ends and the list asks again
+		if (damage.busy) return;
+		if (promptAction(q, tried) === 'calculate') {
+			const id = promptId(q);
+			tried = id;
+			const who = damageWho(q.mode, store.doc.name, monsterBoxes.partyNames);
+			const stored = await damage.calculate(store.doc, q.mode, monsterBoxes.controls.party, who);
+			tried = triedAfter(stored, id);
+			if (stored) return;
+		}
 		await damage.dismiss(q);
 	}
 	let evaluated = $state.raw<{ tab: string; table: EvalTable }>();
 	let evalError = $state<string>();
 	const payload = $derived(evaluated && evaluated.tab === computedTab ? evaluated.table : undefined);
-	type KeyedRow = EvalRow & { key?: string };
-	// A saved list can hold a record twice; the grid needs a distinct id for each row.
-	const evalRows = $derived.by((): KeyedRow[] => {
-		const rows = payload?.rows ?? [];
-		if (!list) return rows;
-		const seen = new Map<number, number>();
-		return rows.map((r) => {
-			const k = seen.get(r.number) ?? 0;
-			seen.set(r.number, k + 1);
-			return { ...r, key: k === 0 ? String(r.number) : `${r.number}#${k}` };
+	const evalRows = $derived(payload?.rows ?? []);
+	// The sort as a string first: the address changes with every selected row, and a new list of sorts each
+	// time would rebuild the grid's columns each time.
+	const sortText = $derived(readText(page.url.searchParams, PARAM.sort));
+	const sorts = $derived(parseSorts(sortText));
+	// Counts the header sorts the address could not take, so the columns are applied again (see `sorted`).
+	let resort = $state(0);
+	const evalDefs = $derived.by(() => {
+		void resort;
+		if (!payload || !computedTab) return [];
+		// a column the list does not have (an old link, a column an option took away) sorts nothing
+		const table = payload;
+		const known = sorts.filter((s) => hasSortColumn(table, s.col));
+		return evalColDefs(computedTab, payload.columns, known.length ? known : explorer.defaultSort, {
+			hideNumbers: settings.current.hide_record_numbers,
+			table: payload
 		});
 	});
-	const evalDefs = $derived(payload ? evalColDefs(payload.columns, explorer.defaultSort) : []);
+	function sorted(s: SortSpec[]) {
+		const text = formatSorts(s, explorer.defaultSort);
+		// The address is what a reload brings back. A sort it cannot say (a fourth column) leaves it as it
+		// was, and nothing would then put the grid back to what it says: the list would show one order now
+		// and another after a reload.
+		if ((text ?? '') === sortText) resort++;
+		query.set({ [PARAM.sort]: text });
+	}
 	$effect(() => {
 		const tab = computedTab;
 		void monsterBoxes.reachRev;
@@ -151,20 +274,23 @@
 		const isMonsters = tab === 'monsters';
 		// a calculation or clear changes what the list shows
 		if (isMonsters) void damage.version;
+		// the first list after a Clear by hand shows the cleared damage; the next change of the inputs asks again
+		const handClears = isMonsters ? damage.handClears : seenHandClears;
+		const ask = handClears === seenHandClears;
+		seenHandClears = handClears;
 		const body = evaluateBody(
 			$state.snapshot(store.doc),
 			$state.snapshot(bar.filter),
 			{
 				...(isMonsters
-					? { monsters: { ...$state.snapshot(monsterBoxes.controls), ...(list ? {} : { ask_damage: true }) } }
+					? { monsters: { ...$state.snapshot(monsterBoxes.controls), ask_damage: ask } }
 					: {}),
-				...(list ? { numbers: $state.snapshot(list.numbers) } : {}),
-				...(slug === 'spells' && !list ? spellBarOptions($state.snapshot(spellBar)) : {}),
-				...(slug === 'spells' && !list ? spellFilterOptions($state.snapshot(spellFilters)) : {}),
+				...(spec ? spec.options(values) : {}),
 				// "Set Weapon/Spell Combat Calc. to Mob" from the monsters' menu
 				...vsMobOptions(slug)
 			},
-			isMonsters
+			isMonsters,
+			ahead
 		);
 		const ctl = new AbortController();
 		const timer = setTimeout(
@@ -173,11 +299,10 @@
 					const t = await evaluateClient.evaluate(tab, body, ctl.signal);
 					evalError = undefined;
 					if (t.prompt) {
-						// MME stops here and leaves the list as it was until the question is answered
-						question = t.prompt;
+						// MME stops here and leaves the list as it was; the calculation (or the dismissal) asks again
+						void calculateFirst(t.prompt);
 						return;
 					}
-					question = undefined;
 					evaluated = { tab, table: t };
 				} catch (e) {
 					if (!ctl.signal.aborted) evalError = e instanceof Error ? e.message : String(e);
@@ -203,9 +328,11 @@
 	// global filter. Shop prices follow the charm box; edits re-fetch after a short pause.
 	const kind = $derived(paneKind(slug));
 	const isShops = $derived(slug === 'shops');
+	const shopCharm = $derived(effectiveCharm(shopView.charm, characterCharm(store.evaluated)));
 	let pane = $state.raw<Pane>();
 	let paneError = $state<string>();
-	let compare = $state(true);
+	// whether the body last sent carried a character: the view marks requirements met or unmet only then
+	let paneHasCharacter = $state(false);
 	$effect(() => {
 		const k = kind;
 		void monsterBoxes.reachRev;
@@ -216,15 +343,13 @@
 			return;
 		}
 		if (k === 'monsters') void damage.version;
-		const showSell = isShops && shopView.selling;
-		const charm = isShops ? (shopView.buying || shopView.selling ? shopView.charm : 0) : undefined;
 		const body = paneBody($state.snapshot(store.doc), $state.snapshot(bar.filter), {
-			charm,
-			showSell,
+			charm: isShops ? shopCharm : undefined,
 			shopsFirst: k === 'items' && settings.current.shops_first,
 			options: k === 'monsters' ? { monsters: $state.snapshot(monsterBoxes.controls) } : undefined,
 			keepCharacter: k === 'monsters'
 		});
+		paneHasCharacter = body.character !== undefined;
 		const ctl = new AbortController();
 		const timer = setTimeout(
 			async () => {
@@ -247,41 +372,43 @@
 	const livePane = $derived(pane && pane.kind === kind && pane.number === Number(selectedId) ? pane : undefined);
 
 	// ---- the right-click menu (PopUp*Menu) ----
-	const actions = createMenuActions();
+	const menuActions = createMenuActions();
 	let ctx = $state.raw<MenuTarget>();
-	const LIST_OF: Record<string, [MenuList, MenuList]> = {
-		weapons: ['weapons', 'weaponCompare'],
-		armour: ['armour', 'armourCompare'],
-		spells: ['spells', 'spellCompare'],
-		monsters: ['monsters', 'monsterCompare'],
-		shops: ['shops', 'shops'],
-		items: ['otherItems', 'otherItems'],
-		races: ['races', 'races'],
-		classes: ['classes', 'classes']
+	const LIST_OF: Record<string, MenuList> = {
+		weapons: 'weapons',
+		armour: 'armour',
+		spells: 'spells',
+		monsters: 'monsters',
+		shops: 'shops',
+		items: 'otherItems',
+		races: 'races',
+		classes: 'classes'
 	};
-	const LOC_OF: Record<string, [MenuList, MenuList]> = {
-		weapons: ['weaponLoc', 'weaponCompareLoc'],
-		armour: ['armourLoc', 'armourCompareLoc'],
-		spells: ['spellLoc', 'spellCompareLoc'],
-		shops: ['shopLoc', 'shopLoc'],
-		items: ['otherItemLoc', 'otherItemLoc'],
-		monsters: ['monsterDetail', 'monsterCompareLoc']
+	const LOC_OF: Record<string, MenuList> = {
+		weapons: 'weaponLoc',
+		armour: 'armourLoc',
+		spells: 'spellLoc',
+		shops: 'shopLoc',
+		items: 'otherItemLoc',
+		monsters: 'monsterDetail'
 	};
-	const pick = (m: Record<string, [MenuList, MenuList]>) => m[slug]?.[list ? 1 : 0];
 	const val = (t: string | undefined) => Number.parseFloat(t ?? '') || 0;
 
-	function rowMenu(row: EvalRow) {
-		const l = pick(LIST_OF);
-		if (!l) return;
+	function rowTarget(row: EvalRow): MenuTarget | undefined {
+		const l = LIST_OF[slug];
+		if (!l) return undefined;
 		const cells = row.cells.map((c) => c.text);
-		ctx = {
+		return {
 			list: l,
 			number: row.number,
 			columns: payload?.columns.map((c) => c.header),
 			cells,
-			shop: isShops ? { charm: shopView.buying || shopView.selling ? shopView.charm : 0, showSell: shopView.selling } : undefined,
+			shop: isShops ? { charm: shopCharm, showSell: false } : undefined,
 			lairStats: slug === 'monsters' && nmr >= 1.83 && monsterBoxes.controls.lair && val(cells[2]) === 0 && val(cells[12]) > 0
 		};
+	}
+	function rowMenu(row: EvalRow) {
+		ctx = rowTarget(row);
 	}
 
 	function paneMenu(e: { part: 'line' | 'shopLine' | 'ref'; index: number }) {
@@ -290,7 +417,7 @@
 		const base = { columns: undefined, number: 0 };
 		if (e.part === 'ref') {
 			const r = p.references[e.index];
-			const l = pick(LOC_OF);
+			const l = LOC_OF[slug];
 			if (!r || !l) return;
 			ctx = {
 				...base,
@@ -304,244 +431,191 @@
 			if (!ln) return;
 			ctx = {
 				...base,
-				list: list ? 'monsterCompareLoc' : 'monsterDetail',
+				list: 'monsterDetail',
 				number: Number(selectedId),
 				cells: [ln.label, ...ln.cells.map((c) => c.text)],
-				lines: p.lines?.map((x) => ({ text: x.label, subs: x.cells.map((c) => c.text) })),
+				lines: p.lines && clipLines(p.lines),
 				line: ln.target ? { kind: ln.target.table === 'rooms' ? 'room' : ln.target.table.replace(/s$/, ''), number: ln.target.number, tag: ln.cells[0]?.tag } : undefined
-			};
-		} else {
-			const stock = (selected as Shop | undefined)?.stock?.filter((x) => x.item !== 0) ?? [];
-			const row = p.rows.filter((x) => x.kind === 'shop_line')[e.index];
-			const slot = stock[e.index];
-			if (!row) return;
-			ctx = {
-				...base,
-				list: 'shopDetail',
-				number: slot?.item ?? 0,
-				columns: ['#', 'Name', 'Max', 'Regen', 'Cost'],
-				cells: [String(slot?.item ?? ''), row.label, String(slot?.max ?? ''), '', row.value]
 			};
 		}
 	}
 
 	const menuItems = $derived(ctx ? buildMenu({ list: ctx.list, lairStats: ctx.lairStats, autoCalcDamage: true }) : []);
 
-	async function runMenu(id: ActionId) {
-		const t = ctx;
-		if (!t) return undefined;
+	async function runFor(t: MenuTarget, id: ActionId) {
 		const p = livePane;
 		// the pane belongs to the selected record: use it when it is the row's
-		const mine = p && t.number === p.number && t.list === (pick(LIST_OF) ?? t.list);
+		const mine = p && t.number === p.number && t.list === (LIST_OF[slug] ?? t.list);
 		const full: MenuTarget = mine
 			? {
 					...t,
 					detail: t.detail ?? p.text,
 					references: p.references.map((r) => ({ text: r.text, subs: r.cells.map((c) => c.text) })),
-					lines: t.lines ?? p.lines?.map((x) => ({ text: x.label, subs: x.cells.map((c) => c.text) }))
+					lines: t.lines ?? (p.lines && clipLines(p.lines))
 				}
 			: t;
-		return actions.run(id, full);
+		return menuActions.run(id, full);
 	}
+	async function runMenu(id: ActionId) {
+		const t = ctx;
+		if (!t) return undefined;
+		return runFor(t, id);
+	}
+	// The action row's "Copy details" is the list menu's copy of the selected row, so the two copy the same
+	// text; a record with no row of a server-built list copies the pane's MME text.
+	async function copySelected() {
+		const row = evalRows.find((r) => r.number === Number(selectedId));
+		const target = row ? rowTarget(row) : undefined;
+		if (target) return runFor(target, copyActionId(target.list));
+		return copyPaneText(livePane?.text ?? '');
+	}
+	const hostActions = $derived.by(() => {
+		const out = [copyAction(copySelected)];
+		const n = Number(selectedId);
+		if (compareKind && n > 0) {
+			const k = compareKind;
+			out.push(compareAction(cmp.has(k, n), () => menuActions.addToCompare(k, n, true)));
+		}
+		return out;
+	});
 	const vsNote = $derived(
 		slug === 'weapons' ? vsMob.weapons : slug === 'spells' ? vsMob.spells : undefined
 	);
 
-	let itemIndex = $state.raw<Map<number, Item>>();
-	async function follow(r: { target: RefTarget | null; text?: string; label?: string; cells?: { text: string }[] }) {
-		if (!r.target) return;
-		if (r.target.table === 'rooms' && r.target.key && isRoomList(r.target.key)) {
-			// GotoLocation -> ShowRoomCmdRoomList: the row's text (its first sub-item's when it has one) and percent
-			const withCells = (r.cells?.length ?? 0) > 0;
-			roomsView.list = { key: r.target.key, rowText: withCells ? r.cells![0].text : (r.text ?? ''), percent: withCells ? (r.text ?? '').trim() : '' };
-			selection.set('rooms', r.target.key);
+	// A target with an address is a real link; this is a list of rooms (GotoLocation -> ShowRoomCmdRoomList,
+	// captioned from the reference row) or a target the server gave no section.
+	async function followUnlinked(t: RefTarget, from?: { label: string; chance: string }) {
+		const rooms = roomListOf(t, from);
+		if (rooms) {
+			roomsView.list = rooms;
 			void goto('/rooms');
 			return;
 		}
-		let items = itemIndex;
-		if (r.target.table === 'items' && !items) {
-			items = itemIndex = new Map((await api.table('items')).map((i) => [i.number, i]));
-		}
-		const to = linkFor(r.target, items);
-		if (!to) return;
-		selection.set(to.slug, to.id);
-		void goto(`/${to.slug}`);
+		const to = await pathForTarget(t);
+		if (to) void goto(to);
 	}
-	// The Items tab's chest button (cmdSundryChests): enabled for a container; the contents list opens as a dialog.
-	const isChest = $derived(slug === 'items' && !list && selected !== undefined && (selected as Item).item_type === 8);
-	async function chests() {
-		const n = Number(selectedId);
-		const out = await api.itemChest(n);
-		if (out.message) chestNote = out.message;
-		else if (out.rows.length === 0) chestNote = 'Nothing.';
-		else {
-			chestNote = '';
-			dialogs.showResults({
-				title: `Chest contents: ${(selected as Item).name} (${n})`,
-				columns: ['Chance', 'Item'],
-				rows: chestRows(out)
-			});
-		}
+	// A list with no rows says why: the search and the bar's filters (or Usable by) hid them all, or there are none.
+	const barFiltered = $derived(search !== '' || activeCount(defs, values) > 0);
+	const usableFiltered = $derived(!!spec?.usableBy && isFiltering(bar.filter, store.doc));
+	function clearFilters(clearGrid: () => void) {
+		changeValues(clearAll(defs, values));
+		clearGrid();
+		// the same as the bar's "Clear all": the search and the sort go too
+		filterReset.epoch++;
 	}
-	let chestNote = $state('');
-	$effect(() => {
-		void selectedId;
-		chestNote = '';
-	});
-	const enabledBoxes = $derived(spellOptionsEnabled(spellBar.calcCombat));
-	const shopNote = $derived(
-		!isShops || !livePane?.charm_label ? '' : livePane.charm_label
+	const facetCounts = $derived(
+		Object.fromEntries(Object.entries(spec?.facets ?? {}).map(([id, key]) => [id, payload?.facets?.[key]]))
 	);
 </script>
 
+{#snippet empty({ filtered, clear }: { filtered: boolean; clear: () => void })}
+	{@const own = filtered || barFiltered}
+	<EmptyState {...listEmpty(title.toLowerCase(), own || usableFiltered)} testid="list-empty">
+		{#if own}
+			<Button variant="outline" size="sm" data-testid="list-empty-clear" onclick={() => clearFilters(clear)}>Clear filters</Button>
+		{/if}
+	</EmptyState>
+{/snippet}
+
 <div class="flex h-full min-h-0 flex-col gap-2">
-	<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-		<h2 class="text-base font-semibold" data-testid="title">{payload?.filtered ? `*${title}*` : title}</h2>
-		<span class="text-muted-foreground text-sm tabular-nums" data-testid="count">
-			{#if table && (!computedTab || payload)}{shown.toLocaleString('en-US')} of {total.toLocaleString('en-US')}{/if}
-		</span>
-		<input
-			type="search"
-			placeholder="Search..."
-			aria-label="Search {title}"
-			bind:value={search}
-			class="bg-background border-input placeholder:text-muted-foreground focus-visible:ring-ring h-8 w-56 rounded-md border px-3 text-sm outline-none focus-visible:ring-2"
-		/>
-		<button
-			type="button"
-			class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm"
-			aria-pressed={!detailHidden}
-			data-testid="toggle-detail"
-			onclick={() => (detailHidden = !detailHidden)}
-		>
-			{detailHidden ? 'Show details' : 'Hide details'}
-		</button>
-		{#if list}
-			<button
-				type="button"
-				class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm disabled:opacity-50"
-				disabled={selectedId === undefined}
-				data-testid="compare-remove"
-				onclick={() => {
-					const at = list.numbers.indexOf(Number(selectedId));
-					if (at >= 0) list.onRemove(at);
-				}}
+	<FilterBar
+		{title}
+		{shown}
+		{total}
+		ready={!!table && (!computedTab || !!payload)}
+		{search}
+		onsearch={typed}
+		{defs}
+		{values}
+		counts={facetCounts}
+		onchange={changeValues}
+		onclear={() => filterReset.epoch++}
+	>
+		{#snippet lead()}
+			{#if spec?.usableBy}
+				<UsableBy {ahead} onahead={(n) => changeValues(withAhead(defs, values, n))} />
+			{/if}
+			{#if slug === 'monsters'}
+				<div role="group" aria-label="List by" class="flex items-center gap-1.5">
+					<Chip data-testid="mf-mob" pressed={values.lair !== true} onclick={() => changeValues(setValue(defs, values, 'lair', false))}>
+						By monster
+					</Chip>
+					<Chip data-testid="mf-lair" pressed={values.lair === true} onclick={() => changeValues(setValue(defs, values, 'lair', true))}>
+						By lair
+					</Chip>
+				</div>
+				{#if values.lair === true}
+					<!-- the default is MME's "no limit": as a filter that is no value at all -->
+					<MonsterParty
+						ondamage={(n) =>
+							changeValues(setValue(defs, values, 'damage', String(n) === DEFAULT_CONTROLS.damage ? null : n))}
+					/>
+				{/if}
+			{/if}
+		{/snippet}
+		{#snippet actions()}
+			<Button
+				variant="outline"
+				size="sm"
+				class="hidden md:inline-flex"
+				aria-pressed={!detailHidden}
+				data-testid="toggle-detail"
+				onclick={() => (detailHidden = !detailHidden)}
 			>
-				Remove
-			</button>
-			<button
-				type="button"
-				class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm"
-				data-testid="compare-clear"
-				onclick={() => {
-					// cmdCompareClear_Click asks "Are you sure?" with No as the default
-					if (confirm(`Clear the saved ${title.toLowerCase()} list?`)) list.onClear();
-				}}
-			>
-				Clear
-			</button>
-		{:else if compareKind}
-			{@const on = selectedId !== undefined && cmp.has(compareKind, Number(selectedId))}
-			<button
-				type="button"
-				class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm disabled:opacity-50"
-				disabled={selectedId === undefined || !(Number(selectedId) > 0)}
-				aria-pressed={on}
-				data-testid="compare-add"
-				onclick={() => void actions.addToCompare(compareKind, Number(selectedId))}
-			>
-				{on ? 'Remove from compare' : 'Add to compare'}
-			</button>
-		{/if}
-		{#if isChest}
-			<button
-				type="button"
-				class="bg-background border-input hover:bg-accent h-8 rounded-md border px-3 text-sm"
-				data-testid="chests"
-				onclick={chests}
-			>
-				Chests
-			</button>
-			{#if chestNote}<span class="text-muted-foreground text-sm" role="status" data-testid="chest-note">{chestNote}</span>{/if}
-		{/if}
-		{#if slug === 'spells' && !list}
-			<label class="flex items-center gap-1 text-sm" title="Calculate the combat numbers of each spell">
-				<input type="checkbox" bind:checked={spellBar.calcCombat} data-testid="spell-calc-combat" />
-				Calc. Combat
-			</label>
-			<label class="flex items-center gap-1 text-sm {enabledBoxes.vsMr ? '' : 'opacity-50'}">
-				vs MR
-				<input
-					class="bg-background border-input h-7 w-14 rounded-md border px-2 disabled:opacity-60"
-					bind:value={spellBar.vsMr}
-					disabled={!enabledBoxes.vsMr}
-					inputmode="numeric"
-					data-testid="spell-vs-mr"
-				/>
-			</label>
-			<label class="flex items-center gap-1 text-sm {enabledBoxes.antiMagic ? '' : 'opacity-50'}">
-				<input type="checkbox" bind:checked={spellBar.antiMagic} disabled={!enabledBoxes.antiMagic} data-testid="spell-anti-magic" />
-				vs Anti-Magic
-			</label>
-		{/if}
-		{#if slug === 'monsters' && !list}
+				{detailHidden ? 'Show details' : 'Hide details'}
+			</Button>
+			{#if explorer.pending.length}
+				<span class="text-muted-foreground text-xs" data-testid="pending">
+					Needs a character, coming later: {explorer.pending.join(', ')}
+				</span>
+			{/if}
+		{/snippet}
+		{#if slug === 'monsters'}
+			<ProfileModelNotice />
 			<MonsterStatus />
 		{/if}
-		{#if explorer.pending.length}
-			<span class="text-muted-foreground text-xs" data-testid="pending">
-				Needs a character, coming later: {explorer.pending.join(', ')}
-			</span>
-		{/if}
-	</div>
+	</FilterBar>
 
 	{#if vsNote}
 		<div class="bg-card flex items-center gap-2 rounded-md border px-3 py-1 text-sm" data-testid="vs-mob">
 			<span>
 				Calculated against {vsNote.name}{slug === 'weapons' ? ` (AC ${vsNote.ac}, DR ${vsNote.dr}, dodge ${vsNote.dodge})` : ` (MR ${vsNote.mr})`}
 			</span>
-			<button
-				type="button"
-				class="border-input hover:bg-accent h-6 rounded-md border px-2 text-xs"
+			<Button
+				variant="outline"
+				size="xs"
 				data-testid="vs-mob-clear"
-				onclick={() => (slug === 'weapons' ? vsMob.setWeapons(undefined) : vsMob.setSpells(undefined))}>Clear</button
+				onclick={() => (slug === 'weapons' ? vsMob.setWeapons(undefined) : vsMob.setSpells(undefined))}>Clear</Button
 			>
 		</div>
 	{/if}
 
-	{#if slug === 'monsters' && !list}
-		<ProfileModelNotice />
-		<MonsterFilters />
-	{/if}
-	{#if slug === 'spells' && !list}
-		<SpellFilters />
-	{/if}
-
 	<div class="relative min-h-0 flex-1">
-		{#if question}
-			<DamageQuestion prompt={question} onanswer={answer} />
-		{/if}
 		{#if error}
-			<p class="text-destructive" role="alert">Could not load {title.toLowerCase()}: {error}</p>
+			<ErrorState what={title.toLowerCase()} {error} onretry={() => void load()} />
 		{:else if evalError && !payload}
-			<p class="text-destructive" role="alert">Could not build {title.toLowerCase()}: {evalError}</p>
+			<ErrorState title={buildFailed(title.toLowerCase())} error={evalError} />
 		{:else if !table || (computedTab && !payload)}
-			<p class="text-muted-foreground" data-testid="loading">Loading {title.toLowerCase()}...</p>
+			<LoadingState label={title.toLowerCase()} />
 		{:else}
 			<RowContextMenu items={menuItems} onAction={runMenu} onBefore={() => (ctx = undefined)}>
-			<SplitPane storageKey="touchstone.split.{slug}" autoWidth={gridWidth} bind:collapsed={detailHidden}>
+			<SplitPane storageKey="touchstone.split.{slug}" autoWidth={gridWidth} bind:collapsed={detailHidden} bind:detailOpen detailTitle={groups[0]?.title ?? title}>
 				{#snippet left()}
 					{#if computedTab}
 						<DataGrid
 							rows={evalRows}
 							columnDefs={evalDefs}
-							getRowId={(r: KeyedRow) => r.key ?? String(r.number)}
+							getRowId={(r: EvalRow) => String(r.number)}
 							selectedId={selectedId === undefined ? undefined : String(selectedId)}
 							quickFilter={search}
-							storageKey={list ? `compare-${slug}` : slug}
-							onSelect={(r: EvalRow) => selection.set(selKey, r.number)}
+							storageKey={slug}
+							onSelect={(r: EvalRow) => select(r.number)}
+							onSort={sorted}
+							onRowClick={() => (detailOpen = true)}
 							onRowContext={(r: EvalRow) => rowMenu(r)}
 							onCount={(n) => (shown = n)}
 							onWidth={(w) => (gridWidth = w)}
+							{empty}
 						/>
 					{:else}
 					<DataGrid
@@ -551,41 +625,35 @@
 						selectedId={selectedId === undefined ? undefined : String(selectedId)}
 						quickFilter={search}
 						storageKey={slug}
-						onSelect={(r) => selection.set(selKey, explorer.rowId(r))}
+						onSelect={(r) => select(Number(explorer.rowId(r)))}
+						onRowClick={() => (detailOpen = true)}
 						onCount={(n) => (shown = n)}
 						onWidth={(w) => (gridWidth = w)}
+						{empty}
 					/>
 					{/if}
 				{/snippet}
 				{#snippet right()}
-					{#if selected}
-						<DetailPane
-							{groups}
+					{#if selected && kind}
+						<DetailView
+							{kind}
+							{slug}
+							number={Number(selectedId)}
 							pane={livePane}
 							error={paneError}
-							bind:compare
-							canCompare={slug === 'weapons' || slug === 'armour'}
-							onLink={follow}
+							title={groups[0]?.title}
+							mode="panel"
+							hideNumbers={settings.current.hide_record_numbers}
+							hasCharacter={paneHasCharacter}
+							openHref={openHrefFor(page.url.pathname, slug, Number(selectedId))}
+							extraActions={hostActions}
+							onLink={(t, from) => void followUnlinked(t, from)}
 							onMenu={paneMenu}
 							onRoute={slug === 'monsters' ? (alt) => void openRoute({ monster: Number(selectedId), alt }) : undefined}
 							onReachCompute={slug === 'monsters' ? () => void options.reachRow() : undefined}
-						>
-							{#snippet before()}
-								{#if isShops}<ShopControls note={shopNote} />{/if}
-							{/snippet}
-							{#if slug === 'spells'}
-								{#key selectedId}
-									<SpellEffect number={Number(explorer.rowId(selected))} reqLevel={(selected as Spell).req_level} />
-								{/key}
-							{:else if slug === 'races' || slug === 'classes'}
-								<ClassRaceBuilder kind={slug === 'races' ? 'race' : 'class'} number={Number(explorer.rowId(selected))} />
-								<ExpTable kind={slug === 'races' ? 'race' : 'class'} number={Number(explorer.rowId(selected))} />
-							{/if}
-						</DetailPane>
+						/>
 					{:else}
-						<div class="text-muted-foreground bg-card h-full rounded-md border p-3 text-[13px]">
-							Select a record to see its details.
-						</div>
+						<div class="bg-card h-full rounded-md border"><EmptyState {...pickOne(RECORD_NOUN[slug] ?? 'record')} /></div>
 					{/if}
 				{/snippet}
 			</SplitPane>

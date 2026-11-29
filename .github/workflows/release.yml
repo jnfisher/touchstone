@@ -80,6 +80,8 @@ jobs:
           mkdir -p "dist/${name}"
           cp "target/${{ matrix.target }}/release/touchstone" "dist/${name}/"
           cp packaging/touchstone.example.toml packaging/touchstone.service packaging/README.txt "dist/${name}/"
+          # The committed item art (art/items/<number>.webp); installs copy it into <data_dir>/art.
+          cp -R art "dist/${name}/art"
           tar -C dist -czf "dist/${name}.tar.gz" "${name}"
           echo "archive=dist/${name}.tar.gz" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7

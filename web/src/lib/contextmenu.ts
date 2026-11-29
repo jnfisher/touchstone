@@ -6,18 +6,11 @@
 /** MME's list names, by the menu each opens. */
 export type MenuList =
 	| 'weapons'
-	| 'weaponCompare'
 	| 'armour'
-	| 'armourCompare'
-	| 'itemManager'
 	| 'spells'
-	| 'spellCompare'
 	| 'spellBook'
 	| 'monsters'
-	| 'monsterCompare'
 	| 'monsterDetail'
-	| 'monsterCompareLoc'
-	| 'shopDetail'
 	| 'otherItems'
 	| 'shops'
 	| 'classes'
@@ -27,27 +20,16 @@ export type MenuList =
 	| 'spellLoc'
 	| 'shopLoc'
 	| 'mapLoc'
-	| 'weaponCompareLoc'
-	| 'armourCompareLoc'
-	| 'spellCompareLoc'
-	| 'itemManagerLoc'
 	| 'otherItemLoc';
 
 /** The `lv...` name MME gives each list (`CopyLVLinetoClipboard` reads it). */
 export const LV_NAME: Record<MenuList, string> = {
 	weapons: 'lvWeapons',
-	weaponCompare: 'lvWeaponCompare',
 	armour: 'lvArmour',
-	armourCompare: 'lvArmourCompare',
-	itemManager: 'lvItemManager',
 	spells: 'lvSpells',
-	spellCompare: 'lvSpellCompare',
 	spellBook: 'lvSpellBook',
 	monsters: 'lvMonsters',
-	monsterCompare: 'lvMonsterCompare',
 	monsterDetail: 'lvMonsterDetail',
-	monsterCompareLoc: 'lvMonsterCompareLoc',
-	shopDetail: 'lvShopDetail',
 	otherItems: 'lvOtherItems',
 	shops: 'lvShops',
 	classes: 'lvClasses',
@@ -57,17 +39,13 @@ export const LV_NAME: Record<MenuList, string> = {
 	spellLoc: 'lvSpellLoc',
 	shopLoc: 'lvShopLoc',
 	mapLoc: 'lvMapLoc',
-	weaponCompareLoc: 'lvWeaponCompareLoc',
-	armourCompareLoc: 'lvArmourCompareLoc',
-	spellCompareLoc: 'lvSpellCompareLoc',
-	itemManagerLoc: 'lvItemManagerLoc',
 	otherItemLoc: 'lvOtherItemLoc'
 };
 
 export type MenuKind = 'items' | 'spells' | 'aux';
 
-const ITEMS_LISTS: readonly MenuList[] = ['weapons', 'weaponCompare', 'armour', 'armourCompare', 'itemManager'];
-const SPELL_LISTS: readonly MenuList[] = ['spells', 'spellCompare', 'spellBook'];
+const ITEMS_LISTS: readonly MenuList[] = ['weapons', 'armour'];
+const SPELL_LISTS: readonly MenuList[] = ['spells', 'spellBook'];
 
 /** Which of MME's three menus a list opens (`lvWeapons_MouseUp` and the others). */
 export function menuKind(list: MenuList): MenuKind {
@@ -82,10 +60,7 @@ export type ActionId =
 	| 'saveList'
 	| 'copyNames'
 	| 'copyDetails'
-	| 'calcSwings'
-	| 'calcBackstab'
 	| 'setBackstabWeapon'
-	| 'addToItemManager'
 	// the spells menu
 	| 'whatCasts'
 	| 'learn'
@@ -96,14 +71,12 @@ export type ActionId =
 	| 'copyDetail'
 	| 'copyName'
 	| 'lookUpMonster'
-	| 'addShopItems'
 	| 'monsterList'
 	| 'copyChest'
 	| 'recalcDamage'
 	| 'hitCalc'
 	| 'setWeaponCalc'
-	| 'setSpellCalc'
-	| 'setShop';
+	| 'setSpellCalc';
 
 export interface MenuItem {
 	id: ActionId;
@@ -123,46 +96,23 @@ export interface MenuContext {
 	chestsEnabled?: boolean;
 }
 
-export const NO_CHEST_HERE = 'MME does nothing for a row of the chest list.';
-export const NO_SHOP_ASSIGN = "Assigning a shop to Item Manager rows is not in touchstone yet.";
-export const NO_ADD_SHOP_ITEMS = 'MME never shows this item.';
-
-const REMOVE_ONLY: readonly MenuList[] = [
-	'weaponCompare',
-	'armourCompare',
-	'spellCompare',
-	'monsterCompare'
-];
+export const NO_CHEST_HERE = 'There is nothing to copy for a row of the chest list.';
 
 function itemsMenu(list: MenuList): MenuItem[] {
-	const weapon = list === 'weapons' || list === 'weaponCompare';
+	const weapon = list === 'weapons';
 	const out: MenuItem[] = [
 		{ id: 'equip', label: 'Equip / Unequip Item' },
-		{
-			id: 'saveList',
-			label: (REMOVE_ONLY as readonly string[]).includes(list) ? 'Remove From Save List' : 'Add/Remove Save List'
-		},
+		{ id: 'saveList', label: 'Pin or unpin for compare' },
 		{ id: 'copyNames', label: 'Copy Name(s) to Clipboard' },
 		{ id: 'copyDetails', label: 'Copy Details to Clipboard' }
 	];
-	if (weapon) {
-		out.push(
-			{ id: 'calcSwings', label: 'Calculate Swings' },
-			{ id: 'calcBackstab', label: 'Calculate Backstab Damage' },
-			{ id: 'setBackstabWeapon', label: 'Set Combat Backstab Weapon' }
-		);
-	}
-	// the Item Manager's own menu has no "Add to Item Manager"
-	if (list !== 'itemManager') out.push({ id: 'addToItemManager', label: 'Add to Item Manager' });
+	if (weapon) out.push({ id: 'setBackstabWeapon', label: 'Set Combat Backstab Weapon' });
 	return out;
 }
 
 function spellsMenu(list: MenuList): MenuItem[] {
 	return [
-		{
-			id: 'saveList',
-			label: list === 'spellCompare' ? 'Remove from Save List' : 'Add/Remove Save List'
-		},
+		{ id: 'saveList', label: 'Pin or unpin for compare' },
 		{ id: 'copyDetails', label: 'Copy Details to Clipboard' },
 		{ id: 'copyNames', label: 'Copy Name(s) to Clipboard' },
 		{ id: 'whatCasts', label: 'What casts this spell?' },
@@ -178,10 +128,7 @@ const LOC_LISTS: readonly MenuList[] = [
 	'weaponLoc',
 	'armourLoc',
 	'spellLoc',
-	'shopLoc',
-	'weaponCompareLoc',
-	'armourCompareLoc',
-	'spellCompareLoc'
+	'shopLoc'
 ];
 
 function auxMenu(c: MenuContext): MenuItem[] {
@@ -189,10 +136,8 @@ function auxMenu(c: MenuContext): MenuItem[] {
 	const detail = 'Copy Details to Clipboard';
 	switch (list) {
 		case 'monsters':
-		case 'monsterCompare':
-		case 'monsterDetail':
-		case 'monsterCompareLoc': {
-			const rowList = list === 'monsters' || list === 'monsterCompare';
+		case 'monsterDetail': {
+			const rowList = list === 'monsters';
 			const lair = c.lairStats ? "LAIR Stats" : 'Stats';
 			const out: MenuItem[] = [
 				{ id: 'copyDetail', label: detail },
@@ -200,12 +145,7 @@ function auxMenu(c: MenuContext): MenuItem[] {
 				{ id: 'lookUpMonster', label: 'Where/How is this Monster Summoned?' },
 				{
 					id: 'monsterList',
-					label:
-						list === 'monsters'
-							? 'Add/Remove on Save List'
-							: list === 'monsterCompare'
-								? 'Remove from Save List'
-								: 'Add to Monster List'
+					label: list === 'monsters' ? 'Pin or unpin for compare' : 'Pin for compare'
 				}
 			];
 			if (!rowList) {
@@ -220,39 +160,22 @@ function auxMenu(c: MenuContext): MenuItem[] {
 			);
 			return out;
 		}
-		case 'shopDetail':
-			return [
-				{ id: 'copyDetail', label: detail },
-				{ id: 'copyName', label: 'Copy Name to Clipboard' },
-				{ id: 'addToItemManager', label: 'Add to Item Manager' }
-			];
 		case 'otherItemLoc':
 			return [
 				{ id: 'copyName', label: 'Copy Name to Clipboard' },
 				...(c.chestsEnabled ? [{ id: 'copyChest' as const, label: 'Copy Chest to Clipboard', disabled: NO_CHEST_HERE }] : [])
 			];
-		case 'itemManagerLoc':
-			return [
-				{ id: 'copyName', label: 'Copy Text to Clipboard' },
-				{ id: 'setShop', label: 'Set Row(s) to This Shop', disabled: NO_SHOP_ASSIGN }
-			];
 		case 'otherItems':
 			return [
 				{ id: 'copyDetail', label: detail },
 				{ id: 'copyName', label: 'Copy Name to Clipboard' },
-				{ id: 'copyChest', label: 'Copy Chest to Clipboard' },
-				{ id: 'addToItemManager', label: 'Add to Item Manager' }
+				{ id: 'copyChest', label: 'Copy Chest to Clipboard' }
 			];
 		default:
 			if ((LOC_LISTS as readonly string[]).includes(list)) {
-				return [
-					{ id: 'copyName', label: 'Copy Text to Clipboard' },
-					...(list === 'spellLoc' || list === 'spellCompareLoc'
-						? [{ id: 'addToItemManager' as const, label: 'Add to Item Manager' }]
-						: [])
-				];
+				return [{ id: 'copyName', label: 'Copy Text to Clipboard' }];
 			}
-			// shops, classes, races, the spell book: the plain pair
+			// shops and their stock lines, classes, races: the plain pair
 			return [
 				{ id: 'copyDetail', label: detail },
 				{ id: 'copyName', label: 'Copy Name to Clipboard' }

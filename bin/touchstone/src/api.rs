@@ -12,9 +12,9 @@ use serde_json::json;
 
 use crate::state::AppState;
 use crate::{
-    calc, character, chests, class_race_builder, clipboard, combat_setup, compare, detail, equip,
-    evaluate, gear_plan, item_manager, map, monster_damage, monster_sim, panes, paste, profile,
-    reach, realm, rooms, route, settings, spell_tools, weapon_sim,
+    calc, character, chests, class_race_builder, clipboard, combat_setup, detail, equip, evaluate,
+    gear_plan, map, monster_damage, monster_sim, panes, party, paste, profile, reach, realm, rooms,
+    route, settings, spell_tools, weapon_sim,
 };
 
 pub fn router(state: Arc<AppState>) -> Router {
@@ -28,10 +28,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/api/exp", get(calc::exp_table))
         .route("/api/calc/exp", post(calc::calc_exp))
-        .route("/api/calc/coin", post(calc::calc_coin))
-        .route("/api/calc/swing", post(calc::calc_swing))
-        .route("/api/calc/mega-stat", post(calc::calc_mega_stat))
-        .route("/api/calc/backstab", post(calc::calc_backstab))
         .route("/api/calc/hit", post(calc::calc_hit))
         .route("/api/calc/weapon-sim", post(weapon_sim::route))
         .route("/api/calc/gear-plan", post(gear_plan::route))
@@ -51,10 +47,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route(
             "/api/class-race-builder/equip",
             post(class_race_builder::equip_route),
-        )
-        .route(
-            "/api/class-race-builder/spellbook",
-            post(class_race_builder::spellbook_route),
         )
         .route(
             "/api/monster-damage/calculate",
@@ -87,7 +79,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/chests/{item}", get(chests::detail_route))
         .route("/api/spell-book/list", post(spell_tools::book_route))
         .route("/api/spell-book/class", post(spell_tools::class_route))
-        .route("/api/spell-book/copy-global", post(spell_tools::copy_route))
         .route(
             "/api/monsters/{number}/max-damage",
             get(detail::monster_max_damage),
@@ -107,21 +98,12 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/api/character/equip", post(equip::equip_route))
         .route("/api/character/equip-state", post(equip::equip_state_route))
-        .route("/api/character/find-best", post(equip::find_best_route))
-        .route("/api/item-manager/rows", post(item_manager::rows_route))
-        .route("/api/item-manager/action", post(item_manager::action_route))
-        .route("/api/item-manager/delete", post(item_manager::delete_route))
-        .route("/api/item-manager/copy", post(item_manager::copy_route))
-        .route("/api/item-manager/add", post(item_manager::add_route))
         .route("/api/reachability/status", get(reach::status_route))
         .route("/api/reachability/compute", post(reach::compute_route))
         .route("/api/reachability/route", post(route::route_route))
         .route("/api/paste/character", post(paste::character_route))
-        .route("/api/paste/party", post(paste::party_route))
-        .route(
-            "/api/paste/party/continue",
-            post(paste::party_continue_route),
-        )
+        .route("/api/party/average", post(party::average_route))
+        .route("/api/party/continue", post(party::continue_route))
         .route("/api/map", get(map::map_route))
         .route("/api/map/go", get(map::go_route))
         .route("/api/map/leads-here", get(map::leads_here_route))
@@ -135,20 +117,19 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/clipboard/monster", post(clipboard::monster_route))
         .route("/api/clipboard/shop", post(clipboard::shop_route))
         .route("/api/clipboard/lines", post(clipboard::lines_route))
-        .route("/api/compare/classify", post(compare::classify_route))
         .route("/api/evaluate/{tab}", post(evaluate::evaluate_route))
         .route("/api/realm/characters", get(realm::list_route))
         .route("/api/realm/characters/{id}", get(realm::get_route))
         .route("/api/realm/characters/{id}/input", get(realm::input_route))
         .route("/api/characters", get(character::list))
-        .route("/api/characters/import", post(character::import))
-        .route("/api/characters/{name}/export.mmec", get(character::export))
         .route(
             "/api/characters/{name}",
             get(character::get)
                 .put(character::put)
                 .delete(character::delete),
         )
+        .route("/api/art/index", get(crate::art::index_route))
+        .route("/api/art/items/{number}", get(crate::art::item_route))
         .route("/api/{table}", get(table))
         .with_state(state)
 }

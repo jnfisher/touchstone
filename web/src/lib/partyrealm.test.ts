@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { newCharacter, type CharacterDoc } from './character';
 import { boxesFromFilter, buildPartyForm, partyFromRealm, PARTY_MAX, type PartyDeps } from './partyrealm';
-import { emptyPartyForm, type PartyFilter } from './paste';
+import { emptyPartyForm, type PartyFilter } from './party';
 
 const doc = (name: string): CharacterDoc => ({ ...newCharacter(name), class: 5, race: 2, level: 10 });
 const who = (f: string) => ({ first_name: f, last_name: 'Fixture' });
@@ -24,8 +24,8 @@ function deps(over: Partial<{ damage: number; spell: number }> = {}): PartyDeps 
 				attack: { damage: over.damage ?? 0, spell_value: over.spell ?? 0, swings: 2.5 }
 			})
 		},
-		paste: {
-			party: vi.fn(async (b: { form: unknown }) => ({ form: b.form })),
+		party: {
+			average: vi.fn(async (form: unknown) => ({ form })),
 			partyContinue: vi.fn()
 		}
 	} as unknown as PartyDeps;
@@ -71,13 +71,28 @@ describe('party from realm characters', () => {
 		expect(m.boxes).toEqual({ size: '3', ac: '40', dr: '15', mr: '30', dodge: '10', hp: '200', anti_magic: '1', rest_hp: '14', accuracy: '240', swings: '2', damage_out_physical: '300' });
 	});
 
+	it('sends the rows built here to the averaging and the averaged form to Continue', async () => {
+		const d = deps();
+		const average = d.party.average as ReturnType<typeof vi.fn>;
+		const partyContinue = d.party.partyContinue as ReturnType<typeof vi.fn>;
+		const counted = { ...emptyPartyForm(), party_total: '2' };
+		average.mockResolvedValueOnce({ form: counted });
+		partyContinue.mockResolvedValueOnce({ status: 'applied', filter: emptyFilter() });
+		const r = await partyFromRealm([{ summary: who('A'), doc: doc('A') }, { summary: who('B'), doc: doc('B') }], d);
+		const built = average.mock.calls[0][0] as ReturnType<typeof emptyPartyForm>;
+		expect(built.name.slice(0, 3)).toEqual(['', 'A Fixture', 'B Fixture']);
+		// 99999 is the damage box's "off", so Continue never has its question to ask here
+		expect(partyContinue).toHaveBeenCalledWith({ form: counted, current_damage: 99999, current_damage_out: [0, 0] });
+		expect(r.form).toBe(counted);
+	});
+
 	it('applies the server filter, or passes on MME\'s note for a party of one', async () => {
 		const d = deps();
-		(d.paste.partyContinue as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ status: 'info', message: 'Data only updated when party size > 1.' });
+		(d.party.partyContinue as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ status: 'info', message: 'Data only updated when party size > 1.' });
 		const one = await partyFromRealm([{ summary: who('A'), doc: doc('A') }], d);
 		expect(one.boxes).toBeUndefined();
 		expect(one.note).toBe('Data only updated when party size > 1.');
-		(d.paste.partyContinue as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ status: 'applied', filter: { ...emptyFilter(), party_size: '2', ac: '40' } });
+		(d.party.partyContinue as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ status: 'applied', filter: { ...emptyFilter(), party_size: '2', ac: '40' } });
 		const two = await partyFromRealm([{ summary: who('A'), doc: doc('A') }, { summary: who('B'), doc: doc('B') }], d);
 		expect(two.boxes).toEqual({ size: '2', ac: '40' });
 		expect(emptyPartyForm().name).toHaveLength(7);

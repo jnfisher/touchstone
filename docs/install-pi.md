@@ -12,16 +12,16 @@ besides the binary. Commands below run as a user with `sudo`.
 The Pi 4 has 4 GB, shared with the game. With the stock database (about 27,000 rooms, 1,100
 monsters, 1,950 items) a freshly started server uses about 41 MB resident (static musl build,
 measured on x86_64 after startup; the glibc build measured 49 MB). A live silvermere database with
-more content grows that in proportion. Each reload (when someone presses the refresh button and the game
-has committed since the last load) briefly builds a second copy of the data before swapping, so budget about twice the
-figure (an estimate from how reload works, not a measurement). The binary is about 9 MB.
+more content grows that in proportion. Each reload (when someone presses Reload game data in the status
+control and the game has committed since the last load) briefly builds a second copy of the data before
+swapping, so budget about twice the figure (an estimate from how reload works, not a measurement). The binary is about 9 MB.
 
 ## Download and verify
 
 Pick the newest version from the repository's Releases page; `VERSION` is the tag without the `v`.
 
 ```sh
-VERSION=0.6.0
+VERSION=0.7.0
 REPO=jnfisher/touchstone
 cd /tmp
 curl -fsSLO "https://github.com/$REPO/releases/download/v$VERSION/touchstone-$VERSION-aarch64-unknown-linux-musl.tar.gz"
@@ -122,6 +122,30 @@ for the Tailscale address), or with `ufw`:
 sudo ufw allow from 192.168.1.0/24 to any port 8370 proto tcp
 ```
 
+## Item art
+
+The web UI shows a picture for most items (signs, scrolls and items without a description have
+none and show a glyph for the item's kind). The pictures ship in the archive as
+`art/items/<number>.webp` (generated on a machine with a GPU by `tools/item-art` in the source
+repository, and committed there). touchstone reads them from `<data_dir>/art`, so copy them in
+when you install and after every update. Without them it shows a glyph for the item's kind.
+
+```sh
+sudo install -d -o touchstone -g touchstone /var/lib/touchstone/art
+sudo rsync -a --delete --chown=touchstone:touchstone /tmp/touchstone-$VERSION-aarch64-unknown-linux-musl/art/ /var/lib/touchstone/art/
+curl -s localhost:8370/api/art/index | head -c 200
+```
+
+Another directory can be named with `art_dir` in the config, but keep it under the state
+directory: the unit runs with `ProtectSystem=strict` and `ProtectHome=read-only`, so anywhere
+else also has to be readable by the `touchstone` user. No restart is needed: the directory is read
+each time the index is asked for, so reloading the browser page shows the new pictures. For the
+user-service setup of the next section the directory is `<data_dir>/art` of that config
+(`~/.local/share/touchstone/data/art/`), your own user owns it, and no `sudo` is needed:
+`rsync -a --delete touchstone-$VERSION-*/art/ ~/.local/share/touchstone/data/art/`. `--delete`
+removes a picture a later release withdrew; the destination is always the `art/` directory itself,
+never the data directory, which holds the saved characters.
+
 ## Alternative: a user service next to a per-user game (silver-mirror)
 
 If the game runs as a `systemd --user` unit under your own account (Quicksilver in
@@ -187,7 +211,9 @@ curl -s "http://$(tailscale ip -4):7374/api/info"
 ```
 
 Open `http://<host>:7374/` from any machine on the tailnet. To update, replace
-`~/.local/share/touchstone/touchstone` and run `systemctl --user restart touchstone`. To uninstall,
+`~/.local/share/touchstone/touchstone`, run
+`rsync -a --delete touchstone-$VERSION-*/art/ ~/.local/share/touchstone/data/art/` and
+`systemctl --user restart touchstone`. To uninstall,
 `systemctl --user disable --now touchstone`, then remove the unit file and
 `~/.local/share/touchstone` (saved characters are in its `data/`).
 
@@ -197,6 +223,7 @@ Open `http://<host>:7374/` from any machine on the tailnet. To update, replace
 # download and verify the new version as above, then:
 tar -xzf touchstone-$VERSION-aarch64-unknown-linux-musl.tar.gz
 sudo install -m 0755 touchstone-$VERSION-aarch64-unknown-linux-musl/touchstone /usr/local/bin/touchstone
+sudo rsync -a --delete --chown=touchstone:touchstone touchstone-$VERSION-aarch64-unknown-linux-musl/art/ /var/lib/touchstone/art/
 sudo systemctl restart touchstone
 ```
 

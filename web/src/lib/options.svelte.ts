@@ -1,19 +1,17 @@
-// The Options menu's actions (frmMain `mnuOptionsItems_Click` and the two checked items under it), wired to
-// the page's stores. The rules run on the server; this routes between the character, the filters, the compare
-// lists and the monster damage / reachability calculations, and asks MME's confirmation questions.
+// The actions that used to be MME's Options menu (frmMain `mnuOptionsItems_Click`), wired to the page's stores.
+// The menu itself is gone; each action is shown where it applies: the reachability and monster damage
+// calculations in the Monsters list's Calculate menu (and the pane's Reachable row), Clear learned spells, Reset
+// character and the game-text import on the Sandbox, Settings as the page behind the rail's link. The menu's two
+// ticks are switches of the Settings page and are not here. The rules run on the server; this routes between the
+// character, the filters and the calculations, and asks MME's confirmation questions.
 import { api, type ReachabilityStatus } from './api';
 import { getCharacterStore, type CharacterStore } from './character.svelte';
-import { readLists, writeLists } from './compare';
-import { getCompareStore, type CompareStore } from './compare.svelte';
 import { dialogs } from './dialogs.svelte';
-import { filterReset, spellFilters } from './explorer-state.svelte';
-import { DEFAULT_SPELL_FILTERS } from './spelltools';
 import { getGlobalFilterStore, type GlobalFilterStore } from './globalfilter.svelte';
 import { getMonsterFilterStore, type MonsterFilterStore } from './monsters.svelte';
+import { notify } from './notify';
 import { canCalculate, damageWho } from './monsterdamage';
 import { getDamageStore, type DamageStore } from './monsterdamage.svelte';
-import { getPasteStore, type PasteStore } from './paste.svelte';
-import { getSettingsStore, type SettingsStore } from './settings.svelte';
 
 export type Ask = (
 	title: string,
@@ -23,12 +21,9 @@ export type Ask = (
 
 export interface OptionsDeps {
 	chars?: CharacterStore;
-	cmp?: CompareStore;
 	damage?: DamageStore;
 	boxes?: MonsterFilterStore;
 	bar?: GlobalFilterStore;
-	settings?: SettingsStore;
-	paste?: PasteStore;
 	ask?: Ask;
 	reachability?: Pick<typeof api, 'reachabilityStatus' | 'computeReachability'>;
 }
@@ -42,20 +37,15 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function createOptionsStore(deps: OptionsDeps = {}) {
 	const chars = deps.chars ?? getCharacterStore();
-	const cmp = deps.cmp ?? getCompareStore();
 	const damage = deps.damage ?? getDamageStore();
 	const boxes = deps.boxes ?? getMonsterFilterStore();
 	const bar = deps.bar ?? getGlobalFilterStore();
-	const settings = deps.settings ?? getSettingsStore();
-	const paste = deps.paste ?? getPasteStore();
 	const ask: Ask = deps.ask ?? ((t, x, c) => dialogs.ask(t, x, c));
 	const reachApi = deps.reachability ?? api;
 
 	let pasteOpen = $state(false);
-	let settingsOpen = $state(false);
 	let reach = $state.raw<ReachabilityStatus>();
 	let reachBusy = $state(false);
-	let notice = $state<string>();
 
 	async function refreshReach() {
 		try {
@@ -72,24 +62,11 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 		set pasteOpen(v: boolean) {
 			pasteOpen = v;
 		},
-		get settingsOpen() {
-			return settingsOpen;
-		},
-		set settingsOpen(v: boolean) {
-			settingsOpen = v;
-		},
 		get reach() {
 			return reach;
 		},
 		get reachBusy() {
 			return reachBusy;
-		},
-		/** The last message MME would have shown in a MsgBox. */
-		get notice() {
-			return notice;
-		},
-		dismissNotice() {
-			notice = undefined;
 		},
 		/** Whether the vs Char item can run: a class and race are chosen. */
 		get canCalcDamage() {
@@ -99,19 +76,12 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 		get canCalcPartyDamage() {
 			return !damage.busy;
 		},
-		/** The menu items name who they calculate for. */
+		/** The Calculate menu's items name who they calculate for. */
 		get charDamageLabel() {
-			return `Calc. Monster Dmg vs Char (${damageWho('char', chars.doc.name, [])})`;
+			return `Calculate monster damage vs character (${damageWho('char', chars.doc.name, [])})`;
 		},
 		get partyDamageLabel() {
-			return `Calc. Monster Dmg vs Party (${boxes.partyNames.length ? boxes.partyNames.join(', ') : 'party boxes'})`;
-		},
-		/** The two checked items. */
-		get jumpToCompare() {
-			return settings.current.jump_to_compare;
-		},
-		get shopsFirst() {
-			return settings.current.shops_first;
+			return `Calculate monster damage vs party (${boxes.partyNames.length ? boxes.partyNames.join(', ') : 'party boxes'})`;
 		},
 		refreshReach,
 
@@ -123,13 +93,12 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 		async calculateReachability(): Promise<void> {
 			if (reachBusy) return;
 			reachBusy = true;
-			notice = undefined;
 			try {
 				reach = await reachApi.computeReachability();
 				boxes.bumpReach();
-				if (!reach.computed) notice = 'Reachability could not be computed for this database.';
+				if (!reach.computed) notify.error('Reachability could not be computed for this database.');
 			} catch (e) {
-				notice = `Reachability could not be computed: ${message(e)}`;
+				notify.error(`Reachability could not be computed: ${message(e)}`);
 			} finally {
 				reachBusy = false;
 			}
@@ -163,54 +132,13 @@ export function createOptionsStore(deps: OptionsDeps = {}) {
 			});
 			return true;
 		},
-		/**
-		 * Reset All Character Fields: a blank character, the Item Manager emptied, the global filter back to its
-		 * defaults; the saved compare lists stay unless the second question says to clear them.
-		 */
+		/** Reset All Character Fields: a blank character, the global filter back to its defaults. Pins stay. */
 		async resetAllCharacterFields(): Promise<boolean> {
 			if ((await ask('Reset All Character Fields', 'Are you sure?', YES_NO)) !== 'yes') return false;
-			const lists = readLists(chars.doc.extra);
-			let clearLists = true;
-			if (Object.values(lists).some((l) => l.length > 0)) {
-				const a = await ask(
-					'Reset All Character Fields',
-					'Clear saved weapon, armour, spell, and monsters lists?  The item manager is cleared regardless.',
-					YES_NO
-				);
-				// Cancel stops here
-				if (a === undefined) return false;
-				clearLists = a === 'yes';
-			}
 			await chars.flush();
 			chars.startNew();
-			if (!clearLists) {
-				const keep = lists;
-				chars.edit((d) => {
-					d.extra = writeLists(d.extra, keep);
-				});
-			}
-			paste.setRows([]);
 			bar.reset();
 			return true;
-		},
-		/** Remove All Filters: the bar, the Monsters and Spells boxes, and every explorer's search and column filters. */
-		removeAllFilters() {
-			bar.reset();
-			boxes.reset();
-			// the Spells boxes are filters too (ResetFilterOptions)
-			Object.assign(spellFilters, DEFAULT_SPELL_FILTERS);
-			filterReset.epoch++;
-		},
-		openSettings() {
-			settingsOpen = true;
-		},
-		async toggleJumpToCompare(): Promise<void> {
-			await settings.setToggle('jump_to_compare', !settings.current.jump_to_compare);
-			if (settings.error) notice = settings.error;
-		},
-		async toggleShopsFirst(): Promise<void> {
-			await settings.setToggle('shops_first', !settings.current.shops_first);
-			if (settings.error) notice = settings.error;
 		}
 	};
 }

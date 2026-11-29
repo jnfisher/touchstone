@@ -15,7 +15,6 @@ function setup() {
 		put: vi.fn(),
 		get: vi.fn(),
 		remove: vi.fn(),
-		importMmec: vi.fn(),
 		blessSpells: vi.fn().mockResolvedValue([])
 	};
 	const inputs: Record<number, CharacterDoc> = { 3: doc('Cormac', 16), 1: doc('Aldric', 1) };
@@ -55,6 +54,19 @@ describe('current character of a calculator', () => {
 		expect(cur.name).toBe('Cormac');
 		expect(cur.source).toMatchObject({ via: 'active', realmId: 3, name: 'Cormac Fixture', level: 16 });
 		expect(cur.source.kind).toContain(roster.find((r) => r.id === 3)!.class_name);
+	});
+
+	it('reads a given store instead of the active character', async () => {
+		const s = setup();
+		await s.realm.load();
+		s.sandbox.edit((d) => (d.name = 'Mine'));
+		s.active.select({ kind: 'realm', id: 3 });
+		await vi.advanceTimersByTimeAsync(0);
+		// the path useCurrentCharacter({ store }) takes
+		const cur = createCurrentCharacter({ store: s.sandbox, activeRealmId: () => undefined, realm: s.realm, client: s.client });
+		expect(s.active.realmId).toBe(3);
+		expect(cur.name).toBe('Mine');
+		expect(cur.source.realmId).toBeUndefined();
 	});
 
 	it('can borrow another realm character for itself only, and go back', async () => {
@@ -105,11 +117,9 @@ describe('current character of a calculator', () => {
 		const a = s.make();
 		const go = vi.fn();
 		a.openSheet(go);
-		expect(s.realm.view).toBe('sandbox');
+		expect(go).toHaveBeenLastCalledWith('/character/sandbox');
 		await a.useAnother(3);
 		a.openSheet(go);
-		expect(s.realm.view).toBe('realm');
-		expect(s.realm.selected).toBe(3);
-		expect(go).toHaveBeenLastCalledWith('/character');
+		expect(go).toHaveBeenLastCalledWith('/character/realm/3');
 	});
 });

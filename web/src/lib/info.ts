@@ -1,5 +1,5 @@
 // The data-version box (MME's `LoadInfo` fills `lblDatVer` and the "Database Version (Created ...)" frame
-// from the info table). Shown in the header's info popover.
+// from the info table). Shown in the top bar's status control.
 import type { Info } from './api';
 
 export interface InfoLine {
@@ -35,14 +35,14 @@ export function isQuicksilver(info: Info | undefined): boolean {
 	return info?.profile?.name === 'quicksilver';
 }
 
-/** The header badge, kept short for the header: "QS 1.20.0", or "Stock" with the content version when there is one. */
+/** The status control's text, kept short for the top bar: "QS 1.20.0", or "Stock" with the content version when there is one. */
 export function profileBadge(info: Info): string {
 	const p = info.profile;
 	const name = p?.name === 'quicksilver' ? 'QS' : 'Stock';
 	return p?.content_version ? `${name} ${p.content_version}` : name;
 }
 
-/** The badge's tooltip: what the badge means, and the balance overrides from `touchstone.toml` if any. */
+/** The line under it in the control's popover: what the short text means, and the balance overrides from `touchstone.toml` if any. */
 export function profileBadgeTitle(info: Info): string {
 	const p = info.profile;
 	if (p?.name !== 'quicksilver') return 'Stock MajorMUD rules';
@@ -63,4 +63,31 @@ export function profileLines(info: Info): InfoLine[] {
 		{ label: 'Content version', value: p.content_version ?? 'none' },
 		{ label: 'Balance overrides', value: p.balance_overrides.length ? p.balance_overrides.join(', ') : 'none' }
 	];
+}
+
+// ---------- the top bar's status control ----------
+
+export type StatusState = 'loading' | 'ok' | 'reloading' | 'error';
+
+/** What the status control's dot says. A failed poll does not count while the last good read is still shown. */
+export function statusState(s: {
+	info: Info | undefined;
+	error: string | undefined;
+	reloading: boolean;
+	reloadError: string | undefined;
+}): StatusState {
+	if (s.reloading) return 'reloading';
+	if (!s.info) return s.error ? 'error' : 'loading';
+	return s.reloadError ? 'error' : 'ok';
+}
+
+/** The control's text: the rules profile once the server has answered. */
+export function statusLabel(info: Info | undefined, state: StatusState): string {
+	if (info) return profileBadge(info);
+	return state === 'error' ? 'No data' : 'Connecting...';
+}
+
+/** Where the data comes from, in words: a running game's database or a file. */
+export function sourceLabel(info: Info): string {
+	return info.source.kind === 'silvermere' ? 'Live realm' : 'Database file';
 }

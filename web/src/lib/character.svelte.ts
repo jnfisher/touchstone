@@ -1,9 +1,8 @@
-// The Char tab's state: the character being edited, its last evaluation, and the saved list.
+// The Characters section's state: the character being edited, its last evaluation, and the saved list.
 // Edits re-evaluate after a short pause and autosave under the character's name after a longer
 // one. Timers are plain `setTimeout`s (no effects) so the store works, and tests, outside a
 // component.
 import {
-  CharacterError,
   characterClient,
   evalRequest,
   fromServer,
@@ -47,10 +46,10 @@ export function createCharacterStore(
   let saved = $state.raw<CharacterSummary[]>([]);
   let saveStatus = $state<SaveStatus>("idle");
   let saveError = $state<string>();
-  /** Counts the times a different character was opened (load, new, import, delete), so the Item
+  /** Counts the times a different character was opened (load, new, delete), so the Item
    * Manager can rebuild its list as LoadCharacter does; a paste or an edit does not count. */
   let epoch = $state(0);
-  /** Counts every time the open character was replaced wholesale (a load, a paste, new, import, delete), as MME's
+  /** Counts every time the open character was replaced wholesale (a load, a paste, new, delete), as MME's
    * LoadCharacter and paste clear the calculated monster damage; an edit does not count. */
   let replaced = $state(0);
   /** The name the character is stored under on the server, if it is stored. */
@@ -102,16 +101,27 @@ export function createCharacterStore(
     saveChain = saveChain.then(async () => {
       const snapshot = $state.snapshot(doc);
       if (nameProblem(snapshot.name)) return;
+      // Which character this save is of. A load, new or paste that lands while the PUT is in flight opens
+      // another one: its file must not be taken for this one's old name and removed, nor the open
+      // character be given this one's name.
+      const was = storedName;
+      const epoch = replaced;
       saveStatus = "saving";
       try {
         await client.put(snapshot.name, snapshot);
-        // A rename leaves the old file behind unless it is removed.
-        if (storedName && storedName !== snapshot.name) {
-          await client.remove(storedName).catch(() => undefined);
+        if (replaced !== epoch) {
+          saved = await client.list();
+          return;
         }
-        storedName = snapshot.name;
-        saveStatus = "saved";
-        saveError = undefined;
+        // A rename leaves the old file behind unless it is removed.
+        if (was && was !== snapshot.name) {
+          await client.remove(was).catch(() => undefined);
+        }
+        if (replaced === epoch) {
+          storedName = snapshot.name;
+          saveStatus = "saved";
+          saveError = undefined;
+        }
         saved = await client.list();
       } catch (e) {
         saveStatus = "error";
@@ -213,28 +223,6 @@ export function createCharacterStore(
       saved = await client.list().catch(() => saved);
     },
     /**
-     * Imports an `.mmec` file as a saved character and opens it. `exists` means the name is
-     * taken; ask, then call again with `overwrite`.
-     */
-    async importMmec(
-      file: Parameters<CharacterClient["importMmec"]>[0],
-      overwrite = false,
-    ): Promise<"ok" | "exists" | "error"> {
-      await flush();
-      try {
-        const next = await client.importMmec(file, overwrite);
-        epoch++;
-        replace(next, next.name);
-        saveStatus = "saved";
-        saved = await client.list().catch(() => saved);
-        return "ok";
-      } catch (e) {
-        if (e instanceof CharacterError && e.status === 409) return "exists";
-        saveError = message(e);
-        return "error";
-      }
-    },
-    /**
      * Takes a pasted character as the open one. The previous character is saved first (MME saves
      * before a paste). A pasted name that differs from the stored one is a different character:
      * the old file stays, the new one is saved beside it.
@@ -245,7 +233,7 @@ export function createCharacterStore(
       replace(fromServer(next), keep);
       scheduleSave();
     },
-    /** Replace the document wholesale (tests, imports). */
+    /** Replace the document wholesale (a realm character's input, tests). */
     set(next: Partial<CharacterDoc>) {
       replace(fromServer(next), undefined);
     },
@@ -428,11 +416,6 @@ export function createActiveCharacter(deps: ActiveDeps) {
     },
     async remove() {
       await sb.remove();
-    },
-    async importMmec(file, overwrite) {
-      const r = await sb.importMmec(file, overwrite);
-      if (r === "ok") select({ kind: "sandbox" });
-      return r;
     },
     async applyPasted(next) {
       await sb.applyPasted(next);

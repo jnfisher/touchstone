@@ -1,9 +1,10 @@
 <script lang="ts">
 	// MME's right-click menu for a list row: one component for every list. The page works out the items
 	// (`buildMenu`) for the row under the pointer and runs the chosen one; this renders them with the
-	// shadcn ContextMenu and shows the short message an action returns.
+	// shadcn ContextMenu and shows the short message an action returns as a toast.
 	import type { Snippet } from 'svelte';
 	import * as ContextMenu from '$lib/components/ui/context-menu';
+	import { notify } from '$lib/notify';
 	import type { ActionId, MenuItem } from '$lib/contextmenu';
 
 	let {
@@ -21,20 +22,14 @@
 	} = $props();
 
 	let open = $state(false);
-	let status = $state('');
-	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	async function run(id: ActionId) {
-		let msg: string | undefined;
 		try {
-			msg = await onAction(id);
+			const msg = await onAction(id);
+			if (msg) notify.info(msg);
 		} catch (e) {
-			msg = e instanceof Error ? e.message : String(e);
+			notify.error(e instanceof Error ? e.message : String(e));
 		}
-		if (!msg) return;
-		status = msg;
-		clearTimeout(timer);
-		timer = setTimeout(() => (status = ''), 4000);
 	}
 </script>
 
@@ -46,16 +41,18 @@
 	{#if items.length}
 	<ContextMenu.Content data-testid="row-menu">
 		{#each items as it (it.id)}
-			<div title={it.disabled}>
-				<ContextMenu.Item disabled={!!it.disabled} onSelect={() => void run(it.id)} data-testid="menu-{it.id}">
+			<ContextMenu.Item disabled={!!it.disabled} onSelect={() => void run(it.id)} data-testid="menu-{it.id}">
+				{#if it.disabled}
+					<!-- a hover tip would not show on a touch screen or a keyboard walk of the menu -->
+					<span class="flex flex-col">
+						<span>{it.label}</span>
+						<span class="text-muted-foreground text-xs">{it.disabled}</span>
+					</span>
+				{:else}
 					{it.label}
-				</ContextMenu.Item>
-			</div>
+				{/if}
+			</ContextMenu.Item>
 		{/each}
 	</ContextMenu.Content>
 	{/if}
 </ContextMenu.Root>
-
-{#if status}
-	<div role="status" class="bg-popover text-popover-foreground fixed right-3 bottom-3 z-[70] rounded-md border px-3 py-2 text-sm shadow-md" data-testid="menu-status">{status}</div>
-{/if}

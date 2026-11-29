@@ -1,51 +1,67 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-500.css';
+@import '@fontsource/bricolage-grotesque/latin-600.css';
+@import '@fontsource/bricolage-grotesque/latin-700.css';
 
 @custom-variant dark (&:is(.dark *));
 
-/* All colours come from these tokens (neutral shadcn palette). The AG Grid theme in
-   DataGrid.svelte reads them too, so dark and light stay in step. */
+/* All colours come from these tokens: the dark assay stone of docs/ui-overhaul.md, slate neutrals with
+   --primary as the one gold streak (selected, active, best). web/src/lib/tokens.test.ts pins the values.
+   The AG Grid theme in DataGrid.svelte reads them too, so dark and light stay in step. */
 :root {
-	--radius: 0.625rem;
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.145 0 0);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.145 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.205 0 0);
-	--primary-foreground: oklch(0.985 0 0);
-	--secondary: oklch(0.97 0 0);
-	--secondary-foreground: oklch(0.205 0 0);
-	--muted: oklch(0.97 0 0);
-	--muted-foreground: oklch(0.45 0 0);
-	--accent: oklch(0.97 0 0);
-	--accent-foreground: oklch(0.205 0 0);
-	--destructive: oklch(0.577 0.245 27.325);
-	--positive: oklch(0.52 0.15 150);
-	--info: oklch(0.5 0.15 255);
-	--warning: oklch(0.58 0.15 60);
-	--violet: oklch(0.5 0.2 310);
-	--border: oklch(0.922 0 0);
-	--input: oklch(0.922 0 0);
-	--ring: oklch(0.708 0 0);
+	/* Native scrollbars and form controls follow the theme class, not the OS setting. */
+	color-scheme: light;
+	--radius: 0.5rem;
+	--background: oklch(0.95 0.003 219.5);
+	--foreground: oklch(0.237 0.014 229.7);
+	--card: oklch(0.981 0.001 197.1);
+	--card-foreground: oklch(0.237 0.014 229.7);
+	--popover: oklch(0.981 0.001 197.1);
+	--popover-foreground: oklch(0.237 0.014 229.7);
+	--primary: oklch(0.518 0.108 77.9);
+	--primary-foreground: oklch(1 0 0);
+	--secondary: oklch(0.922 0.006 223.5);
+	--secondary-foreground: oklch(0.237 0.014 229.7);
+	--muted: oklch(0.922 0.006 223.5);
+	--muted-foreground: oklch(0.488 0.021 234.9);
+	--accent: oklch(0.922 0.006 223.5);
+	--accent-foreground: oklch(0.237 0.014 229.7);
+	--destructive: oklch(0.504 0.16 29.4);
+	--positive: oklch(0.497 0.107 156.9);
+	--info: oklch(0.487 0.128 256.2);
+	--warning: oklch(0.506 0.117 56.1);
+	--violet: oklch(0.494 0.173 293.9);
+	--border: oklch(0.872 0.009 232.4);
+	--input: oklch(0.626 0.019 234.7);
+	--ring: oklch(0.518 0.108 77.9);
+	/* What the mascot and the mark are drawn with (U-002). The stone stays dark and the streak bright in
+	   both themes, because ochre on a dark stone does not read; hence not --muted and --primary. */
+	--brand-stone: oklch(0.323 0.016 237.2);
+	--brand-stone-edge: oklch(0.237 0.014 229.7);
+	--brand-streak: oklch(0.79 0.139 85.2);
+	--brand-eye: oklch(0.981 0.001 197.1);
 	/* The graphical map (M-002). Cell fills are the colour of the room's up/down exits, lines the exit kinds
 	   (MME's MapActivateCell table), markers what MapDrawOnRoom adds; names match the legend entries. */
-	--map-cell-plain: oklch(0.83 0 0);
+	--map-cell-plain: oklch(0.83 0.012 235);
 	--map-cell-up: oklch(0.82 0.2 145);
 	--map-cell-down: oklch(0.92 0.17 100);
 	--map-cell-updown: oklch(0.86 0.1 210);
-	--map-cell-black: oklch(0.2 0 0);
-	--map-line-general: oklch(0.42 0 0);
+	--map-cell-black: oklch(0.2 0.012 235);
+	--map-line-general: oklch(0.42 0.012 235);
 	--map-line-mapchange: oklch(0.6 0.25 330);
 	--map-line-trap: oklch(0.62 0.23 27);
 	--map-line-text: oklch(0.72 0.16 90);
 	--map-line-doorgate: oklch(0.55 0.2 260);
 	--map-line-keyitemtoll: oklch(0.6 0.2 145);
 	--map-line-restricted: oklch(0.45 0.2 27);
-	--map-line-timed: oklch(0.6 0 0);
+	--map-line-timed: oklch(0.6 0.012 235);
 	--map-line-hidden: oklch(0.45 0.2 320);
-	--map-line-edge: oklch(0.72 0 0);
+	--map-line-edge: oklch(0.72 0.012 235);
 	--map-mark-command: oklch(0.6 0.2 145);
 	--map-mark-npc: oklch(0.6 0.23 27);
 	--map-mark-lair: oklch(0.6 0.25 330);
@@ -53,47 +69,52 @@
 	--map-mark-missing: oklch(0.55 0.23 27);
 	--map-mark-overwritten: oklch(0.8 0.17 95);
 	--map-mark-start: oklch(0.5 0.22 260);
-	--map-block: oklch(0.88 0 0);
+	--map-block: oklch(0.88 0.012 235);
 }
 
 .dark {
-	--background: oklch(0.145 0 0);
-	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.205 0 0);
-	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.205 0 0);
-	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.922 0 0);
-	--primary-foreground: oklch(0.205 0 0);
-	--secondary: oklch(0.269 0 0);
-	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.269 0 0);
-	--muted-foreground: oklch(0.708 0 0);
-	--accent: oklch(0.269 0 0);
-	--accent-foreground: oklch(0.985 0 0);
-	--destructive: oklch(0.704 0.191 22.216);
-	--positive: oklch(0.78 0.16 150);
-	--info: oklch(0.75 0.12 250);
-	--warning: oklch(0.8 0.14 70);
-	--violet: oklch(0.76 0.15 310);
-	--border: oklch(1 0 0 / 12%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.556 0 0);
-	--map-cell-plain: oklch(0.42 0 0);
+	color-scheme: dark;
+	--background: oklch(0.206 0.009 240.3);
+	--foreground: oklch(0.935 0.005 228.8);
+	--card: oklch(0.244 0.013 243.4);
+	--card-foreground: oklch(0.935 0.005 228.8);
+	--popover: oklch(0.244 0.013 243.4);
+	--popover-foreground: oklch(0.935 0.005 228.8);
+	--primary: oklch(0.79 0.139 85.2);
+	--primary-foreground: oklch(0.198 0.034 92.4);
+	--secondary: oklch(0.284 0.016 240.6);
+	--secondary-foreground: oklch(0.935 0.005 228.8);
+	--muted: oklch(0.284 0.016 240.6);
+	--muted-foreground: oklch(0.698 0.019 234.6);
+	--accent: oklch(0.284 0.016 240.6);
+	--accent-foreground: oklch(0.935 0.005 228.8);
+	--destructive: oklch(0.71 0.149 28.3);
+	--positive: oklch(0.744 0.127 158);
+	--info: oklch(0.747 0.104 254.7);
+	--warning: oklch(0.761 0.13 55.5);
+	--violet: oklch(0.748 0.121 298.2);
+	--border: oklch(0.323 0.016 237.2);
+	--input: oklch(0.550 0.022 236.0);
+	--ring: oklch(0.79 0.139 85.2);
+	--brand-stone: oklch(0.284 0.016 240.6);
+	--brand-stone-edge: oklch(0.488 0.021 234.9);
+	--brand-streak: oklch(0.79 0.139 85.2);
+	--brand-eye: oklch(0.935 0.005 228.8);
+	--map-cell-plain: oklch(0.42 0.012 235);
 	--map-cell-up: oklch(0.5 0.14 145);
 	--map-cell-down: oklch(0.6 0.12 95);
 	--map-cell-updown: oklch(0.52 0.09 215);
-	--map-cell-black: oklch(0.08 0 0);
-	--map-line-general: oklch(0.78 0 0);
+	--map-cell-black: oklch(0.08 0.012 235);
+	--map-line-general: oklch(0.78 0.012 235);
 	--map-line-mapchange: oklch(0.75 0.2 330);
 	--map-line-trap: oklch(0.72 0.19 25);
 	--map-line-text: oklch(0.85 0.15 95);
 	--map-line-doorgate: oklch(0.72 0.15 255);
 	--map-line-keyitemtoll: oklch(0.78 0.17 150);
 	--map-line-restricted: oklch(0.6 0.2 25);
-	--map-line-timed: oklch(0.6 0 0);
+	--map-line-timed: oklch(0.6 0.012 235);
 	--map-line-hidden: oklch(0.65 0.2 320);
-	--map-line-edge: oklch(0.45 0 0);
+	--map-line-edge: oklch(0.45 0.012 235);
 	--map-mark-command: oklch(0.78 0.17 150);
 	--map-mark-npc: oklch(0.72 0.19 25);
 	--map-mark-lair: oklch(0.75 0.2 330);
@@ -101,7 +122,7 @@
 	--map-mark-missing: oklch(0.65 0.22 25);
 	--map-mark-overwritten: oklch(0.85 0.15 95);
 	--map-mark-start: oklch(0.75 0.15 255);
-	--map-block: oklch(0.28 0 0);
+	--map-block: oklch(0.28 0.012 235);
 }
 
 @theme inline {
@@ -109,6 +130,9 @@
 	--radius-md: calc(var(--radius) - 2px);
 	--radius-lg: var(--radius);
 	--radius-xl: calc(var(--radius) + 4px);
+	--font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+	--font-display: 'Bricolage Grotesque', 'Inter', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--color-card: var(--card);
@@ -131,6 +155,10 @@
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
+	--color-brand-stone: var(--brand-stone);
+	--color-brand-stone-edge: var(--brand-stone-edge);
+	--color-brand-streak: var(--brand-streak);
+	--color-brand-eye: var(--brand-eye);
 	--color-map-cell-plain: var(--map-cell-plain);
 	--color-map-cell-up: var(--map-cell-up);
 	--color-map-cell-down: var(--map-cell-down);
@@ -161,6 +189,40 @@
 		@apply border-border outline-ring/50;
 	}
 	body {
-		@apply bg-background text-foreground;
+		@apply bg-background font-sans text-foreground;
+	}
+	h1,
+	h2,
+	h3 {
+		font-family: var(--font-display);
+	}
+}
+
+/* A table's sideways scroll box. A scrolling box clips whatever is drawn outside it, so a focus ring (3 px) on
+   a link in the first column, or in the first or last row, lost its edge; the padding is that room and the
+   margin gives it back, so the table stays where it was. Not on the right: a box wider than its parent there
+   makes a scrolling ancestor without padding (the paste preview, a dialog's list) scroll sideways by 4 px.
+   web/src/lib/a11y.test.ts keeps bare overflow-x-auto wrappers out. */
+@utility scroll-x {
+	overflow-x: auto;
+	margin: -4px 0 -4px -4px;
+	padding: 4px 0 4px 4px;
+}
+
+/* The one class every number in a list, tile or table uses, so columns of figures line up. */
+@utility num {
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
 	}
 }

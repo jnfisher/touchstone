@@ -10,6 +10,7 @@ import {
   type ExpHrBlock,
   type Settings,
   type SettingsClient,
+  type ToggleKey,
 } from "./settings";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -58,19 +59,16 @@ export function createSettingsStore(
       return saving;
     },
     load,
-    /** Reload from the server (the dialog does this each time it opens). */
+    /** Reload from the server (the Settings page does this each time it opens). */
     async reload() {
       inflight = undefined;
       await load();
     },
     /**
-     * Flips one of the Options menu's checked items and saves it. Everything else is sent as the server
+     * Flips one of the Settings page's switches and saves it. Everything else is sent as the server
      * last stored it (a PUT replaces the whole file). Resolves to the new value.
      */
-    async setToggle(
-      key: "jump_to_compare" | "shops_first",
-      value: boolean,
-    ): Promise<boolean> {
+    async setToggle(key: ToggleKey, value: boolean): Promise<boolean> {
       await load();
       const body: Settings = { ...this.current, [key]: value };
       saving = true;
@@ -105,7 +103,7 @@ export function createSettingsStore(
       const body = draftSettings(
         draft,
         perCharacter ? global : draftBlock(draft),
-        this.current.map_presets,
+        this.current,
       );
       saving = true;
       try {

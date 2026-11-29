@@ -4,6 +4,7 @@
 	import type { ColDef } from 'ag-grid-community';
 	import DataGrid from '$lib/grid/DataGrid.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import * as Dialog from '$lib/components/ui/dialog';
 	import type { LeadRow, LeadsHere } from '$lib/map';
 
 	let {
@@ -15,15 +16,9 @@
 	const rows = $derived(result?.rows ?? []);
 </script>
 
-<div class="bg-background/80 fixed inset-0 z-[60] flex items-center justify-center p-4" role="presentation">
-	<div
-		class="bg-card flex h-[70vh] w-full max-w-2xl flex-col gap-2 rounded-lg border p-4 shadow-xl"
-		role="dialog"
-		aria-modal="true"
-		aria-label="What Leads Here?"
-		data-testid="leads-dialog"
-	>
-		<h2 class="text-base font-semibold" data-testid="leads-caption">{result?.caption ?? 'What Leads Here?'}</h2>
+<Dialog.Root open onOpenChange={(o) => !o && onclose()}>
+	<Dialog.Content class="h-[70dvh] max-w-2xl gap-2 p-4" data-testid="leads-dialog" aria-describedby={undefined}>
+		<Dialog.Title data-testid="leads-caption">{result?.caption ?? 'What Leads Here?'}</Dialog.Title>
 		{#if !result || result.nothing || rows.length === 0}
 			<p class="text-sm" data-testid="leads-nothing">Nothing.</p>
 		{:else}
@@ -41,5 +36,5 @@
 		<div class="flex justify-end">
 			<Button size="sm" variant="outline" onclick={onclose} data-testid="leads-close">Close</Button>
 		</div>
-	</div>
-</div>
+	</Dialog.Content>
+</Dialog.Root>

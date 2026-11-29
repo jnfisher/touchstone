@@ -1,5 +1,6 @@
 <script lang="ts">
 	// frmMapLegend: the colour key, drawn with the same tokens as the cells. The mouse hints are the window's own text.
+	import { Button } from '$lib/components/ui/button';
 	import type { LegendEntry } from '$lib/map';
 
 	let { entries, onclose }: { entries: LegendEntry[]; onclose: () => void } = $props();
@@ -18,15 +19,11 @@
 	];
 </script>
 
-<div
-	class="bg-popover text-popover-foreground w-80 rounded-md border p-3 text-sm shadow-lg"
-	role="dialog"
-	aria-label="Map Legend"
-	data-testid="map-legend"
->
+<!-- not a dialog: the key sits beside the map it explains, which a modal one would cover -->
+<section class="bg-popover text-popover-foreground w-80 rounded-md border p-3 text-sm shadow-lg" aria-label="Map Legend" data-testid="map-legend">
 	<div class="mb-2 flex items-center justify-between">
 		<h3 class="font-semibold">Map Legend</h3>
-		<button type="button" class="text-muted-foreground hover:text-foreground text-xs" onclick={onclose}>Close</button>
+		<Button type="button" variant="ghost" size="sm" onclick={onclose}>Close</Button>
 	</div>
 	{#each groups as g (g.title)}
 		<h4 class="text-muted-foreground mt-2 mb-1 text-[11px] font-medium tracking-wide uppercase">{g.title}</h4>
@@ -56,4 +53,4 @@
 	<ul class="text-muted-foreground mt-3 flex list-disc flex-col gap-0.5 pl-4 text-xs">
 		{#each hints as h (h)}<li>{h}</li>{/each}
 	</ul>
-</div>
+</section>

@@ -14,6 +14,8 @@ pub const DEFAULT_BIND: &str = "0.0.0.0:8370";
 pub struct Config {
     pub bind: String,
     pub data_dir: PathBuf,
+    /// Where generated item art lives (`items/<number>.webp`). Unset: `<data_dir>/art`.
+    pub art_dir: Option<PathBuf>,
     /// Required to serve; optional here so an empty file still parses.
     pub source: Option<SourceConfig>,
     /// Which game rules to follow (`[rules]`).
@@ -56,6 +58,7 @@ impl Default for Config {
         Self {
             bind: DEFAULT_BIND.to_owned(),
             data_dir: PathBuf::from("data"),
+            art_dir: None,
             source: None,
             rules: RulesConfig::default(),
         }
@@ -67,6 +70,12 @@ impl Config {
         let text = std::fs::read_to_string(path)
             .with_context(|| format!("reading config {}", path.display()))?;
         toml::from_str(&text).with_context(|| format!("parsing config {}", path.display()))
+    }
+
+    pub fn art_dir(&self) -> PathBuf {
+        self.art_dir
+            .clone()
+            .unwrap_or_else(|| self.data_dir.join("art"))
     }
 }
 
@@ -83,8 +92,19 @@ mod tests {
         let c = parse("");
         assert_eq!(c.bind, "0.0.0.0:8370");
         assert_eq!(c.data_dir, PathBuf::from("data"));
+        assert!(c.art_dir.is_none());
+        assert_eq!(c.art_dir(), PathBuf::from("data/art"));
         assert!(c.source.is_none());
         assert_eq!(c.rules, RulesConfig::default());
+    }
+
+    #[test]
+    fn art_dir_parses_and_overrides() {
+        let c = parse("data_dir = \"/d\"\n");
+        assert_eq!(c.art_dir(), PathBuf::from("/d/art"));
+        let c = parse("data_dir = \"/d\"\nart_dir = \"/x/pics\"\n");
+        assert_eq!(c.art_dir, Some(PathBuf::from("/x/pics")));
+        assert_eq!(c.art_dir(), PathBuf::from("/x/pics"));
     }
 
     #[test]

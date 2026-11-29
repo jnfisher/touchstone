@@ -1,4 +1,4 @@
-// The Char tab (F10): the character as the server stores it, the quest and equipment-slot tables,
+// The Characters section: the character as the server stores it, the quest and equipment-slot tables,
 // the mapping from the form to `POST /api/character/evaluate`, and the REST client for saved
 // characters. Every derived number comes from the server; nothing is computed here.
 import type { Item } from "./api";
@@ -49,7 +49,8 @@ export interface CharacterDoc {
   attack: AttackDoc;
   learned_spells: number[];
   learned_class: number;
-  /** `.mmec` data touchstone only carries through: Item Manager rows and unmodelled keys. */
+  /** Items carried and stashed, and extra section/key/value entries MME's character file carried (its
+   * `Compare` lists among them); stored and returned unchanged, not read by the web. */
   carried?: { item: number; qty: number }[];
   stash?: { item: number; qty: number }[];
   extra?: { section: string; key: string; value: string }[];
@@ -192,9 +193,9 @@ export const DERIVED_STAT_NAMES: string[] = [
   "Accuracy",
   "Max Damage",
   "Hit Magic",
-  "BS Accuracy",
-  "BS Min Damage",
-  "BS Max Damage",
+  "Backstab Accuracy",
+  "Backstab Min Damage",
+  "Backstab Max Damage",
   "HitPoint Regen",
   "Mana Regen",
   "Perception",
@@ -213,15 +214,15 @@ export const DERIVED_STAT_NAMES: string[] = [
   "Quickness",
   "Prot. Good",
   "Spell Damage",
-  "Punch DMG",
-  "Kick DMG",
-  "Jumpkick DMG",
+  "Punch Damage",
+  "Kick Damage",
+  "Jumpkick Damage",
   "Punch Skill",
   "Kick Skill",
   "Jumpkick Skill",
-  "Punch Accy",
-  "Kick Accy",
-  "Jumpkick Accy",
+  "Punch Accuracy",
+  "Kick Accuracy",
+  "Jumpkick Accuracy",
 ];
 
 export function derivedStatName(i: number): string {
@@ -246,7 +247,7 @@ export const QUESTS: readonly QuestDef[] = [
   { index: 4, label: "Apparatus (+1 Dodge)", stock: true },
   { index: 5, label: "2nd alignment quest", option: 0, stock: true },
   { index: 6, label: "Opaline (+100 HP)", stock: false },
-  { index: 7, label: "Cartographer (+3% Enc)", stock: false },
+  { index: 7, label: "Cartographer (+3% weight limit)", stock: false },
   { index: 8, label: "Loremaster (+1 AC)", stock: false },
   { index: 9, label: "6th alignment quest", option: 1, stock: false },
   { index: 10, label: "Dread Wraith", option: 2, stock: false },
@@ -260,8 +261,8 @@ export const QUEST_OPTIONS: Record<number, readonly string[]> = {
     "+1 max damage",
     "+1 AC, +6 mana",
     "+1 SC, +10 mana",
-    "+4 mana, +6 BS min/max, +1 stealth",
-    "+10 BS min/max, +2 stealth",
+    "+4 mana, +6 backstab min/max, +1 stealth",
+    "+10 backstab min/max, +2 stealth",
   ],
 };
 
@@ -440,166 +441,6 @@ export interface EquipRequest {
   use_2nd_wrist?: boolean;
 }
 
-// ---------- find best ----------
-
-/** `enmFindBest`. */
-export type FindBestCriterion = 0 | 1 | 2 | 3 | 4 | 5;
-
-export interface FindBestLast {
-  index: number;
-  criterion: number;
-}
-
-export interface FindBestRequest {
-  character: CharacterDoc & { options?: EvalOptions };
-  criterion?: number;
-  index?: number;
-  /** Next Best: repeat `last` one step down. */
-  next?: boolean;
-  hold?: boolean[];
-  no_limited?: boolean;
-  use_2nd_wrist?: boolean;
-  /** `null` before the first Find Best. */
-  excluded: number[] | null;
-  last: FindBestLast;
-}
-
-export interface FindBestResponse {
-  character: CharacterDoc;
-  messages: string[];
-  winners: {
-    slot: number;
-    number: number;
-    value: number;
-    list_index: number;
-  }[];
-  slot_values: number[];
-  excluded: number[] | null;
-  last: FindBestLast;
-  ran: boolean;
-  found: boolean;
-  error: number | null;
-  flags: boolean[];
-}
-
-export interface FindBestEntry {
-  label: string;
-  criterion: FindBestCriterion;
-  index: number;
-}
-
-export interface FindBestGroup {
-  label: string;
-  entries: FindBestEntry[];
-  /** The nested "Mystic Attacks" menu under Attacking. */
-  sub?: { label: string; entries: FindBestEntry[] };
-}
-
-const fbEntries = (
-  criterion: FindBestCriterion,
-  labels: string[],
-): FindBestEntry[] =>
-  labels.map((label, index) => ({ label, criterion, index }));
-
-/**
- * MME's Find Best menu (frmMain's `mnuFindBest*`): captions, order and the `Index` each entry sends.
- * VileWard (armour 6) is GreaterMUD and Paramud only, so it is not listed on the stock engine.
- */
-export const FIND_BEST_MENU: readonly FindBestGroup[] = [
-  {
-    label: "Armour",
-    entries: fbEntries(0, [
-      "AC/DR Combo",
-      "AC",
-      "DR",
-      "Dodge",
-      "Prot. from Evil",
-      "Prot. from Good",
-    ]),
-  },
-  {
-    label: "Attacking",
-    entries: fbEntries(1, [
-      "Accuracy",
-      "BS Accuracy",
-      "BS Min",
-      "BS Max",
-      "Crits",
-      "DamageShield",
-      "Max Damage",
-    ]),
-    sub: {
-      label: "Mystic Attacks",
-      entries: fbEntries(4, [
-        "JumpKick ACY",
-        "JumpKick DMG",
-        "Kick ACY",
-        "Kick DMG",
-        "Punch ACY",
-        "Punch DMG",
-      ]),
-    },
-  },
-  {
-    label: "Attributes",
-    entries: fbEntries(5, [
-      "Agility",
-      "Charm",
-      "Health",
-      "Intellect",
-      "Strength",
-      "Wisdom",
-    ]),
-  },
-  {
-    label: "Resistances",
-    entries: fbEntries(2, [
-      "All Elemental",
-      "All Magic (MR)",
-      "Cold",
-      "Fire",
-      "Lightning",
-      "Stone",
-      "Water",
-    ]),
-  },
-  {
-    label: "Stats",
-    entries: fbEntries(3, [
-      "Encumbrance",
-      "HP",
-      "HP Regen",
-      "Illumination",
-      "Mana",
-      "Mana Regen",
-      "Perception",
-      "Picklocks",
-      "Spellcasting",
-      "Stealth",
-      "Thievery",
-      "Traps",
-    ]),
-  },
-];
-
-/** The caption of the menu entry a `last` points at, e.g. "Armour: AC". */
-export function findBestLabel(last: FindBestLast): string {
-  for (const g of FIND_BEST_MENU) {
-    for (const e of [...g.entries, ...(g.sub?.entries ?? [])]) {
-      if (e.criterion === last.criterion && e.index === last.index) {
-        return `${g.sub?.entries.includes(e) ? g.sub.label : g.label}: ${e.label}`;
-      }
-    }
-  }
-  return "";
-}
-
-/** Adds the item to the exclusion list, or removes it when it is there (the list starts empty). */
-export function toggleExcluded(list: number[] | null, item: number): number[] {
-  const cur = list ?? [];
-  return cur.includes(item) ? cur.filter((n) => n !== item) : [...cur, item];
-}
-
 // ---------- pickers ----------
 
 export interface ItemChoice {
@@ -663,23 +504,6 @@ export class CharacterError extends Error {
   }
 }
 
-/** Where an exported character downloads from. */
-export function exportUrl(name: string): string {
-  return `/api/characters/${encodeURIComponent(name)}/export.mmec`;
-}
-
-/** The import request URL; the server names the character from the file unless told otherwise. */
-export function importUrl(fileName: string, overwrite = false): string {
-  const p = new URLSearchParams({ file: fileName });
-  if (overwrite) p.set("overwrite", "true");
-  return `/api/characters/import?${p}`;
-}
-
-/** True for a file name the Import picker should accept. */
-export function isMmecName(fileName: string): boolean {
-  return /\.mmec$/i.test(fileName);
-}
-
 export function createCharacterClient(
   fetchFn: FetchFn = (...a) => fetch(...a),
 ) {
@@ -720,8 +544,6 @@ export function createCharacterClient(
     },
     equip: (body: EquipRequest) =>
       call<EquipResponse>("/api/character/equip", json("POST", body)),
-    findBest: (body: FindBestRequest) =>
-      call<FindBestResponse>("/api/character/find-best", json("POST", body)),
     equipState: (body: CharacterDoc & { options?: EvalOptions }) =>
       call<EquipStateDoc>("/api/character/equip-state", json("POST", body)),
     list: () => call<CharacterSummary[]>("/api/characters"),
@@ -737,20 +559,6 @@ export function createCharacterClient(
       );
     },
     remove: (name: string) => call<void>(enc(name), { method: "DELETE" }),
-    /** Imports an `.mmec` file's bytes as a saved character; a taken name is a 409. */
-    async importMmec(
-      file: { name: string; arrayBuffer(): Promise<ArrayBuffer> },
-      overwrite = false,
-    ) {
-      const body = await file.arrayBuffer();
-      return fromServer(
-        await call<Partial<CharacterDoc>>(importUrl(file.name, overwrite), {
-          method: "POST",
-          headers: { "content-type": "application/octet-stream" },
-          body,
-        }),
-      );
-    },
   };
 }
 

@@ -252,6 +252,7 @@ fn blank_item(number: i32, name: String, set: impl FnOnce(&mut Item)) -> Item {
         in_game: true,
         obtained_from: None,
         references: None,
+        description: None,
     };
     set(&mut it);
     it
@@ -612,7 +613,7 @@ fn detail_item(c: &Cols, r: &Value) -> Item {
 /// The world of monster_detail.json: the pipeline's rows plus the scenario's (a scenario row replaces the
 /// pipeline's of the same number). `multiplier_off` makes every ExpMulti 1, which is what the cases that run
 /// with `UseExpMulti` False mean (the server always runs with it on, as the stock data has the column).
-fn detail_world(multiplier_off: bool) -> World {
+pub(crate) fn detail_world(multiplier_off: bool) -> World {
     let fx = fixture("monster_detail");
     let table = &fx["header"]["data"]["table"];
     let b = base();
@@ -1003,9 +1004,17 @@ fn want_line(r: &Value) -> Value {
     o
 }
 
+/// A line of the response with MME's fields only: the fixture has no link target, and the section and tones are
+/// worked out from the line itself (tests/all/structured.rs pins those).
 fn got_line(l: &Value) -> Value {
     let mut l = l.clone();
-    l.as_object_mut().unwrap().remove("target");
+    let o = l.as_object_mut().unwrap();
+    for added in ["target", "section", "tone"] {
+        o.remove(added);
+    }
+    for cell in o["cells"].as_array_mut().unwrap() {
+        cell.as_object_mut().unwrap().remove("tone");
+    }
     l
 }
 
@@ -1116,7 +1125,9 @@ fn seed_damage(fx: &Value, c: &Value, state: &AppState, body: &Value) {
         });
 }
 
-async fn character_case(id: &str) {
+/// The app, request and monsters of a case that ran with a character: the app holds what the case's globals say MME had
+/// calculated beforehand (`seed_damage`), the request is the case's controls, the numbers are its PullMonsterDetail keys.
+pub(crate) fn character_setup(id: &str) -> (axum::Router, Value, Vec<i64>) {
     let fx = fixture("monster_detail");
     let world = detail_world(true);
     // the case ran with nGlobalMonsterSimRounds 500
@@ -1177,10 +1188,22 @@ async fn character_case(id: &str) {
         }},
     });
     seed_damage(&fx, c, &state, &body);
+    let numbers = step["rows"]["keys"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|k| k.as_i64().unwrap())
+        .collect();
+    (app, body, numbers)
+}
+
+async fn character_case(id: &str) {
+    let fx = fixture("monster_detail");
+    let (app, body, numbers) = character_setup(id);
+    let c = case(&fx, id);
     let want = c["outputs"]["rows"].as_array().unwrap();
     let mut bad = Vec::new();
-    for (key, want) in step["rows"]["keys"].as_array().unwrap().iter().zip(want) {
-        let n = key.as_i64().unwrap();
+    for (n, want) in numbers.into_iter().zip(want) {
         let (st, got) = call(&app, &format!("/api/detail/monsters/{n}"), Some(&body)).await;
         assert_eq!(st, StatusCode::OK, "monster {n}: {got}");
         let got: Vec<Value> = without_reach_row(got["lines"].as_array().unwrap())
@@ -1242,7 +1265,14 @@ async fn reference_lines_link_to_their_records() {
     assert_eq!(st, StatusCode::OK);
     let lines = got["lines"].as_array().unwrap();
     let weapon = lines.iter().find(|l| l["label"] == "Weapon").unwrap();
-    assert_eq!(weapon["target"], json!({"table": "items", "number": 72}));
+    assert_eq!(weapon["target"]["table"], "items");
+    assert_eq!(weapon["target"]["number"], 72);
+    // the list the item is shown in, so the page can link without the items table
+    let section = weapon["target"]["section"].as_str().unwrap();
+    assert!(
+        ["weapons", "armour", "items"].contains(&section),
+        "{section}"
+    );
     let drop = lines
         .iter()
         .find(|l| l["kind"] == "item" && l["label"] == "Item Drops")

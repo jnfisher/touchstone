@@ -1,23 +1,24 @@
 //! The touchstone server: JSON API plus the web UI.
 
 mod api;
+pub mod art;
 pub mod calc;
 pub mod character;
 pub mod chests;
 pub mod class_race_builder;
 pub mod clipboard;
 pub mod combat_setup;
-pub mod compare;
 pub mod config;
 mod detail;
 pub mod equip;
 pub mod evaluate;
 pub mod gear_plan;
-pub mod item_manager;
+pub mod list_filters;
 pub mod map;
 pub mod monster_damage;
 pub mod monster_sim;
 pub mod panes;
+pub mod party;
 pub mod paste;
 pub mod profile;
 pub mod reach;
@@ -28,6 +29,7 @@ pub mod settings;
 pub mod source;
 pub mod spell_tools;
 pub mod state;
+mod structured;
 mod usable;
 pub mod weapon_sim;
 mod web;

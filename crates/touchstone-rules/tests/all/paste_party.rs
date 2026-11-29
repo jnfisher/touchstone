@@ -55,6 +55,7 @@ fn item(r: &Value) -> Item {
         in_game: i(&r[12]) != 0,
         obtained_from: None,
         references: None,
+        description: None,
     }
 }
 

@@ -9,7 +9,9 @@ use touchstone_model::{
     AbilitySlot, Class, Info, Item, Race, Shop, ShopSlot, Spell, TbInfo, World, WorldParts,
 };
 use touchstone_rules::Profile;
-use touchstone_rules::detail::item::{ItemDetailEnv, ItemDetailOptions, pull_item_detail};
+use touchstone_rules::detail::item::{
+    DetailKind, ItemDetail, ItemDetailEnv, ItemDetailOptions, ItemFacts, pull_item_detail,
+};
 use touchstone_rules::lairs::LairInfo;
 use touchstone_rules::locations::{LocationData, LocationLairs, LocationRow};
 use touchstone_rules::pipeline::{CharacterState, refresh_all};
@@ -76,6 +78,7 @@ fn blank_item(number: i32, name: String) -> Item {
         in_game: true,
         obtained_from: None,
         references: None,
+        description: None,
     }
 }
 
@@ -401,6 +404,47 @@ fn row_json(r: &LocationRow) -> Value {
     serde_json::json!([r.text, r.tag, cells])
 }
 
+/// `ItemDetail::facts` against the rows of the same call (which the oracle pins): the kept ability
+/// texts are the "Abilities" value, there is a cast per ability 43, and an attack exactly when a
+/// weapon-damage row was printed. `None` when they agree.
+fn facts_mismatch(world: &World, key: i32, got: &ItemDetail) -> Option<String> {
+    let facts = &got.facts;
+    if !got.errors.is_empty() {
+        // the handler leaves no text, so nothing may be claimed about it
+        return (*facts != ItemFacts::default()).then(|| "facts after an error".to_owned());
+    }
+    let row = |kind: DetailKind| got.rows.iter().find(|r| r.kind == kind);
+    let joined = facts
+        .abilities
+        .iter()
+        .map(|a| a.text.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let abilities = row(DetailKind::Abilities).map_or("", |r| r.value.as_str());
+    if joined != abilities {
+        return Some(format!("abilities {joined:?}, row {abilities:?}"));
+    }
+    let casting = world.get_item(key).map_or(0, |it| {
+        it.abilities.iter().filter(|a| a.ability == 43).count()
+    });
+    if facts.casts.len() != casting {
+        return Some(format!(
+            "{} casts, {casting} abilities 43",
+            facts.casts.len()
+        ));
+    }
+    if facts.attack.is_some() != row(DetailKind::WeaponDamage).is_some() {
+        return Some("attack and the weapon-damage row disagree".to_owned());
+    }
+    let compared = got
+        .rows
+        .iter()
+        .filter(|r| r.kind == DetailKind::Compared)
+        .count();
+    (facts.compared.len() != compared)
+        .then(|| format!("{} compared, {compared} rows", facts.compared.len()))
+}
+
 #[test]
 fn item_detail_matches_the_oracle() {
     let fx = fixture::load("item_detail");
@@ -470,6 +514,9 @@ fn item_detail_matches_the_oracle() {
                     && got.locations.sorts == want_sorts
                     && got_refresh == want_refresh
                     && got.errors == want_errors;
+                if let Some(why) = facts_mismatch(&db.world, key, &got) {
+                    fails.push(format!("{id} {name} item {key}: facts: {why}"));
+                }
                 if !ok {
                     fails.push(format!(
                         "{id} {name} item {key}: text {:?} (want {:?}); rows {} (want {}); sorts {:?}/{:?}; refresh {:?}/{:?}; errors {:?}/{:?}\n  got rows {}\n  want rows {}",

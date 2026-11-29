@@ -97,8 +97,9 @@ reproduce it exactly except where "Not reproduced" says otherwise.
 | `in_game` | none | always `true`: a row in the server's table is in the game |
 | `obtained_from` | derived, partial | `Room m/r` (placed or hidden in the room; sorted by room number then map, as the `.mdb`), `Shop #n` / `Shop(sell) #n` (shop buys it, no quantity) / `Shop(nogen) #n` (stocked, never restocked) for shops in the game, `Monster #n(p%)` for monsters in the game (a monster with two slots of the item and one percentage once), `Textblock #b(p%)` for scripts that give it, `Item #n(p%)` for a chest item that opens into it, then `NPC #m` for a monster whose ask tree gives it; joined with `, `, cut to 1,996 characters with the last replaced by `+`. Entries are ordered by the pass that first produced them (rooms, shops and drops of monsters that are in the game through a room or lair come first). 87.5% of items match exactly. Of the 244 that differ: 185 list the right chests with different percentages (`Item #n(p%)`, see "Not reproduced" above); 22 list a shop the `.mdb` does not (the shops in game because of silvermere's extra rooms); 16 have the right entries in another order (script entries of spells cast by items); 9 + 6 + 3 list a room, monster or block that exists only because of the 26 extra rooms; 3 others |
 | `references` | none | `None`; NMR's cross-reference text |
+| `description` | direct, live only | `items.desc0`..`desc5` as one paragraph: each line trimmed, empty lines dropped, the rest joined with one space, `None` when nothing is left; bytes that are not UTF-8 become U+FFFD. The `.mdb` has no column, so stock parity does not compare it |
 
-Not mapped (no model field): descriptions, hidden descriptions, `level`, `energy`, the `cash_*`
+Not mapped (no model field): hidden descriptions, `level`, `energy`, the `cash_*`
 container coins, hit/miss/destroy messages, `textnum`, `robable`, `active`.
 
 ## Monsters (`monsters`, `monster_attacks`, `monster_spells`, `monster_items`, `monster_abilities`, `messages`)

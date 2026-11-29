@@ -23,9 +23,6 @@ pub const FILE_NAME: &str = "settings.json";
 pub const SIM_ROUNDS_MIN: i32 = 100;
 pub const SIM_ROUNDS_MAX: i32 = 10_000;
 pub const SIM_ROUNDS_DEFAULT: i32 = 500;
-/// `nRouteWaypointInterval`: blank or 0 means 25, above 1000 is 1000.
-pub const WAYPOINT_MAX: i32 = 1000;
-pub const WAYPOINT_DEFAULT: i32 = 25;
 
 /// The exp/hr block: the four models, the two display switches and the four knobs. The same shape
 /// is stored per character (`CharacterDto.exp_hr`), as MME's `cephModel*`/`cephDMG` keys can live
@@ -143,13 +140,18 @@ impl From<&MapPresetDto> for SavedPreset {
 pub struct Settings {
     pub exp_per_hour: ExpHrSettings,
     pub monster_sim_rounds: i32,
-    pub route_waypoint_interval: i32,
+    /// Retired in U-003b. Still read, so a `settings.json` written before then (and a page loaded
+    /// before the upgrade) is not refused; never written back.
+    #[serde(default, skip_serializing, rename = "route_waypoint_interval")]
+    pub retired_waypoint_interval: Option<serde_json::Value>,
     /// `AutoLoadLastChar`: open the last character when the page starts.
     pub auto_load_last_char: bool,
     /// `HideRecordNumbers` (`bHideRecordNumbers`): names print without their "(n)" record numbers.
     pub hide_record_numbers: bool,
-    /// `JumpToCompare` (Options > Jump to Equip/Lists on Add): adding to a compare list opens the Compare tab.
-    pub jump_to_compare: bool,
+    /// Retired in U-034a. Still read, so a `settings.json` written before then (and a page
+    /// loaded before the upgrade) is not refused; never written back.
+    #[serde(default, skip_serializing, rename = "jump_to_compare")]
+    pub retired_jump_to_compare: Option<serde_json::Value>,
     /// `ShopsFirstInRefs` (Options > Show shops first in item references).
     pub shops_first: bool,
     /// Edited map presets; an index with no entry keeps MME's default (`LoadPresets`).
@@ -161,11 +163,10 @@ impl Default for Settings {
         Self {
             exp_per_hour: ExpHrSettings::default(),
             monster_sim_rounds: SIM_ROUNDS_DEFAULT,
-            route_waypoint_interval: WAYPOINT_DEFAULT,
+            retired_waypoint_interval: None,
             auto_load_last_char: true,
             hide_record_numbers: false,
-            // LoadSettings reads a missing key as 0.
-            jump_to_compare: false,
+            retired_jump_to_compare: None,
             shops_first: false,
             map_presets: Vec::new(),
         }
@@ -179,11 +180,8 @@ impl Settings {
         self.monster_sim_rounds = self
             .monster_sim_rounds
             .clamp(SIM_ROUNDS_MIN, SIM_ROUNDS_MAX);
-        self.route_waypoint_interval = if self.route_waypoint_interval < 1 {
-            WAYPOINT_DEFAULT
-        } else {
-            self.route_waypoint_interval.min(WAYPOINT_MAX)
-        };
+        self.retired_waypoint_interval = None;
+        self.retired_jump_to_compare = None;
         self.exp_per_hour.global = self.exp_per_hour.global.normalized();
         // one entry per preset button, the last one sent winning, as `presets_with` reads them
         let mut kept: Vec<MapPresetDto> = Vec::new();
@@ -322,7 +320,6 @@ mod tests {
         let s = Settings::default();
         assert!(s.exp_per_hour.global.model_d);
         assert_eq!(s.monster_sim_rounds, 500);
-        assert_eq!(s.route_waypoint_interval, 25);
         assert!(s.auto_load_last_char);
         assert!(!s.hide_record_numbers);
     }
@@ -331,7 +328,6 @@ mod tests {
     fn save_rules() {
         let mut s = Settings {
             monster_sim_rounds: 5,
-            route_waypoint_interval: 0,
             ..Settings::default()
         };
         s.exp_per_hour.global.knob_dmg = 0.004;
@@ -339,15 +335,12 @@ mod tests {
         s.exp_per_hour.global.knob_mana = 1.234;
         let n = s.clone().normalized();
         assert_eq!(n.monster_sim_rounds, 100);
-        assert_eq!(n.route_waypoint_interval, 25);
         assert!((n.exp_per_hour.global.knob_dmg - 0.01).abs() < 1e-12);
         assert!((n.exp_per_hour.global.knob_xp - 10.0).abs() < 1e-12);
         assert!((n.exp_per_hour.global.knob_mana - 1.23).abs() < 1e-12);
         s.monster_sim_rounds = 99_999;
-        s.route_waypoint_interval = 5000;
         let n = s.normalized();
         assert_eq!(n.monster_sim_rounds, 10_000);
-        assert_eq!(n.route_waypoint_interval, 1000);
     }
 
     #[test]

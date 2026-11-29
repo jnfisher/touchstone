@@ -66,6 +66,7 @@ fn world(data: &Value) -> World {
                 in_game: i(&r["ig"]) != 0,
                 obtained_from: None,
                 references: None,
+                description: None,
             }
         })
         .collect();

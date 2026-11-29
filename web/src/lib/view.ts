@@ -3,12 +3,19 @@
 // blocked, and the page works without it.
 export const VIEW_KEY = "touchstone.view";
 
+/** List density: the height of a grid row (see grid/theme.ts for the pixels). */
+export type Density = "compact" | "comfortable";
+
 export interface ViewOptions {
   /** MME's NameInTitle: put the open character's name in the page title. */
   name_in_title: boolean;
+  density: Density;
 }
 
-export const DEFAULT_VIEW: ViewOptions = { name_in_title: false };
+export const DEFAULT_VIEW: ViewOptions = {
+  name_in_title: false,
+  density: "compact",
+};
 
 export function readView(
   storage: Pick<Storage, "getItem"> | undefined,
@@ -20,6 +27,11 @@ export function readView(
     if (typeof v !== "object" || v === null) return { ...DEFAULT_VIEW };
     return {
       name_in_title: (v as Partial<ViewOptions>).name_in_title === true,
+      // Anything but the one other known value is the default, so a damaged entry cannot break lists.
+      density:
+        (v as { density?: unknown }).density === "comfortable"
+          ? "comfortable"
+          : "compact",
     };
   } catch {
     return { ...DEFAULT_VIEW };

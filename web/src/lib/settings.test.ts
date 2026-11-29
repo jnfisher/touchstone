@@ -3,11 +3,11 @@ import {
   SettingsError,
   clampKnob,
   clampSimRounds,
-  clampWaypoint,
   createSettingsClient,
   defaultBlock,
   defaultSettings,
   draftBlock,
+  draftDirty,
   draftSettings,
   filterNumberText,
   noModelTicked,
@@ -17,7 +17,6 @@ import {
   normalizeModels,
   predictKnob,
   predictSimRounds,
-  predictWaypoint,
   resetExpFields,
   round2,
   toDraft,
@@ -49,10 +48,6 @@ describe("VB number rules", () => {
     expect(clampSimRounds(5)).toBe(100);
     expect(clampSimRounds(99999)).toBe(10000);
     expect(clampSimRounds(500.9)).toBe(500);
-    expect(clampWaypoint(0)).toBe(25);
-    expect(clampWaypoint(-3)).toBe(25);
-    expect(clampWaypoint(5000)).toBe(1000);
-    expect(clampWaypoint(40)).toBe(40);
   });
 
   it("number boxes take digits and one point", () => {
@@ -65,7 +60,6 @@ describe("live validation", () => {
   it("says nothing for a good value", () => {
     expect(predictKnob("1.5")).toEqual({ value: 1.5 });
     expect(predictSimRounds("500")).toEqual({ value: 500 });
-    expect(predictWaypoint("25")).toEqual({ value: 25 });
   });
 
   it("explains what will be saved", () => {
@@ -74,8 +68,6 @@ describe("live validation", () => {
     expect(predictKnob("").note).toContain("blank");
     expect(predictKnob("1.234").note).toContain("rounded");
     expect(predictSimRounds("20").note).toContain("saved as 100");
-    expect(predictWaypoint("").note).toContain("25");
-    expect(predictWaypoint("2000").note).toContain("1000");
   });
 });
 
@@ -128,14 +120,43 @@ describe("draft", () => {
     const s = defaultSettings();
     const d = toDraft(s);
     expect(draftBlock(d)).toEqual(s.exp_per_hour.global);
-    expect(draftSettings(d, s.exp_per_hour.global)).toEqual(s);
+    expect(draftSettings(d, s.exp_per_hour.global, s)).toEqual(s);
+    // the page sends these keys and no retired one (the server still reads one from older pages)
+    expect(Object.keys(draftSettings(toDraft(defaultSettings()), defaultBlock(), defaultSettings())).sort()).toEqual([
+      "auto_load_last_char",
+      "exp_per_hour",
+      "hide_record_numbers",
+      "map_presets",
+      "monster_sim_rounds",
+      "shops_first",
+    ]);
   });
 
-  it("carries Hide record numbers (off until ticked)", () => {
-    const d = toDraft(defaultSettings());
-    expect(d.hideNumbers).toBe(false);
-    d.hideNumbers = true;
-    expect(draftSettings(d, draftBlock(d)).hide_record_numbers).toBe(true);
+  it("keeps what the draft does not hold", () => {
+    const base = defaultSettings();
+    base.hide_record_numbers = true;
+    base.shops_first = true;
+    base.auto_load_last_char = false;
+    base.map_presets = [{ index: 1, name: "Home", map: 2, room: 3 }];
+    const d = toDraft(base);
+    d.simRounds = "900";
+    const out = draftSettings(d, draftBlock(d), base);
+    expect(out.hide_record_numbers).toBe(true);
+    expect(out.shops_first).toBe(true);
+    expect(out.auto_load_last_char).toBe(false);
+    expect(out.map_presets).toEqual(base.map_presets);
+    expect(out.monster_sim_rounds).toBe(900);
+  });
+
+  it("knows when the draft differs from what is saved", () => {
+    const s = defaultSettings();
+    expect(draftDirty(toDraft(s), toDraft(s))).toBe(false);
+    const knob = toDraft(s);
+    knob.knobs.knob_dmg = "1.5";
+    expect(draftDirty(knob, toDraft(s))).toBe(true);
+    const model = toDraft(s);
+    model.block.model_b = false;
+    expect(draftDirty(model, toDraft(s))).toBe(true);
   });
 
   it("applies the clamps on the way out", () => {
@@ -143,12 +164,10 @@ describe("draft", () => {
     d.knobs.knob_dmg = "0.004";
     d.knobs.knob_xp = "";
     d.simRounds = "20";
-    d.waypoint = "";
-    const out = draftSettings(d, draftBlock(d));
+    const out = draftSettings(d, draftBlock(d), defaultSettings());
     expect(out.exp_per_hour.global.knob_dmg).toBe(0.01);
     expect(out.exp_per_hour.global.knob_xp).toBe(0.01);
     expect(out.monster_sim_rounds).toBe(100);
-    expect(out.route_waypoint_interval).toBe(25);
   });
 
   it("resets the exp/hr fields only", () => {
@@ -182,5 +201,19 @@ describe("client", () => {
       message: "settings: damaged",
     });
     await expect(c.get()).rejects.toBeInstanceOf(SettingsError);
+  });
+});
+
+const settingsPage = import.meta.glob("/src/lib/components/settings/SettingsPage.svelte", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+
+describe("the Settings page", () => {
+  // the web tests have no DOM to mount the page in, so the page's own source is read
+  it("opens the last character when it is the first page shown, so by-character settings are that character's", () => {
+    const src = Object.values(settingsPage)[0] ?? "";
+    expect(src).toMatch(/onMount\([\s\S]*openLastCharacter\(character\)/);
   });
 });

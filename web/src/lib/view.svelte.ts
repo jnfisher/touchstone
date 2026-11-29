@@ -16,3 +16,12 @@ export function createViewStore(
 }
 
 export type ViewStore = ReturnType<typeof createViewStore>;
+
+let shared: ViewStore | undefined;
+
+/** One set of view options for the whole page: Settings writes it, every list reads its density. */
+export function getViewStore(): ViewStore {
+  return (shared ??= createViewStore(
+    typeof localStorage === "undefined" ? undefined : localStorage,
+  ));
+}

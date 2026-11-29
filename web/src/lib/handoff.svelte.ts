@@ -1,24 +1,21 @@
 // Small hand-offs between a context-menu action and the page it opens. The menu sets one, navigates,
-// and the page takes it once on mount (the calculators' boxes, the combat setup's choice, the
+// and the page takes it once on mount (the hit calculator's boxes, the combat setup's choice, the
 // weapon and spell lists' "versus this monster" numbers).
 
 export interface CalcPrefill {
-	/** Swing and backstab calculators: the weapon, and for swings whether it is bashing. */
-	weapon?: number;
-	bashing?: boolean;
 	/** Hit calculator: the monster and which side it takes (MME asks "attacker [yes] or defender [no]"). */
 	monster?: number;
 	side?: 'attacker' | 'defender';
 }
 
-let calc = $state<{ for: 'swing' | 'backstab' | 'hit'; with: CalcPrefill } | undefined>();
+let calc = $state<{ for: 'hit'; with: CalcPrefill } | undefined>();
 
 export const calcPrefill = {
-	set(name: 'swing' | 'backstab' | 'hit', value: CalcPrefill) {
+	set(name: 'hit', value: CalcPrefill) {
 		calc = { for: name, with: value };
 	},
 	/** Takes the hand-off meant for this calculator (once). */
-	take(name: 'swing' | 'backstab' | 'hit'): CalcPrefill | undefined {
+	take(name: 'hit'): CalcPrefill | undefined {
 		if (calc?.for !== name) return undefined;
 		const v = calc.with;
 		calc = undefined;

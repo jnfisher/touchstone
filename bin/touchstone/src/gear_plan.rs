@@ -77,6 +77,8 @@ const KEEP_TOP: usize = 12;
 const MAX_PASSES: usize = 6;
 /// Items a request may skip.
 pub const MAX_SKIPPED: usize = 200;
+/// The most levels a request may plan ahead.
+pub const MAX_LEVEL_AHEAD: i32 = 1000;
 /// Sources listed for one item, of each kind.
 const SOURCE_CAP: usize = 6;
 
@@ -222,6 +224,10 @@ pub struct GearPlanJson {
     pub evaluations: u32,
     pub passes: u32,
     pub level: i32,
+    /// The request's levels ahead and "any level", so the summary can name the one the plan was
+    /// made with.
+    pub level_ahead: i32,
+    pub ignore_level: bool,
     /// The skipped items that exist, named, in the order they were skipped.
     pub skipped: Vec<SkippedJson>,
     /// A limit the suggested set still breaks (nothing the character can wear meets it).
@@ -251,6 +257,9 @@ pub fn run(
     }
     if req.skipped.len() > MAX_SKIPPED {
         return Err(bad(format!("at most {MAX_SKIPPED} skipped items")));
+    }
+    if !(0..=MAX_LEVEL_AHEAD).contains(&req.allow.level_ahead) {
+        return Err(bad(format!("level_ahead must be 0 to {MAX_LEVEL_AHEAD}")));
     }
     let t = req.target;
     if [t.ac, t.dr, t.bs_defense]
@@ -422,6 +431,8 @@ pub fn run(
         evaluations: found.evaluations,
         passes: found.passes,
         level: ch.level,
+        level_ahead: req.allow.level_ahead,
+        ignore_level: req.allow.ignore_level,
         skipped: req
             .skipped
             .iter()

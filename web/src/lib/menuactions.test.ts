@@ -1,67 +1,103 @@
 import { describe, expect, it, vi } from 'vitest';
+import { api } from './api';
+import { fullMessage, pinMessage } from './compare';
 import { createMenuActions } from './menuactions.svelte';
+import { dialogs } from './dialogs.svelte';
 import { calcPrefill, combatPrefill, vsMob } from './handoff.svelte';
 
 function deps() {
 	const toggles: [string, number][] = [];
-	const removed: [string, number][] = [];
 	const lists = { weapons: [5], armour: [], spells: [], monsters: [7] };
 	const cmp = {
 		lists,
-		toggle: (k: string, n: number) => toggles.push([k, n]),
-		removeAt: (k: string, i: number) => removed.push([k, i])
+		toggle: (k: string, n: number) => {
+			toggles.push([k, n]);
+			return 'pinned';
+		}
 	};
 	const doc = { bless: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], learned_spells: [3], equipped: [] as number[] };
 	const chars = { doc, options: {}, edit: (f: (d: typeof doc) => void) => f(doc) };
 	const go = vi.fn();
-	return { toggles, removed, doc, go, d: { chars, cmp, go } as never };
+	return { toggles, doc, go, d: { chars, cmp, go } as never };
 }
 
 describe('menu actions', () => {
-	it('adds a record to its compare list, and removes the selected entry from a compare list', async () => {
+	it('pins a record from its list', async () => {
 		const x = deps();
 		const a = createMenuActions(x.d);
 		await a.run('saveList', { list: 'weapons', number: 9 });
 		expect(x.toggles).toEqual([['weapons', 9]]);
-		await a.run('saveList', { list: 'weaponCompare', number: 5 });
-		expect(x.removed).toEqual([['weapons', 0]]);
 		await a.run('monsterList', { list: 'monsters', number: 4 });
 		expect(x.toggles.at(-1)).toEqual(['monsters', 4]);
 	});
 
-	it('opens the Compare tab after an add, not a removal, when Jump to Equip/Lists on Add is checked', async () => {
+	it('says so when a kind is full', async () => {
 		const x = deps();
-		const setActive = vi.fn();
-		const d = { ...(x.d as object), jump: () => true } as never;
-		(d as { cmp: { setActive: unknown } }).cmp.setActive = setActive;
-		const a = createMenuActions(d);
-		await a.run('saveList', { list: 'weapons', number: 9 });
-		expect(setActive).toHaveBeenCalledWith('weapons');
-		expect(x.go).toHaveBeenLastCalledWith('/compare');
-		x.go.mockClear();
-		// weapon 5 is already on the list, so this removes it
-		await a.run('saveList', { list: 'weapons', number: 5 });
-		expect(x.go).not.toHaveBeenCalled();
-		// unchecked: stay where you are
-		const off = createMenuActions({ ...(x.d as object), jump: () => false } as never);
-		await off.run('saveList', { list: 'weapons', number: 10 });
-		expect(x.go).not.toHaveBeenCalled();
+		const full = { ...(x.d as { cmp: object }).cmp, toggle: () => 'full' };
+		const a = createMenuActions({ ...(x.d as object), cmp: full } as never);
+		expect(await a.run('saveList', { list: 'weapons', number: 9 })).toBe(fullMessage('weapons'));
 	});
 
-	it('opens the calculators and the combat setup with what MME passes them', async () => {
+	it("says so when a monster line's pin took a pin off", async () => {
+		const x = deps();
+		const off = { ...(x.d as { cmp: object }).cmp, toggle: () => 'unpinned' };
+		const a = createMenuActions({ ...(x.d as object), cmp: off } as never);
+		const line = { list: 'monsterDetail' as const, number: 7, line: { kind: 'monster', number: 4 } };
+		expect(await a.run('monsterList', line)).toBe(pinMessage('monsters', 'unpinned'));
+		// the pane's button shows the pin by its pressed state, so it says nothing; a full kind is still said
+		expect(await a.addToCompare('monsters', 4, true)).toBeUndefined();
+		const full = createMenuActions({ ...(x.d as object), cmp: { ...off, toggle: () => 'full' } } as never);
+		expect(await full.addToCompare('monsters', 4, true)).toBe(fullMessage('monsters'));
+	});
+
+	it('pins a pane line by what it stands for, an item by its type in the items table', async () => {
+		const x = deps();
+		const table = vi
+			.spyOn(api, 'table')
+			.mockResolvedValue([{ number: 20, item_type: 1 }, { number: 21, item_type: 0 }, { number: 22, item_type: 8 }] as never);
+		const a = createMenuActions(x.d);
+		const line = (kind: string, number: number) => ({ list: 'monsterDetail' as const, number: 7, line: { kind, number } });
+		await a.run('monsterList', line('item', 20));
+		await a.run('monsterList', line('item', 21));
+		// CompareAddItem has no list for a key or a scroll; a record the table lacks adds nothing either
+		expect(await a.run('monsterList', line('item', 22))).toBeUndefined();
+		expect(await a.run('monsterList', line('item', 99))).toBeUndefined();
+		await a.run('monsterList', line('spell', 3));
+		await a.run('monsterList', line('monster', 4));
+		expect(x.toggles).toEqual([['weapons', 20], ['armour', 21], ['spells', 3], ['monsters', 4]]);
+		expect(table).toHaveBeenCalledWith('items');
+		table.mockRestore();
+	});
+
+	it('opens the combat setup with what MME passes it', async () => {
 		const x = deps();
 		const a = createMenuActions(x.d);
-		await a.run('calcSwings', { list: 'weapons', number: 12 });
-		expect(x.go).toHaveBeenLastCalledWith('/calc/swing');
-		expect(calcPrefill.take('swing')).toEqual({ weapon: 12 });
-		await a.run('calcBackstab', { list: 'weapons', number: 13 });
-		expect(calcPrefill.take('hit')).toBeUndefined();
-		expect(calcPrefill.take('backstab')).toEqual({ weapon: 13 });
 		await a.run('setBackstabWeapon', { list: 'weapons', number: 14 });
 		expect(combatPrefill.take()).toEqual({ backstab: 14 });
 		await a.run('setCombatSpell', { list: 'spells', number: 15 });
-		expect(x.go).toHaveBeenLastCalledWith('/character');
+		expect(x.go).toHaveBeenLastCalledWith('/character/sandbox');
 		expect(combatPrefill.take()).toEqual({ spell: 15 });
+	});
+
+	it('opens the hit calculator with the monster and the side that was answered', async () => {
+		const x = deps();
+		const a = createMenuActions(x.d);
+		// mnuAuxPopUpItem_Click "Hit Calc vs Mob": MME asks "attacker [yes] or defender [no]" first
+		const ran = a.run('hitCalc', { list: 'monsters', number: 7 });
+		expect(dialogs.question?.choices.map((c) => c.value)).toEqual(['attacker', 'defender']);
+		dialogs.question?.resolve('defender');
+		await ran;
+		expect(x.go).toHaveBeenLastCalledWith('/tools/hit');
+		// the page takes the hand-off once
+		expect(calcPrefill.take('hit')).toEqual({ monster: 7, side: 'defender' });
+		expect(calcPrefill.take('hit')).toBeUndefined();
+		// Cancel opens nothing and hands nothing over
+		x.go.mockClear();
+		const cancelled = a.run('hitCalc', { list: 'monsters', number: 7 });
+		dialogs.question?.resolve(undefined);
+		await cancelled;
+		expect(x.go).not.toHaveBeenCalled();
+		expect(calcPrefill.take('hit')).toBeUndefined();
 	});
 
 	it('marks a spell learned or not, and takes the first open bless slot once', async () => {
@@ -103,9 +139,9 @@ describe('menu actions', () => {
 		expect(vsMob.weapons).toMatchObject({ ac: '20', dr: '5', dodge: '12' });
 	});
 
-	it('goes to the Monsters tab for the summoning lookup', async () => {
+	it('opens the monster for the summoning lookup', async () => {
 		const x = deps();
 		await createMenuActions(x.d).run('lookUpMonster', { list: 'monsters', number: 21 });
-		expect(x.go).toHaveBeenLastCalledWith('/monsters');
+		expect(x.go).toHaveBeenLastCalledWith('/monsters/21');
 	});
 });
