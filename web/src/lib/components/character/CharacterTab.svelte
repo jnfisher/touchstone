@@ -1,8 +1,9 @@
 <script lang="ts">
 	// The Characters page: one list of the Sandbox's characters and the realm's, and the sheet of the picked
 	// one beside it. The address names the sheet (`shown`); with none it is the active character's.
-	import { ErrorState, LoadingState } from '$lib/components/state';
-	import { onMount, tick, untrack } from 'svelte';
+	import { EmptyState, ErrorState, LoadingState } from '$lib/components/state';
+	import { listEmpty } from '$lib/states';
+	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, type ClassRec, type Race } from '$lib/api';
@@ -24,7 +25,7 @@
 		turns,
 		type CharacterRow
 	} from '$lib/characters';
-	import { FilterBar, fromQuery, ownParams, toQuery, type FilterValues } from '$lib/components/filter';
+	import { FilterBar, activeCount, clearAll, fromQuery, ownParams, toQuery, type FilterValues } from '$lib/components/filter';
 	import { Button } from '$lib/components/ui/button';
 	import DataGrid from '$lib/grid/DataGrid.svelte';
 	import { realmClient } from '$lib/realm';
@@ -101,15 +102,10 @@
 
 	const filtered = $derived(filterCharacters(rows, values, search));
 
-	// The grid applies `selectedId` when it changes, and only to a row it already holds. The row of the sheet
-	// often arrives with its id or after it (the realm list after a reload, the row of a new character, the row
-	// a first save renames), so the id is handed over a tick after the rows.
+	// The sheet's row, when the list shows it. The grid applies it again when its rows change, so a row that
+	// arrives after its id (the realm list after a reload, a first save's rename) is selected all the same.
 	const wanted = $derived(selectedKey(rows, sheet));
-	let selectedId = $state<string>();
-	$effect(() => {
-		const key = filtered.some((r) => r.key === wanted) ? wanted : undefined;
-		void tick().then(() => (selectedId = key));
-	});
+	const selectedId = $derived(filtered.some((r) => r.key === wanted) ? wanted : undefined);
 
 	const go = (choice: ActiveChoice) => goto(characterPath(choice) + page.url.search, { keepFocus: true, noScroll: true });
 
@@ -123,9 +119,7 @@
 	let waiting = 0;
 
 	async function pick(row: CharacterRow) {
-		// The sheet already on screen. Not only a click on its own row: when the selected row leaves the list (a
-		// first save renames it) the grid reports the row selected next as a selection of the user's, and that
-		// must not turn `/character` into the Sandbox's address. While a pick waits, "on screen" is about to change.
+		// The sheet already on screen: a click on its own row opens nothing. While a pick waits, "on screen" is about to change.
 		if (row.key === wanted && waiting === 0) return;
 		const mine = ++picks;
 		const name = row.saved;
@@ -207,7 +201,25 @@
 						onSelect={(r: CharacterRow) => void pick(r)}
 						onRowClick={() => (detailOpen = true)}
 						onWidth={(w) => (listWidth = w)}
-					/>
+					>
+						{#snippet empty({ filtered, clear })}
+							{@const own = filtered || search !== '' || activeCount(defs, values) > 0}
+							<EmptyState {...listEmpty('characters', own)} size="sm" testid="list-empty">
+								{#if own}
+									<Button
+										variant="outline"
+										size="sm"
+										data-testid="list-empty-clear"
+										onclick={() => {
+											search = '';
+											change(clearAll(defs, values));
+											clear();
+										}}>Clear filters</Button
+									>
+								{/if}
+							</EmptyState>
+						{/snippet}
+					</DataGrid>
 				</div>
 				{#if noRealm}
 					<p class="text-muted-foreground text-sm" data-testid="realm-unavailable">

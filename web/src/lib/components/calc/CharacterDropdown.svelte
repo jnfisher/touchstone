@@ -3,6 +3,7 @@
 	// (a party). Realm characters only; the Sandbox is the active picker's business.
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
+	import { EmptyState } from '$lib/components/state';
 	import { fullName, searchPicker, type RealmSummary } from '$lib/realm';
 
 	let {
@@ -86,8 +87,9 @@
 						</Button>
 					</li>
 				{/each}
-				{#if !matches.length}<li class="text-muted-foreground px-2 py-1">No match.</li>{/if}
 			</ul>
+			<!-- outside the list box: a list box holds options only -->
+			{#if !matches.length}<EmptyState size="sm" pose="none" testid="{testid}-none" title="No match." />{/if}
 			{#if multiple}<p class="text-muted-foreground mt-1 text-xs">{selected.length} of at most {max} picked.</p>{/if}
 		</div>
 	{/if}

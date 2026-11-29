@@ -103,15 +103,17 @@
 	<DetailHeader {header} {mode} hideNumber={hideNumbers} media={media ?? (kind === 'items' ? itemMedia : undefined)} />
 	<div class="flex flex-col gap-3 p-3">
 		<DetailActions {actions} />
+		{#if pane}<StatTiles {tiles} />{/if}
+		<!-- The host's own parts are not the pane's: the Weapon Simulator's numbers stand when the item pane fails or is on its way. -->
+		{@render before?.()}
 		{#if !pane}
 			{#if error}
 				<ErrorState what="the details" {error} testid="detail-error" />
 			{:else}
 				<LoadingState label="details" shape="panel" testid="pane-loading" />
 			{/if}
+			{@render children?.()}
 		{:else}
-			<StatTiles {tiles} />
-			{@render before?.()}
 			<div data-testid="detail-body">
 				<Body {pane} {ctx} />
 			</div>

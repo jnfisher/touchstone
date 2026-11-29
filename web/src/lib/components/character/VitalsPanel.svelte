@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { CharacterStore } from '$lib/character.svelte';
 	import { Checkbox } from '$lib/components/ui/checkbox';
+	import { EmptyState } from '$lib/components/state';
 	import { Input } from '$lib/components/ui/input';
 	import { labelCls } from '../calc/styles';
 
@@ -51,7 +52,7 @@
 		</div>
 		{#if ev.stats_error_text}<p class="text-destructive mt-2 text-xs">{ev.stats_error_text}</p>{/if}
 	{:else}
-		<p class="text-muted-foreground text-sm">Nothing to show until a class and race are picked.</p>
+		<EmptyState size="sm" pose="none" testid="vitals-empty" title="Nothing to show until a class and race are picked." />
 	{/if}
 	<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
 		<label class="flex flex-col gap-1">

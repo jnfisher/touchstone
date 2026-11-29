@@ -11,7 +11,6 @@ export type MenuList =
 	| 'spellBook'
 	| 'monsters'
 	| 'monsterDetail'
-	| 'shopDetail'
 	| 'otherItems'
 	| 'shops'
 	| 'classes'
@@ -31,7 +30,6 @@ export const LV_NAME: Record<MenuList, string> = {
 	spellBook: 'lvSpellBook',
 	monsters: 'lvMonsters',
 	monsterDetail: 'lvMonsterDetail',
-	shopDetail: 'lvShopDetail',
 	otherItems: 'lvOtherItems',
 	shops: 'lvShops',
 	classes: 'lvClasses',

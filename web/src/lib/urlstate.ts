@@ -24,6 +24,11 @@ export function applyQuery(search: string | URLSearchParams, change: QueryChange
 	return text ? `?${text}` : '';
 }
 
+/** An address as `applyQuery` spells it, so two spellings of the same query compare equal. */
+export function addressKey(path: string, search: string): string {
+	return path + applyQuery(search, {});
+}
+
 /** `''` when absent. */
 export function readText(p: URLSearchParams, key: string): string {
 	return p.get(key) ?? '';

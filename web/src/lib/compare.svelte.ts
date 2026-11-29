@@ -5,6 +5,7 @@ import {
 	pinToggle,
 	readPins,
 	toFront,
+	leftOutOfCompare,
 	withEquipped,
 	writePins,
 	COMPARE_KINDS,
@@ -51,9 +52,11 @@ export function createCompareStore(storage?: Pick<Storage, 'getItem' | 'setItem'
 		makeFirst(k: CompareKind, n: number) {
 			put({ ...lists, [k]: toFront(lists[k], n) });
 		},
-		/** "Pin what is worn": adds the equipped weapons and armour, never removes. */
+		/** "Pin what is worn": adds the equipped weapons and armour, never removes. Answers what a full kind left out. */
 		pinEquipped(equipped: readonly number[], items: ReadonlyMap<number, { item_type: number }>) {
-			put(withEquipped($state.snapshot(lists), equipped, items));
+			const next = withEquipped($state.snapshot(lists), equipped, items);
+			put(next);
+			return leftOutOfCompare(next, equipped, items);
 		}
 	};
 }

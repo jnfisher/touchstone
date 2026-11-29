@@ -80,9 +80,6 @@ describe('aux menu (PopUpAuxMenu)', () => {
 		expect(l).toContain('Find counters (negates/dispells)');
 		expect(l[3]).toBe('Pin for compare');
 	});
-	it('shop stock lines', () => {
-		expect(labels('shopDetail')).toEqual(['Copy Details to Clipboard', 'Copy Name to Clipboard']);
-	});
 	it('reference lists copy text', () => {
 		expect(labels('weaponLoc')).toEqual(['Copy Text to Clipboard']);
 		expect(labels('mapLoc')).toEqual(['Copy Text to Clipboard']);

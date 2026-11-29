@@ -40,7 +40,8 @@
 		type PresetDraft,
 		type RoomRef
 	} from '$lib/map';
-	import { roomsClient } from '$lib/rooms';
+	import { illuminationOf, roomsClient } from '$lib/rooms';
+	import { getCharacterStore } from '$lib/character.svelte';
 	import { getSettingsStore } from '$lib/settings.svelte';
 	import LeadsHereDialog from './LeadsHereDialog.svelte';
 	import MapGrid from './MapGrid.svelte';
@@ -164,6 +165,8 @@
 	let tip = $state<{ cell: MapCell; x: number; y: number; name?: string; text?: string }>();
 	let tipTimer: ReturnType<typeof setTimeout> | undefined;
 	const tipCache = new Map<string, { name: string; text: string }>();
+	const character = getCharacterStore();
+	const illu = $derived(illuminationOf(character.evaluated?.stats));
 
 	function hover(cell: MapCell | undefined, at: { x: number; y: number }) {
 		clearTimeout(tipTimer);
@@ -175,8 +178,8 @@
 			tip = { ...tip, x: at.x, y: at.y };
 			return;
 		}
-		const o = tooltipRoomOptions(options);
-		const ck = `${cell.key}|${o.hideNpc}|${o.hideLairs}|${o.hideCmds}`;
+		const o = tooltipRoomOptions(options, illu);
+		const ck = `${cell.key}|${o.hideNpc}|${o.hideLairs}|${o.hideCmds}|${o.illu}`;
 		const cached = tipCache.get(ck);
 		tip = { cell, x: at.x, y: at.y, ...cached };
 		if (cached) return;

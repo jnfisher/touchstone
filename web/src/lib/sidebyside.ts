@@ -38,6 +38,36 @@ export function plainNumber(c: EvalCell): number | undefined {
 	return Number(c.text.replace(/,/g, '')) === c.sort ? c.sort : undefined;
 }
 
+/**
+ * Columns whose cells sort by a figure they do not show: a weapon's first-round damage sorts by a tie-breaker
+ * built from the round's damage, and its AC cell reads "AC/DR". Their best mark goes by the number the cell
+ * starts with, which is the one a reader compares.
+ */
+const SHOWN_LEAD: Record<CompareKind, readonly string[]> = {
+	weapons: ['ac', 'dmg_1st'],
+	armour: [],
+	spells: [],
+	monsters: []
+};
+
+/** The number a cell's text starts with ("12/3" is 12, "1,000" is 1000). */
+export function leadNumber(text: string): number | undefined {
+	const m = /^\s*(-?\d[\d,]*(?:\.\d+)?)/.exec(text);
+	if (!m) return undefined;
+	const v = Number(m[1].replace(/,/g, ''));
+	return Number.isFinite(v) ? v : undefined;
+}
+
+/** The figure a cell is compared by, and whether its text is that figure alone (only then is a difference shown). */
+function figure(kind: CompareKind, col: string, c: EvalCell): { value: number; whole: boolean } | undefined {
+	const plain = plainNumber(c);
+	if (plain !== undefined) return { value: plain, whole: true };
+	if (!SHOWN_LEAD[kind].includes(col)) return undefined;
+	const lead = leadNumber(c.text);
+	if (lead === undefined) return undefined;
+	return { value: lead, whole: Number(c.text.trim().replace(/,/g, '')) === lead };
+}
+
 export function diffText(d: number): string {
 	if (d === 0) return '';
 	const v = Number(d.toFixed(2));
@@ -81,8 +111,10 @@ export function sideBySide(kind: CompareKind, pins: readonly number[], table: Ev
 	table.columns.forEach((col, ci) => {
 		if (col.id === 'num' || col.id === 'name') return;
 		const cells = records.map((rec): EvalCell | undefined => rec?.cells[ci]);
-		const nums = cells.map((c) => (c ? plainNumber(c) : undefined));
-		const base = nums[0];
+		const figs = cells.map((c) => (c ? figure(kind, col.id, c) : undefined));
+		const nums = figs.map((f) => f?.value);
+		const wholes = figs.map((f) => (f?.whole ? f.value : undefined));
+		const base = wholes[0];
 		const present = cells.filter((c): c is EvalCell => c !== undefined);
 		const same = present.length >= 2 && present.every((c) => c.text === present[0].text);
 		const dir = better[col.id];
@@ -100,11 +132,11 @@ export function sideBySide(kind: CompareKind, pins: readonly number[], table: Ev
 			same,
 			cells: cells.map((c, i): SideCell => {
 				if (!c) return { text: '', diff: '', best: false };
-				const v = nums[i];
+				const w = wholes[i];
 				return {
 					text: c.text,
-					diff: i > 0 && v !== undefined && base !== undefined ? diffText(v - base) : '',
-					best: marks !== undefined && v === marks
+					diff: i > 0 && w !== undefined && base !== undefined ? diffText(w - base) : '',
+					best: marks !== undefined && nums[i] === marks
 				};
 			})
 		});

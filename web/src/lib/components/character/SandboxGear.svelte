@@ -6,6 +6,7 @@
 	import type { Item } from '$lib/api';
 	import { characterClient, equippableChoices, flaggedSlots, type EquipStateDoc } from '$lib/character';
 	import type { CharacterStore } from '$lib/character.svelte';
+	import { leftOutMessage } from '$lib/compare';
 	import { getCompareStore } from '$lib/compare.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Checkbox } from '$lib/components/ui/checkbox';
@@ -20,6 +21,13 @@
 	let problem = $state<string>();
 	let use2nd = $state(false);
 	let toggleOff = $state(true);
+	// what "Pin what is worn" could not pin, until the next press
+	let pinNote = $state<string>();
+	function pinWorn() {
+		const byNumber = new Map(items.map((i) => [i.number, i]));
+		const left = getCompareStore().pinEquipped($state.snapshot(store.doc.equipped), byNumber);
+		pinNote = leftOutMessage(left, (n) => byNumber.get(n)?.name ?? `Item ${n}`);
+	}
 
 	const anywhere = $derived(equippableChoices(items));
 	const flags = $derived(eqState?.flags ?? []);
@@ -94,7 +102,7 @@
 						{...props}
 						variant="outline"
 						size="sm"
-						onclick={() => getCompareStore().pinEquipped($state.snapshot(store.doc.equipped), new Map(items.map((i) => [i.number, i])))}
+						onclick={pinWorn}
 						data-testid="equip-add-compare">Pin what is worn</Button
 					>
 				{/snippet}
@@ -104,6 +112,7 @@
 			>
 		</div>
 	</div>
+	{#if pinNote}<p role="status" class="text-warning text-xs" data-testid="equip-pin-note">{pinNote}</p>{/if}
 
 	<SlotGrid {slots} {flags} doc={store.doc} editable minItemLevel={store.options.min_item_level} onpick={(slot, item) => void act(item, { slot })} />
 

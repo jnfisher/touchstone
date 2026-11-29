@@ -122,3 +122,19 @@ export function findNext(
 export function keyOpensRow(key: string, phone: boolean): boolean {
   return phone && (key === "Enter" || key === " ");
 }
+
+/**
+ * Whether a selection change came from the user (a click, a key, a checkbox) rather than from the grid itself:
+ * new rows that drop the selected one, or the page's own `api` selection.
+ */
+export function isUserSelection(source: string): boolean {
+	return USER_SOURCES.has(source);
+}
+const USER_SOURCES: ReadonlySet<string> = new Set([
+	'rowClicked',
+	'spaceKey',
+	'checkboxSelected',
+	'uiSelectAll',
+	'uiSelectAllFiltered',
+	'uiSelectAllCurrentPage'
+]);

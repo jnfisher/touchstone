@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "svelte/server";
 import { api } from "./api";
 import {
+  artToShow,
   artUrl,
   glyphFor,
   GLYPHS,
@@ -172,6 +173,17 @@ describe("index", () => {
     const index = parseArtIndex({ items: [[7, 100]] });
     expect(artUrl(index, 7)).toBe("/api/art/items/7?v=100");
     expect(artUrl(index, 8)).toBeUndefined();
+  });
+
+  it("forgets a picture that failed once the index is read again", () => {
+    const index = parseArtIndex({ items: [[7, 100]] });
+    const failed = { url: "/api/art/items/7?v=100", index };
+    expect(artToShow(index, 7, failed)).toBeUndefined();
+    // another item is not held back by this one's failure
+    expect(artToShow(parseArtIndex({ items: [[8, 1]] }), 8, failed)).toBe("/api/art/items/8?v=1");
+    // the same file listed again by a fresh read, and a new version of it
+    expect(artToShow(parseArtIndex({ items: [[7, 100]] }), 7, failed)).toBe("/api/art/items/7?v=100");
+    expect(artToShow(index, 7, undefined)).toBe("/api/art/items/7?v=100");
   });
 });
 

@@ -4,6 +4,7 @@
 	import { onDestroy } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Switch } from '$lib/components/ui/switch';
+	import { EmptyState } from '$lib/components/state';
 	import { DetailSection, INLINE_LINK_CLASS, RecordLink, StatTiles, type Tile } from '$lib/components/detail';
 	import type { RefTarget } from '$lib/detail';
 	import { writeClipboard } from '$lib/clipboard';
@@ -18,7 +19,8 @@
 		info: RoomInfo;
 		options: { hideNpc: boolean; hideLairs: boolean; hideCmds: boolean };
 		onOpen: (map: number, room: number) => void;
-		onFollow: (t: RefTarget) => void;
+		/** `row` is the reference row's text, which a list of rooms takes for its caption. */
+		onFollow: (t: RefTarget, row: string) => void;
 	} = $props();
 
 	let copied = $state<string>();
@@ -78,7 +80,7 @@
 				</table>
 				</div>
 			{:else}
-				<p class="text-muted-foreground text-sm" data-testid="exits">No exits.</p>
+				<EmptyState size="sm" pose="none" testid="exits" title="No exits." />
 			{/if}
 		</DetailSection>
 
@@ -92,7 +94,7 @@
 								{#if one}
 									<Button type="button" variant="link" class={INLINE_LINK_CLASS} onclick={() => onOpen(one.map, one.room)}>{r.label ?? r.text}</Button>
 								{:else if r.target}
-									<RecordLink target={r.target} onLink={onFollow}>{r.label ?? r.text}</RecordLink>
+									<RecordLink target={r.target} onLink={(t) => onFollow(t, r.text)}>{r.label ?? r.text}</RecordLink>
 								{:else}
 									<span>{r.label ?? r.text}</span>
 								{/if}
@@ -101,7 +103,7 @@
 					</ul>
 				</DetailSection>
 			{:else}
-				<p class="text-muted-foreground text-sm">Nothing is listed for this room.</p>
+				<EmptyState size="sm" pose="none" testid="refs-empty" title="Nothing is listed for this room." />
 			{/each}
 		</div>
 	</div>

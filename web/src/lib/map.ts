@@ -206,9 +206,13 @@ export function mapQuery(
 	return p.toString();
 }
 
-/** The Rooms-tab text options the cell tooltip is built with (`chkMapOptions` 2, 3 and 4 hide what the map does not mark). */
-export function tooltipRoomOptions(o: MapOptionsState) {
-	return { hideNpc: o.noNpcs, hideLairs: o.noLairs, hideCmds: o.noCmds, allExits: false, illu: 0 };
+/**
+ * The Rooms-tab text options the cell tooltip is built with (`chkMapOptions` 2, 3 and 4 hide what the map does not
+ * mark). `illu` is the active character's illumination, the figure the room panel uses, so the tip and the panel
+ * describe a room's light alike.
+ */
+export function tooltipRoomOptions(o: MapOptionsState, illu: number) {
+	return { hideNpc: o.noNpcs, hideLairs: o.noLairs, hideCmds: o.noCmds, allExits: false, illu };
 }
 
 // ---------- remembered per browser ----------

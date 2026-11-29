@@ -6,7 +6,7 @@ import { goto } from '$app/navigation';
 import { characterClient, BLESS_SLOT_COUNT } from './character';
 import { getCharacterStore, type CharacterStore } from './character.svelte';
 import { clipboardClient, deliver, type ClipColumn, type ClipRow, type ClipResult } from './clipboard';
-import { fullMessage, pinKindOfItem, type CompareKind } from './compare';
+import { pinKindOfItem, pinMessage, type CompareKind } from './compare';
 import { getCompareStore, type CompareStore } from './compare.svelte';
 import { LV_NAME, menuKind, type ActionId, type MenuList } from './contextmenu';
 import { calcPrefill, combatPrefill, vsMob } from './handoff.svelte';
@@ -74,10 +74,10 @@ export function createMenuActions(deps: Deps = {}) {
 
 	/**
 	 * `CompareAddItem` and its siblings as pins: pinned means unpinned, otherwise pinned. The answer is
-	 * the message for a kind that is full.
+	 * the message for a pin taken off or a kind that is full.
 	 */
 	async function addToCompare(kind: CompareKind, n: number): Promise<string | undefined> {
-		return cmp.toggle(kind, n) === 'full' ? fullMessage(kind) : undefined;
+		return pinMessage(kind, cmp.toggle(kind, n));
 	}
 
 	async function copy(res: ClipResult): Promise<string> {

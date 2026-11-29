@@ -46,6 +46,8 @@
 	import {
 		FilterBar,
 		UsableBy,
+		activeCount,
+		clearAll,
 		fromQuery,
 		ownParams,
 		setValue,
@@ -54,7 +56,8 @@
 		type FilterValues
 	} from '$lib/components/filter';
 	import { EmptyState, ErrorState, LoadingState } from '$lib/components/state';
-	import { buildFailed, pickOne, RECORD_NOUN } from '$lib/states';
+	import { buildFailed, listEmpty, pickOne, RECORD_NOUN } from '$lib/states';
+	import { isFiltering } from '$lib/globalfilter';
 	import { AHEAD, listFiltersFor, withAhead } from '$lib/listfilters';
 
 	type Row = TableTypes[TableName];
@@ -162,9 +165,8 @@
 		query.set({ ...Object.fromEntries(ownParams(defs).map((p) => [p, null])), ...toQuery(defs, next) });
 	}
 	const ahead = $derived(spec?.usableBy ? Number(values.ahead ?? 0) : 0);
-	onMount(async () => {
-		void settings.load();
-		void openLastCharacter(store);
+	async function load() {
+		error = undefined;
 		try {
 			const info = await api.info();
 			nmr = parseNmr(info.version.nmr_version);
@@ -176,6 +178,11 @@
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		}
+	}
+	onMount(() => {
+		void settings.load();
+		void openLastCharacter(store);
+		void load();
 	});
 
 	const computedTab = $derived(explorer.computed);
@@ -479,10 +486,28 @@
 		const to = await pathForTarget(t);
 		if (to) void goto(to);
 	}
+	// A list with no rows says why: the search and the bar's filters (or Usable by) hid them all, or there are none.
+	const barFiltered = $derived(search !== '' || activeCount(defs, values) > 0);
+	const usableFiltered = $derived(!!spec?.usableBy && isFiltering(bar.filter, store.doc));
+	function clearFilters(clearGrid: () => void) {
+		changeValues(clearAll(defs, values));
+		clearGrid();
+		// the same as the bar's "Clear all": the search and the sort go too
+		filterReset.epoch++;
+	}
 	const facetCounts = $derived(
 		Object.fromEntries(Object.entries(spec?.facets ?? {}).map(([id, key]) => [id, payload?.facets?.[key]]))
 	);
 </script>
+
+{#snippet empty({ filtered, clear }: { filtered: boolean; clear: () => void })}
+	{@const own = filtered || barFiltered}
+	<EmptyState {...listEmpty(title.toLowerCase(), own || usableFiltered)} testid="list-empty">
+		{#if own}
+			<Button variant="outline" size="sm" data-testid="list-empty-clear" onclick={() => clearFilters(clear)}>Clear filters</Button>
+		{/if}
+	</EmptyState>
+{/snippet}
 
 <div class="flex h-full min-h-0 flex-col gap-2">
 	<FilterBar
@@ -559,7 +584,7 @@
 
 	<div class="relative min-h-0 flex-1">
 		{#if error}
-			<ErrorState what={title.toLowerCase()} {error} />
+			<ErrorState what={title.toLowerCase()} {error} onretry={() => void load()} />
 		{:else if evalError && !payload}
 			<ErrorState title={buildFailed(title.toLowerCase())} error={evalError} />
 		{:else if !table || (computedTab && !payload)}
@@ -582,6 +607,7 @@
 							onRowContext={(r: EvalRow) => rowMenu(r)}
 							onCount={(n) => (shown = n)}
 							onWidth={(w) => (gridWidth = w)}
+							{empty}
 						/>
 					{:else}
 					<DataGrid
@@ -595,6 +621,7 @@
 						onRowClick={() => (detailOpen = true)}
 						onCount={(n) => (shown = n)}
 						onWidth={(w) => (gridWidth = w)}
+						{empty}
 					/>
 					{/if}
 				{/snippet}

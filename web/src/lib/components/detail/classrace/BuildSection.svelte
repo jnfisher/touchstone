@@ -2,7 +2,7 @@
 	// MME's Build view as tables: the record paired with a class or race picked here, the exp chart,
 	// HP roll and swings at four level steps (numbers the server keeps beside the text), and the
 	// exp by level of the same pair.
-	import { ErrorState } from '$lib/components/state';
+	import { EmptyState, ErrorState } from '$lib/components/state';
 	import { untrack } from 'svelte';
 	import { api, type ClassRaceBuild } from '$lib/api';
 	import { buildView, otherOptions, pairFor } from '$lib/builder';
@@ -135,7 +135,7 @@
 					</table>
 				</div>
 			{:else if !build?.error}
-				<p class="text-muted-foreground">Nothing to work out for this pair.</p>
+				<EmptyState size="sm" pose="none" testid="build-empty" title="Nothing to work out for this pair." />
 			{/if}
 		{/if}
 	</DetailSection>

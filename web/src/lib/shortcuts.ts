@@ -33,6 +33,14 @@ export const LIST_FILTER_ATTR = 'data-list-filter';
  * and focus must not leave it for a box nobody can see.
  */
 export function listFilterIn(root: Pick<ParentNode, 'querySelector'>): HTMLElement | undefined {
-	if (root.querySelector('[aria-modal="true"]')) return undefined;
+	if (modalOpen(root)) return undefined;
 	return root.querySelector<HTMLElement>(`[${LIST_FILTER_ATTR}]`) ?? undefined;
+}
+
+/**
+ * Whether a modal dialog is open. Ctrl K then opens no palette: a second modal over the first would leave the first
+ * one's focus trap fighting the palette's.
+ */
+export function modalOpen(root: Pick<ParentNode, 'querySelector'>): boolean {
+	return root.querySelector('[aria-modal="true"]') !== null;
 }

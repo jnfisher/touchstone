@@ -58,7 +58,7 @@ describe('compare store', () => {
 			[10, { item_type: 0 }],
 			[20, { item_type: 1 }]
 		]);
-		cmp.pinEquipped([10, 0, 20], items);
+		expect(cmp.pinEquipped([10, 0, 20], items)).toEqual([]);
 		cmp.pinEquipped([10, 0, 20], items);
 		expect(cmp.lists).toEqual({ ...emptyLists(), weapons: [20], armour: [10] });
 	});

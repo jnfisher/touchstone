@@ -22,8 +22,7 @@ describe('class and race tiles', () => {
 	});
 
 	it('offers the actions', () => {
-		expect(classActionList(true).map((a) => a.id)).toEqual(['use', 'spellbook']);
-		expect(classActionList(false).map((a) => a.id)).toEqual(['use']);
+		expect(classActionList().map((a) => a.id)).toEqual(['use']);
 		expect(raceActionList().map((a) => a.id)).toEqual(['use']);
 	});
 

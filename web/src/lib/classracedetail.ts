@@ -23,9 +23,8 @@ export function raceTiles(r: RaceFacts): Tile[] {
 	];
 }
 
-export function classActionList(spellBook: boolean): { id: 'use' | 'spellbook'; label: string }[] {
-	const use = { id: 'use' as const, label: 'Use for my character' };
-	return spellBook ? [use, { id: 'spellbook' as const, label: 'Spell book' }] : [use];
+export function classActionList(): { id: 'use'; label: string }[] {
+	return [{ id: 'use', label: 'Use for my character' }];
 }
 
 export function raceActionList(): { id: 'use'; label: string }[] {

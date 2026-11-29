@@ -97,3 +97,32 @@ export function withEquipped(
 export function fullMessage(kind: CompareKind): string {
 	return `Compare holds ${MAX_PINS} ${COMPARE_LABEL[kind].toLowerCase()} at most. Unpin one first.`;
 }
+
+/** What a pin toggle says. A pin shows itself on Compare; taking one off was easy to miss, so it is said. */
+export function pinMessage(kind: CompareKind, result: PinResult): string | undefined {
+	if (result === 'full') return fullMessage(kind);
+	if (result === 'unpinned') return 'Unpinned from Compare: it was pinned already.';
+	return undefined;
+}
+
+/** The worn items "Pin what is worn" could not pin because their kind was full, in slot order. */
+export function leftOutOfCompare(
+	lists: CompareLists,
+	equipped: readonly number[],
+	items: ReadonlyMap<number, { item_type: number }>
+): { kind: CompareKind; number: number }[] {
+	const out: { kind: CompareKind; number: number }[] = [];
+	for (const n of equipped) {
+		const it = n > 0 ? items.get(n) : undefined;
+		const kind = it && pinKindOfItem(it);
+		if (kind && !lists[kind].includes(n) && !out.some((o) => o.number === n)) out.push({ kind, number: n });
+	}
+	return out;
+}
+
+/** The line under "Pin what is worn" when a kind was full; nothing when everything worn is pinned. */
+export function leftOutMessage(left: readonly { kind: CompareKind; number: number }[], name: (n: number) => string): string | undefined {
+	if (!left.length) return undefined;
+	const kinds = [...new Set(left.map((l) => COMPARE_LABEL[l.kind].toLowerCase()))].join(' and ');
+	return `Compare holds ${MAX_PINS} ${kinds} at most, so these were left out: ${left.map((l) => name(l.number)).join(', ')}.`;
+}

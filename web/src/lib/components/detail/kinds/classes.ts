@@ -7,7 +7,7 @@ const logic: KindLogic = {
 	tiles: (pane) => (pane.class ? classTiles(pane.class) : []),
 	actions(pane, ctx) {
 		if (!pane.class) return [];
-		return classActionList(false).map((a): DetailAction => ({ ...a, run: () => useForCharacter(ctx.number, 0) }));
+		return classActionList().map((a): DetailAction => ({ ...a, run: () => useForCharacter(ctx.number, 0) }));
 	}
 };
 

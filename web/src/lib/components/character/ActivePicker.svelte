@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The top bar's active-character picker: a searchable list of the realm's characters plus the Sandbox. What
 	// the rest of the app calls "the character" is whichever is picked here.
-	import { LoadingState } from '$lib/components/state';
+	import { EmptyState, LoadingState } from '$lib/components/state';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { getActiveCharacter } from '$lib/character.svelte';
@@ -86,8 +86,9 @@
 						</Button>
 					</li>
 				{/each}
-				{#if !matches.length && !sandboxShown}<li class="text-muted-foreground px-2 py-1">No match.</li>{/if}
 			</ul>
+			<!-- outside the list box: a list box holds options only -->
+			{#if !matches.length && !sandboxShown}<EmptyState size="sm" pose="none" testid="active-picker-none" title="No match." />{/if}
 			{#if !realm.available}<p class="text-muted-foreground mt-2 text-xs">This data source has no realm characters.</p>{/if}
 		</div>
 	{/if}

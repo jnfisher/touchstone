@@ -8,7 +8,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { EmptyState, ErrorState, LoadingState } from '$lib/components/state';
-	import { pickOne } from '$lib/states';
+	import { listEmpty, pickOne } from '$lib/states';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import type { RefTarget } from '$lib/detail';
 	import { pathForTarget } from '$lib/follow';
@@ -162,7 +162,26 @@
 						}}
 						onCount={(n) => (shown = n)}
 						onWidth={(w) => (gridWidth = w)}
-					/>
+					>
+						{#snippet empty({ filtered, clear })}
+							{@const own = filtered || search !== ''}
+							<EmptyState {...listEmpty('chests', own)} testid="list-empty">
+								{#if own}
+									<Button
+										variant="outline"
+										size="sm"
+										data-testid="list-empty-clear"
+										onclick={() => {
+											stopSearchTimer();
+											search = '';
+											query.set({ [PARAM.search]: null });
+											clear();
+										}}>Clear filters</Button
+									>
+								{/if}
+							</EmptyState>
+						{/snippet}
+					</DataGrid>
 				{/snippet}
 				{#snippet right()}
 					{#if store.detailError}
@@ -208,7 +227,7 @@
 											onRowClick={(r: DropperRow) => void follow(r.target)}
 										/>
 									{:else}
-										<p class="text-muted-foreground text-[13px]">Nothing in the data says where this chest comes from.</p>
+										<EmptyState size="sm" pose="none" testid="chest-droppers-empty" title="Nothing in the data says where this chest comes from." />
 									{/if}
 								</div>
 							</section>

@@ -3,7 +3,7 @@
 	import { onMount, untrack } from 'svelte';
 	import favicon from '$lib/assets/favicon.svg';
 	import * as Tooltip from '$lib/components/ui/tooltip';
-	import { isEditable, listFilterIn, shortcutFor } from '$lib/shortcuts';
+	import { isEditable, listFilterIn, modalOpen, shortcutFor } from '$lib/shortcuts';
 	import { getThemeStore } from '$lib/theme.svelte';
 	import { getViewStore } from '$lib/view.svelte';
 	import { pageTitle } from '$lib/view';
@@ -59,9 +59,11 @@
 	function onKey(e: KeyboardEvent) {
 		const sc = shortcutFor(e, isEditable(e.target as HTMLElement | null));
 		if (sc === 'search') {
+			const search = getSearchStore();
+			// over another dialog the key is not a shortcut, and the browser keeps it
+			if (!search.open && modalOpen(document)) return;
 			e.preventDefault();
 			e.stopPropagation();
-			const search = getSearchStore();
 			if (search.open) search.hide();
 			else void search.show();
 			return;

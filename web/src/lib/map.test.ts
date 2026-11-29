@@ -20,6 +20,7 @@ import {
 	parseMapPage,
 	presetPage,
 	savePrefs,
+	tooltipRoomOptions,
 	withPreset,
 	type LegendEntry,
 	type MapResponse,
@@ -203,5 +204,12 @@ describe('presets', () => {
 		const edited = withPreset(stored.map_presets, 7, { name: 'Camp', map: '3', room: '9' });
 		const back = await client.put({ ...stored, map_presets: edited });
 		expect(back.map_presets).toEqual([{ index: 7, name: 'Camp', map: 3, room: 9 }]);
+	});
+});
+
+describe('the cell tooltip', () => {
+	it("asks for the room with the character's illumination, as the room panel does", () => {
+		expect(tooltipRoomOptions(DEFAULT_MAP_OPTIONS, 25).illu).toBe(25);
+		expect(tooltipRoomOptions({ ...DEFAULT_MAP_OPTIONS, noNpcs: true }, 0)).toMatchObject({ hideNpc: true, illu: 0 });
 	});
 });

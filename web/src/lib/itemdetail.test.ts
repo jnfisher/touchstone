@@ -173,6 +173,10 @@ describe('popover', () => {
 			}
 		]);
 		expect(hoverSummary(SAMPLE_ARMOUR_PANE).damage).toBe('');
+		// against an item that differs only in its abilities
+		const it = SAMPLE_WEAPON_PANE.item!;
+		const same = it.compare.map((b) => ({ ...b, stats: b.stats.map((s) => ({ ...s, after: s.before, diff: 0 })), kinds: [] }));
+		expect(hoverSummary({ ...SAMPLE_WEAPON_PANE, item: { ...it, compare: same } }).compare).toEqual([]);
 		const { item: _, ...bare } = SAMPLE_WEAPON_PANE;
 		expect(hoverSummary(bare as Pane)).toEqual({ damage: '', abilities: [], unmet: [], compare: [] });
 	});

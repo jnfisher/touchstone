@@ -3,7 +3,7 @@
 	// the character wears now, with what each swap is worth, the stats before and after, and where to get it all.
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Hint, HintTerm } from '$lib/components/ui/hint';
-	import { ErrorState, LoadingState } from '$lib/components/state';
+	import { EmptyState, ErrorState, LoadingState } from '$lib/components/state';
 	import { goto } from '$app/navigation';
 	import { api, type Item, type Monster } from '$lib/api';
 	import { monsterChoices, type MonsterChoice } from '$lib/calc';
@@ -496,13 +496,16 @@
 										</ul>
 										{#if selected.acquisition.more}<p class="text-muted-foreground text-xs">{selected.acquisition.more} more not shown; the item's own page lists them all.</p>{/if}
 									{:else}
-										<p class="text-muted-foreground mb-2">Nothing in the data says where this comes from.</p>
+										<EmptyState size="sm" pose="none" testid="gear-source-empty" title="Nothing in the data says where this comes from." />
 									{/if}
 								{/if}
 							{:else}
-								<p class="text-muted-foreground mb-2">
-									{selected.closed ? `Left alone: ${closedText(selected.closed)}.` : 'Nothing offered here does more for this goal than what is worn.'}
-								</p>
+								<EmptyState
+									size="sm"
+									pose="none"
+									testid="gear-slot-empty"
+									title={selected.closed ? `Left alone: ${closedText(selected.closed)}.` : 'Nothing offered here does more for this goal than what is worn.'}
+								/>
 							{/if}
 							{#if selected.alternatives.length}
 								<h4 class={headingCls}>Next best here</h4>
@@ -592,7 +595,7 @@
 						</table>
 						</div>
 					{:else}
-						<p class="text-muted-foreground">No monster drops any of the suggested items.</p>
+						<EmptyState size="sm" pose="none" testid="gear-monsters-empty" title="No monster drops any of the suggested items." />
 					{/if}
 				</section>
 				<section data-testid="gear-shop-list">
@@ -618,7 +621,7 @@
 						</table>
 						</div>
 					{:else}
-						<p class="text-muted-foreground">No shop sells any of the suggested items.</p>
+						<EmptyState size="sm" pose="none" testid="gear-shops-empty" title="No shop sells any of the suggested items." />
 					{/if}
 				</section>
 				{#if others.length}

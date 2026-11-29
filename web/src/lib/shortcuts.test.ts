@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isEditable, LIST_FILTER_ATTR, listFilterIn, shortcutFor, type KeyLike } from './shortcuts';
+import { isEditable, LIST_FILTER_ATTR, listFilterIn, modalOpen, shortcutFor, type KeyLike } from './shortcuts';
 
 const key = (k: string, mods: Partial<KeyLike> = {}): KeyLike => ({
 	key: k,
@@ -56,5 +56,11 @@ describe('shortcuts', () => {
 		expect(listFilterIn(page({}))).toBeUndefined();
 		// the Spell Book, a question or the Settings dialog over the list: focus stays in the dialog
 		expect(listFilterIn(page({ '[data-list-filter]': box, '[aria-modal="true"]': {} }))).toBeUndefined();
+	});
+	it('sees an open modal dialog, which Ctrl K does not open the palette over', () => {
+		const page = (found: Record<string, object>) =>
+			({ querySelector: (selector: string) => found[selector] ?? null }) as unknown as ParentNode;
+		expect(modalOpen(page({}))).toBe(false);
+		expect(modalOpen(page({ '[aria-modal="true"]': {} }))).toBe(true);
 	});
 });

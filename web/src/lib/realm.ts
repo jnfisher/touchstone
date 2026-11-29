@@ -327,26 +327,6 @@ export function coinText(coins: readonly number[]): string {
 }
 
 /** MME's equipment slots in the order the sheet lists worn gear: head to feet, then the weapon. */
-export interface WornLine {
-	slot: string;
-	item: number;
-	name: string;
-	/** False for an item MME has no place for. */
-	mapped: boolean;
-}
-
-/**
- * Worn gear by MME slot, the wielded weapon last. An unmapped item is listed apart (`unmapped`), so a worn
- * line is always a mapped one.
- */
-export function wornLines(d: Pick<RealmDetail, 'worn' | 'weapon'>): WornLine[] {
-	const lines: WornLine[] = [...d.worn]
-		.sort((a, b) => a.mme_slot - b.mme_slot)
-		.map((w) => ({ slot: w.mme_slot_name, item: w.item, name: w.name, mapped: true }));
-	if (d.weapon?.mapped) lines.push({ slot: 'Weapon', item: d.weapon.item, name: d.weapon.name, mapped: true });
-	return lines;
-}
-
 /** How many of the compared values differ with no known cause: the ones worth a second look. */
 export function unexplained(comparison: readonly RealmComparison[]): number {
 	return comparison.filter((c) => c.differs && c.cause === undefined).length;

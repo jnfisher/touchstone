@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { api } from './api';
-import { fullMessage } from './compare';
+import { fullMessage, pinMessage } from './compare';
 import { createMenuActions } from './menuactions.svelte';
 import { dialogs } from './dialogs.svelte';
 import { calcPrefill, combatPrefill, vsMob } from './handoff.svelte';
@@ -36,6 +36,14 @@ describe('menu actions', () => {
 		const full = { ...(x.d as { cmp: object }).cmp, toggle: () => 'full' };
 		const a = createMenuActions({ ...(x.d as object), cmp: full } as never);
 		expect(await a.run('saveList', { list: 'weapons', number: 9 })).toBe(fullMessage('weapons'));
+	});
+
+	it("says so when a monster line's pin took a pin off", async () => {
+		const x = deps();
+		const off = { ...(x.d as { cmp: object }).cmp, toggle: () => 'unpinned' };
+		const a = createMenuActions({ ...(x.d as object), cmp: off } as never);
+		const line = { list: 'monsterDetail' as const, number: 7, line: { kind: 'monster', number: 4 } };
+		expect(await a.run('monsterList', line)).toBe(pinMessage('monsters', 'unpinned'));
 	});
 
 	it('pins a pane line by what it stands for, an item by its type in the items table', async () => {

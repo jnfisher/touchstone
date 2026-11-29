@@ -15,7 +15,6 @@ import {
 	sheetRow,
 	storedOnly,
 	unexplained,
-	wornLines,
 	type RealmClient
 } from './realm';
 import { cormac, roster } from './realm.fixture';
@@ -75,13 +74,7 @@ describe('realm sheet from a fixed response', () => {
 		expect(causeText('active-spell')).toContain('running on the character');
 		expect(unexplained([base, { ...base, cause: 'kai-mana' }, { ...base, differs: false }])).toBe(1);
 	});
-	it('lists worn gear by MME slot with the weapon last, and the stored-only values', () => {
-		expect(wornLines(cormac).map((w) => [w.slot, w.name])).toEqual([
-			['Head', 'silvery skullcap'],
-			['Torso', 'shimmering white robes'],
-			['Hands', 'padded gloves'],
-			['Weapon', 'platinum mace']
-		]);
+	it('lists the stored-only values', () => {
 		expect(storedOnly(cormac.game).map((s) => s.label)).toEqual(['HP now', 'Mana now', 'Martial arts']);
 		expect(cormac.unmapped[0]).toMatchObject({ kind: 'worn', name: 'skullcap' });
 	});

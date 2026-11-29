@@ -26,3 +26,29 @@ describe('state wording', () => {
 		expect(notFound('weapon', '12')).toEqual({ title: 'No weapon 12', text: 'It is not in this database.' });
 	});
 });
+
+const lists = import.meta.glob<string>(
+	[
+		'/src/lib/components/ExplorerView.svelte',
+		'/src/lib/components/chests/ChestsTab.svelte',
+		'/src/lib/components/character/CharacterTab.svelte',
+		'/src/lib/grid/DataGrid.svelte'
+	],
+	{ query: '?raw', import: 'default', eager: true }
+);
+const source = (name: string) => Object.entries(lists).find(([p]) => p.endsWith(name))?.[1] ?? '';
+
+describe('lists with no rows', () => {
+	// the web tests have no DOM to mount AG Grid in, so the wiring is read from the source
+	it('draw the empty state with a Clear filters button in place of the grid overlay', () => {
+		expect(source('DataGrid.svelte')).toContain("suppressOverlays: empty !== undefined ? ['noRows', 'noMatchingRows'] : []");
+		for (const page of ['ExplorerView.svelte', 'ChestsTab.svelte', 'CharacterTab.svelte']) {
+			const text = source(page);
+			expect(text, page).toContain('listEmpty(');
+			expect(text, page).toContain('data-testid="list-empty-clear"');
+		}
+	});
+	it("give the explorer's first load a retry", () => {
+		expect(source('ExplorerView.svelte')).toContain('onretry={() => void load()}');
+	});
+});

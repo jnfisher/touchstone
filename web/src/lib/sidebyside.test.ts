@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyLists } from './compare';
 import type { EvalCell, EvalTable } from './evaluate';
-import { BETTER, diffText, kindFromQuery, plainNumber, sideBySide } from './sidebyside';
+import { BETTER, diffText, kindFromQuery, leadNumber, plainNumber, sideBySide } from './sidebyside';
 
 const n = (v: number, text = String(v)): EvalCell => ({ text, sort: v });
 const t = (text: string): EvalCell => ({ text, sort: text });
@@ -72,6 +72,32 @@ describe('sideBySide', () => {
 		// monsters are never marked
 		expect(Object.keys(BETTER.monsters)).toEqual([]);
 		expect(sideBySide('monsters', [10, 20], table).rows.some((r) => r.cells.some((c) => c.best))).toBe(false);
+	});
+
+	it("marks a weapon's AC and first-round damage by the number the cell shows", () => {
+		// the server's weapon cells (rows.rs): AC reads "AC/DR"; the first round sorts by its damage plus the round's / 100
+		const weapons: EvalTable = {
+			columns: [
+				{ id: 'num', header: '#', numeric: true },
+				{ id: 'name', header: 'Name', numeric: false },
+				{ id: 'ac', header: 'AC', numeric: true },
+				{ id: 'dmg_1st', header: 'Dmg/1st', numeric: true }
+			],
+			rows: [
+				{ number: 1, cells: [n(1), t('Axe'), { text: '5/3', sort: '5/3' }, { text: '40', sort: 40.55 }] },
+				{ number: 2, cells: [n(2), t('Bow'), { text: '7/1', sort: '7/1' }, { text: '38', sort: 38.6 }] }
+			]
+		};
+		const s = sideBySide('weapons', [1, 2], weapons);
+		expect(row(s, 'ac').cells.map((c) => [c.text, c.best, c.diff])).toEqual([
+			['5/3', false, ''],
+			['7/1', true, '']
+		]);
+		expect(row(s, 'dmg_1st').cells.map((c) => [c.text, c.best, c.diff])).toEqual([
+			['40', true, ''],
+			['38', false, '-2']
+		]);
+		expect([leadNumber('12/3'), leadNumber(' 1,000'), leadNumber('-4.5'), leadNumber('n/a')]).toEqual([12, 1000, -4.5, undefined]);
 	});
 
 	it('knows when a row is the same everywhere', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isUserSelection,
   clampWidth,
   MIN_WIDTH,
   findNext,
@@ -121,5 +122,15 @@ describe("keyOpensRow", () => {
     expect(keyOpensRow("a", true)).toBe(false);
     expect(keyOpensRow("Enter", false)).toBe(false);
     expect(keyOpensRow(" ", false)).toBe(false);
+  });
+});
+
+describe("selection source", () => {
+  it("passes on a click or key and not what new rows or the page did", () => {
+    expect(isUserSelection("rowClicked")).toBe(true);
+    expect(isUserSelection("spaceKey")).toBe(true);
+    expect(isUserSelection("api")).toBe(false);
+    expect(isUserSelection("rowDataChanged")).toBe(false);
+    expect(isUserSelection("gridInitializing")).toBe(false);
   });
 });

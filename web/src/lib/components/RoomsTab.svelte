@@ -17,6 +17,7 @@
 		DEFAULT_ROOM_OPTIONS,
 		exitSearchReady,
 		illuminationOf,
+		isRoomList,
 		parseRoomKey,
 		roomsClient,
 		rowRoom,
@@ -234,8 +235,13 @@
 		});
 	});
 
-	async function follow(t: RefTarget) {
+	async function follow(t: RefTarget, row: string) {
 		if (t.table === 'rooms' && t.key) {
+			// a room command's rooms open as the results list, captioned from the row as MME's GotoLocation does
+			if (isRoomList(t.key)) {
+				void showList({ key: t.key, rowText: row, percent: '' });
+				return;
+			}
 			const k = parseRoomKey(t.key);
 			if (k) void open(k.map, k.room);
 			return;
@@ -286,7 +292,7 @@
 		{/if}
 
 		{#if info}
-			<RoomPanel {info} bind:options onOpen={(m, r) => void open(m, r)} onFollow={(t) => void follow(t)} />
+			<RoomPanel {info} bind:options onOpen={(m, r) => void open(m, r)} onFollow={(t, row) => void follow(t, row)} />
 		{:else}
 			<div class="bg-card rounded-md border"><EmptyState size="sm" pose="none" testid="room-empty" title="No room open" text="Enter a map and room number, or find a room by its name, to see its details." /></div>
 		{/if}

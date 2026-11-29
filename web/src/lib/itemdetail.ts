@@ -186,6 +186,7 @@ export function hoverSummary(p: Pane): HoverSummary {
 		damage: it.damage ? `${fmt(it.damage.per_round)} a round` : '',
 		abilities: [...it.abilities.map((a) => a.text), ...it.casts.map((c) => `Casts ${c.spell.name}`)],
 		unmet: it.requirements.filter((r) => r.met === false).map((r) => `${r.label}: ${r.need}`),
+		// A worn item that differs only in abilities has no row here; it gets no "vs" heading over nothing.
 		compare: it.compare.map((b) => ({
 			name: b.against.name,
 			rows: [
@@ -198,6 +199,6 @@ export function hoverSummary(p: Pane): HoverSummary {
 					verdict: 'same' as const
 				}))
 			]
-		}))
+		})).filter((c) => c.rows.length > 0)
 	};
 }

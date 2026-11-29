@@ -3,7 +3,7 @@
 // is the default: a filter or a selected row is not a place to go back to.
 import { goto } from '$app/navigation';
 import { navigating, page } from '$app/state';
-import { applyQuery, type QueryChange } from './urlstate';
+import { addressKey, applyQuery, type QueryChange } from './urlstate';
 
 /**
  * The least time between two writes. Browsers refuse history changes that come too fast (the strictest
@@ -19,13 +19,35 @@ let scheduled = false;
 let flight: { path: string; search: string } | undefined;
 let lastWrite = -SPACING_MS;
 let writing = false;
+/**
+ * The addresses the page's own state accounts for while a write is under way: the one its last change was made
+ * on, and each one this module navigated to since. Any other address on screen came from somewhere else.
+ */
+const known = new Set<string>();
+
+function current(): string {
+	return addressKey(page.url.pathname, page.url.search);
+}
 
 function settle() {
 	writing = pending !== undefined || flight !== undefined;
+	if (!writing) known.clear();
+}
+
+/**
+ * A navigation this module did not start (Back, Forward, a link) while a write was under way: its address is
+ * the page's to take, and the changes still waiting were made on the address it replaced, so they are dropped.
+ */
+function sync() {
+	if (!writing || known.has(current())) return;
+	pending = undefined;
+	flight = undefined;
+	settle();
 }
 
 function flush() {
 	scheduled = false;
+	sync();
 	const job = pending;
 	pending = undefined;
 	// A change is for the page it was made on. One that outlives it (the page was left, or is being left:
@@ -39,6 +61,7 @@ function flush() {
 		if (next !== applyQuery(base, {})) {
 			const mine = { path: job.path, search: next };
 			flight = mine;
+			known.add(addressKey(mine.path, mine.search));
 			lastWrite = performance.now();
 			// a later write supersedes this one: only the newest may say that nothing is in flight
 			const done = () => {
@@ -57,15 +80,19 @@ export const query = {
 		return page.url.searchParams;
 	},
 	/**
-	 * True from a `set` until the address has caught up. Not reactive. A page that mirrors a parameter into
-	 * state of its own copies the address into that state only while this is false: the address then shows
-	 * the page's own, slightly older write, and must not override what the user did since.
+	 * True from a `set` until the address has caught up, while the address on screen is one the page's own
+	 * writes account for. Not reactive. A page that mirrors a parameter into state of its own copies the address
+	 * into that state only while this is false: the address then shows the page's own, slightly older write, and
+	 * must not override what the user did since. An address that came from Back, Forward or a link makes it false
+	 * at once, and drops the page's changes that had not been written yet.
 	 */
 	get writing(): boolean {
+		sync();
 		return writing;
 	},
 	/** Sets or removes parameters (see `applyQuery`). `push` adds a history entry instead of replacing this one. */
 	set(change: QueryChange, opts: { push?: boolean } = {}): void {
+		sync();
 		const path = page.url.pathname;
 		const push = opts.push === true;
 		if (pending?.path === path) {
@@ -74,6 +101,8 @@ export const query = {
 		} else {
 			pending = { path, change: { ...change }, push };
 		}
+		// the change is made on the address on screen, which the page's state now accounts for
+		known.add(current());
 		writing = true;
 		if (scheduled) return;
 		scheduled = true;

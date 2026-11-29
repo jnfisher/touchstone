@@ -137,6 +137,25 @@ export function artUrl(
   return version === undefined ? undefined : `/api/art/items/${n}?v=${version}`;
 }
 
+/** A picture that would not load: its address and the index that listed it. */
+export interface ArtFailure {
+  url: string;
+  index: ReadonlyMap<number, number>;
+}
+
+/**
+ * The address to draw, or none for the glyph. A failure stands only under the index that listed the file: an index
+ * read since may list it again (the file was put back, or made for the first time), so the picture is tried again.
+ */
+export function artToShow(
+  index: ReadonlyMap<number, number>,
+  n: number,
+  failed: ArtFailure | undefined,
+): string | undefined {
+  const url = artUrl(index, n);
+  return failed && failed.url === url && failed.index === index ? undefined : url;
+}
+
 /** CSS pixels. */
 export const ART_SIZES = { sm: 36, md: 64, lg: 96, xl: 160 } as const;
 export type ArtSize = keyof typeof ART_SIZES;

@@ -119,7 +119,7 @@
 		{#if chips.length}
 			<ChipList items={chips} />
 		{:else}
-			<p class="text-muted-foreground text-sm">No spells learned.</p>
+			<EmptyState size="sm" pose="none" testid="sheet-spellbook-empty" title="No spells learned." />
 		{/if}
 	</div>
 

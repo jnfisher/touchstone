@@ -30,7 +30,7 @@
 	import Package from '@lucide/svelte/icons/package';
 	import Scroll from '@lucide/svelte/icons/scroll';
 	import Box from '@lucide/svelte/icons/box';
-	import { ART_SIZES, glyphFor, type ArtKind, type ArtSize, type Glyph } from '$lib/art';
+	import { ART_SIZES, artToShow, glyphFor, type ArtFailure, type ArtKind, type ArtSize, type Glyph } from '$lib/art';
 	import { getArtStore } from '$lib/art.svelte';
 
 	let {
@@ -78,13 +78,9 @@
 		void store.ensure();
 	});
 
-	// A file removed after the index was read: show the glyph instead of a broken image.
-	let failed = $state<number>();
-	$effect(() => {
-		if (failed !== number) failed = undefined;
-	});
-
-	const url = $derived(failed === number ? undefined : store.url(number));
+	// A file removed after the index was read: show the glyph instead of a broken image, until the index is read again.
+	let failed = $state.raw<ArtFailure>();
+	const url = $derived(artToShow(store.index, number, failed));
 	const glyph = $derived(glyphFor(kind));
 	const px = $derived(ART_SIZES[size]);
 	const sizeClass = $derived(SIZE_CLASS[size]);
@@ -103,7 +99,7 @@
 			data-testid="item-art"
 			data-art="image"
 			class="bg-muted shrink-0 rounded-md object-cover {sizeClass} {className}"
-			onerror={() => (failed = number)}
+			onerror={() => (failed = { url, index: store.index })}
 		/>
 	{/key}
 {:else}

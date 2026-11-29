@@ -220,13 +220,3 @@ export function writeControls(storage: Pick<Storage, 'setItem'> | undefined, c: 
 	}
 }
 
-/** Whether any filter box differs from what `RemoveFilters` leaves (the "*Monsters*" state). */
-export function isFiltering(c: MonsterControls): boolean {
-	const d = DEFAULT_CONTROLS;
-	const blank = (s: string) => s.trim() === '';
-	const same = (a: string, b: string) => blank(a) || a.trim() === b;
-	if (c.lair) return true;
-	if (!same(c.regen, d.regen) || !same(c.hp, d.hp) || !same(c.exp, d.exp) || !same(c.damage, d.damage)) return true;
-	if (c.magic) return true;
-	return c.extras.enabled;
-}

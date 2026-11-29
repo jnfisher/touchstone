@@ -11,6 +11,9 @@ import {
 	sanitizePins,
 	toFront,
 	withEquipped,
+	leftOutOfCompare,
+	leftOutMessage,
+	pinMessage,
 	writePins
 } from './compare';
 
@@ -89,5 +92,22 @@ describe('pins', () => {
 			weapons: [20],
 			armour: full
 		});
+		const after = withEquipped({ ...emptyLists(), armour: full }, gear, items);
+		expect(leftOutOfCompare(after, gear, items)).toEqual([
+			{ kind: 'armour', number: 10 },
+			{ kind: 'armour', number: 11 }
+		]);
+		expect(leftOutOfCompare(once, gear, items)).toEqual([]);
+		const names = new Map([[10, 'padded gloves'], [11, 'silvery skullcap']]);
+		expect(leftOutMessage(leftOutOfCompare(after, gear, items), (n) => names.get(n) ?? '')).toBe(
+			`Compare holds ${MAX_PINS} armour at most, so these were left out: padded gloves, silvery skullcap.`
+		);
+		expect(leftOutMessage([], String)).toBeUndefined();
+	});
+
+	it('says when a toggle took a pin off or found the kind full', () => {
+		expect(pinMessage('monsters', 'pinned')).toBeUndefined();
+		expect(pinMessage('monsters', 'unpinned')).toBe('Unpinned from Compare: it was pinned already.');
+		expect(pinMessage('monsters', 'full')).toBe(fullMessage('monsters'));
 	});
 });

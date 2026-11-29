@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_CONTROLS,
 	freshControls,
-	isFiltering,
 	MONSTER_FILTER_KEY,
 	readControls,
 	sanitize,
@@ -27,18 +26,6 @@ describe('monster filter controls', () => {
 		expect([c.lair, c.magic, c.regen_op, c.extras.enabled]).toEqual([false, false, 0, false]);
 		expect(c.extras.armour_class).toBe(9999);
 		expect(c.party.size).toBe('1');
-		expect(isFiltering(c)).toBe(false);
-	});
-
-	it('count as filtering once a box, the mode or the extras change', () => {
-		const c = freshControls();
-		expect(isFiltering({ ...c, hp: '200' })).toBe(true);
-		expect(isFiltering({ ...c, exp: '5K' })).toBe(true);
-		expect(isFiltering({ ...c, lair: true })).toBe(true);
-		expect(isFiltering({ ...c, magic: true })).toBe(true);
-		expect(isFiltering({ ...c, extras: { ...c.extras, enabled: true } })).toBe(true);
-		// an empty box means its default
-		expect(isFiltering({ ...c, hp: ' ' })).toBe(false);
 	});
 
 	it('repair damaged storage field by field', () => {
@@ -83,19 +70,11 @@ describe('monster filter controls', () => {
 });
 
 describe('monster filter store', () => {
-	it('keeps every change and Reset puts the boxes back but keeps the mode, party and extra values', () => {
+	it('keeps a change of the party boxes', () => {
 		const s = memory();
 		const store = createMonsterFilterStore(s);
-		store.set({ lair: true, hp: '120' });
 		store.setParty({ size: '4' });
-		store.setExtras({ enabled: true, armour_class: 30 });
 		expect(readControls(s).party.size).toBe('4');
-		store.reset();
-		expect(store.controls.hp).toBe('99999');
-		expect(store.controls.lair).toBe(true);
-		expect(store.controls.party.size).toBe('4');
-		expect(store.controls.extras.enabled).toBe(false);
-		expect(store.controls.extras.armour_class).toBe(30);
 	});
 
 	it('applyFilters replaces the filter boxes and keeps the party', () => {
