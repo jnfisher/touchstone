@@ -1,8 +1,8 @@
 // The actions that used to be MME's Options menu (frmMain `mnuOptionsItems_Click`), wired to the page's stores.
 // The menu itself is gone; each action is shown where it applies: the reachability and monster damage
 // calculations in the Monsters list's Calculate menu (and the pane's Reachable row), Clear learned spells, Reset
-// character and the game-text import on the Sandbox, Settings behind the header's button. The menu's two ticks
-// are fields of the Settings dialog and are not here. The rules run on the server; this routes between the
+// character and the game-text import on the Sandbox, Settings as the page behind the rail's link. The menu's two
+// ticks are switches of the Settings page and are not here. The rules run on the server; this routes between the
 // character, the filters, the compare lists and the calculations, and asks MME's confirmation questions.
 import { api, type ReachabilityStatus } from './api';
 import { getCharacterStore, type CharacterStore } from './character.svelte';

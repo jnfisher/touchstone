@@ -303,7 +303,10 @@ of them, so a kind's logic can import them without an import cycle.
 
 **Rooms and map.** Not written yet (U-042).
 
-**Settings.** Settings are the page `/settings`, not a window. The switches (theme, list density, record numbers, shops first, open the last character) take effect at once; the exp/hr models, knobs and simulation rounds sit in a closed Advanced section with its own Save, because their numbers are clamped and the page shows what will be stored first.
+**Settings.** Settings are the page `/settings`, not a window. The switches (theme, list density,
+record numbers, shops first, open the last character) take effect at once; the exp/hr models, knobs
+and simulation rounds sit in a closed Advanced section with its own Save, because their numbers are
+clamped and the page shows what will be stored first.
 
 **Screen widths.** Not written yet (U-051).
 

@@ -65,7 +65,7 @@ export function createSettingsStore(
       await load();
     },
     /**
-     * Flips one of the Options menu's checked items and saves it. Everything else is sent as the server
+     * Flips one of the Settings page's switches and saves it. Everything else is sent as the server
      * last stored it (a PUT replaces the whole file). Resolves to the new value.
      */
     async setToggle(key: ToggleKey, value: boolean): Promise<boolean> {

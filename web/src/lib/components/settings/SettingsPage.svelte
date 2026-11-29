@@ -20,7 +20,13 @@
 	const view = getViewStore();
 
 	/** A saved character is open, so "by character" has somewhere to write. */
-	const characterName = $derived(character.storedName);
+	const characterName = $derived.by(() => {
+		// storedName is a plain field of the store, so read what changes with it: a finished save (a new
+		// or renamed character) and a replaced character
+		void character.saveStatus;
+		void character.replaceEpoch;
+		return character.storedName;
+	});
 
 	/** The block the draft starts from: the character's own when "by character" is on and one is open. */
 	function ownBlock() {
@@ -47,10 +53,11 @@
 		});
 	});
 	$effect(() => {
-		if (dirty) {
-			advancedOpen = true;
-			saved = false;
-		}
+		if (dirty) saved = false;
+	});
+	// Unsaved edits keep the section open: its Save row is the only sign that something is not stored yet.
+	$effect(() => {
+		if (dirty && !advancedOpen) advancedOpen = true;
 	});
 
 	onMount(() => {
@@ -111,7 +118,13 @@
 <div class="h-full overflow-y-auto">
 	<div class="mx-auto flex max-w-3xl flex-col gap-4 pb-6" data-testid="settings-page">
 		<h1 class="text-lg font-semibold">Settings</h1>
-		<p class="text-destructive min-h-4 text-xs" role="alert" data-testid="settings-problem">{problem}</p>
+		<!-- Sticky: a save can fail while the top of a long page is scrolled away. No room is kept for it while
+		     there is nothing to say. -->
+		<p
+			class="text-destructive bg-background sticky top-0 z-10 rounded-md py-1 text-xs empty:hidden"
+			role="alert"
+			data-testid="settings-problem"
+		>{problem}</p>
 
 		<section class={panel} data-testid="settings-appearance">
 			<div>
@@ -119,7 +132,7 @@
 				<p class={sub}>Saved in this browser.</p>
 			</div>
 			<div class={row}>
-				<span id="theme-label">Theme</span>
+				<span>Theme</span>
 				<div role="group" aria-label="Theme" class="flex gap-1">
 					<Button
 						size="sm"
@@ -137,9 +150,9 @@
 					>
 				</div>
 			</div>
-			<div class={row}>
+			<div class="{row} flex-wrap">
 				<span>List density</span>
-				<div role="group" aria-label="List density" class="flex items-center gap-1">
+				<div role="group" aria-label="List density" class="flex flex-wrap items-center gap-x-1 gap-y-2">
 					<Button
 						size="sm"
 						variant={view.options.density === 'compact' ? 'default' : 'outline'}
@@ -147,7 +160,7 @@
 						onclick={() => view.set({ density: 'compact' })}
 						data-testid="settings-density-compact">Compact</Button
 					>
-					<span class="{sub} w-14">28 px rows</span>
+					<span class="{sub} mr-2 whitespace-nowrap">28 px rows</span>
 					<Button
 						size="sm"
 						variant={view.options.density === 'comfortable' ? 'default' : 'outline'}
@@ -155,7 +168,7 @@
 						onclick={() => view.set({ density: 'comfortable' })}
 						data-testid="settings-density-comfortable">Comfortable</Button
 					>
-					<span class="{sub} w-14">36 px rows</span>
+					<span class="{sub} whitespace-nowrap">36 px rows</span>
 				</div>
 			</div>
 			<div class={row}>

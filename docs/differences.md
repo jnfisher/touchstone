@@ -256,10 +256,10 @@ The tab (Chests, next to Items) is a touchstone addition. The chances and the se
   applies: Calculate Reachability, the two monster damage calculations and Clear Calculated Monster Dmg in the
   Monsters list's "Calculate" menu; Clear Learned Spells and Reset All Character Fields as the Sandbox's "Clear
   learned spells" and "Reset character" buttons, beside "Import from game text" (Paste Character); Remove All Filters
-  as "Clear all" on each list's filter bar (U-020b); Settings behind the rail's button; the two checked items as
-  ticks in the Settings dialog, saved with its Save instead of on click; the Spell Book as a button on the Spells
-  list. The bullets below describe the actions, which are unchanged. The two Sandbox buttons are disabled while a
-  realm character is the active one: the actions edit the active character, which is then not the Sandbox's.
+  as "Clear all" on each list's filter bar (U-020b); Settings as the page `/settings` behind the rail's link (U-043);
+  the two checked items as switches on that page, each saved when it is flipped; the Spell Book as a button on the
+  Spells list. The bullets below describe the actions, which are unchanged. The two Sandbox buttons are disabled
+  while a realm character is the active one: the actions edit the active character, which is then not the Sandbox's.
 - Not ported: Import Character from NMR, Export Character to NMR and Reload MME. The status control's Reload game
   data button reads a live game database again.
 - Reset All Character Fields does not ask "Unload character file first (no save)?". The browser autosaves the open
@@ -500,7 +500,7 @@ Under `Profile::Quicksilver` with rest and meditate mana on (R10: a balance whos
 - MME's Models A to C assume a character rests (HP) or meditates (mana), never both. Quicksilver restores both at
   once, so those models return `RulesError::Unsupported`. `calc_exp_per_hour` does not fail on them: it runs Model D
   alone, whichever models the settings tick, and sets `s_notice` (plain text, never an error) when A to C were asked
-  for. The monster pane prints the notice below the movement text; the settings dialog shows Models A to C as
+  for. The monster pane prints the notice below the movement text; the Settings page shows Models A to C as
   unavailable under Quicksilver.
 - Model D has one recovery phase instead of two. Mana returns at the rest multiple of the standing rate (the
   meditate multiple for a character with a meditation rate, who meditates), HP at MME's rest rate plus the passive
