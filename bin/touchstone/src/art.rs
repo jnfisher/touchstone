@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 
+use axum::extract::rejection::{PathRejection, QueryRejection};
 use axum::extract::{Path as UrlPath, Query, State};
 use axum::http::StatusCode;
 use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE, X_CONTENT_TYPE_OPTIONS};
@@ -88,10 +89,12 @@ pub struct ArtQuery {
 /// One item's image. Every failure is a plain 404, so nothing about the file system shows.
 pub async fn item_route(
     State(state): State<Arc<AppState>>,
-    UrlPath(number): UrlPath<String>,
-    Query(q): Query<ArtQuery>,
+    // Taken as results so the extractors' own refusals (a 400 with their text) never answer: a
+    // number that is not UTF-8 (`%ff`) is as malformed as any other.
+    number: Result<UrlPath<String>, PathRejection>,
+    query: Result<Query<ArtQuery>, QueryRejection>,
 ) -> Response {
-    let Some(number) = item_number(&number) else {
+    let Some(number) = number.ok().and_then(|UrlPath(s)| item_number(&s)) else {
         return StatusCode::NOT_FOUND.into_response();
     };
     let Ok(bytes) = tokio::fs::read(item_path(state.art_dir(), number)).await else {
@@ -100,7 +103,10 @@ pub async fn item_route(
     if !is_webp(&bytes) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let cache = if q.v.is_some() {
+    // A query that cannot be read (`v` given twice) is no version: the image still answers, it is
+    // only not kept.
+    let versioned = query.is_ok_and(|Query(q)| q.v.is_some());
+    let cache = if versioned {
         CACHE_VERSIONED
     } else {
         "no-cache"

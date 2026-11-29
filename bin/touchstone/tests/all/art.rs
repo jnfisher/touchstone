@@ -111,6 +111,12 @@ async fn an_image_is_served_as_webp() {
     assert!(cache.contains("immutable"), "{cache}");
     assert!(cache.contains("max-age=31536000"), "{cache}");
     assert_eq!(body, bytes);
+
+    // `v` is never read, so a query that does not parse still gets the image, uncached.
+    let (status, headers, body) = get(&app, "/api/art/items/7?v=1&v=2").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers["cache-control"], "no-cache");
+    assert_eq!(body, bytes);
 }
 
 #[tokio::test]
@@ -125,10 +131,13 @@ async fn missing_and_malformed_numbers_are_404() {
         "/api/art/items/-7",
         "/api/art/items/0",
         "/api/art/items/..%2F..%2Fworld.db",
+        // Not UTF-8: refused here, not by the router with a 400 and its own text.
+        "/api/art/items/%ff",
         "/api/art/items/7/extra",
     ] {
-        let (status, _, _) = get(&app, uri).await;
+        let (status, _, body) = get(&app, uri).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{uri}");
+        assert!(body.is_empty(), "{uri}");
     }
 }
 
