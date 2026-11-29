@@ -36,6 +36,7 @@ export interface Item {
 	in_game: boolean;
 	obtained_from: string | null;
 	references: string | null;
+	description: string | null;
 }
 
 export interface MonsterAttack {

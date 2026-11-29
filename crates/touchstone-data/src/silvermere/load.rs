@@ -2,6 +2,7 @@
 //! straight column copy is listed in `docs/data-gaps.md`.
 use std::collections::HashMap;
 
+use rusqlite::types::ValueRef;
 use rusqlite::{Connection, Row};
 use touchstone_model::{
     AbilitySlot, Class, DropSlot, Info, Item, Lair, MidSpell, Monster, MonsterAttack, Race, Room,
@@ -28,6 +29,14 @@ impl R<'_> {
     }
     fn b(&self, col: &'static str) -> Result<bool> {
         Ok(self.row.get::<_, i64>(col)? != 0)
+    }
+    /// Free text nothing is calculated from: bytes that are not UTF-8 become U+FFFD, and a
+    /// value that is not text reads as empty, so it can never stop the load.
+    fn lossy(&self, col: &'static str) -> Result<String> {
+        Ok(match self.row.get_ref(col)? {
+            ValueRef::Text(b) | ValueRef::Blob(b) => String::from_utf8_lossy(b).into_owned(),
+            _ => String::new(),
+        })
     }
 }
 
@@ -175,6 +184,23 @@ fn info(conn: &Connection) -> Result<Info> {
     })
 }
 
+/// The six lines of an item's look text.
+const DESC: [&str; 6] = ["desc0", "desc1", "desc2", "desc3", "desc4", "desc5"];
+
+/// `desc0`..`desc5` as one paragraph: each line trimmed, empty lines dropped, the rest joined
+/// with one space. `None` when nothing is left.
+fn description(r: &R) -> Result<Option<String>> {
+    let mut lines = Vec::with_capacity(DESC.len());
+    for col in DESC {
+        let line = r.lossy(col)?;
+        let line = line.trim();
+        if !line.is_empty() {
+            lines.push(line.to_owned());
+        }
+    }
+    Ok((!lines.is_empty()).then(|| lines.join(" ")))
+}
+
 fn items(conn: &Connection) -> Result<Vec<Item>> {
     let mut abil = children(conn, "item_abilities", "item", "ability", "value")?;
     let mut cls = children(conn, "item_classes", "item", "class", "0")?;
@@ -214,7 +240,7 @@ fn items(conn: &Connection) -> Result<Vec<Item>> {
             in_game: true,
             obtained_from: None,
             references: None,
-            description: None,
+            description: description(r)?,
         })
     })
 }

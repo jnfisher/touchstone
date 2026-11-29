@@ -208,6 +208,9 @@ struct PaneJson {
     lines: Vec<LineJson>,
     /// Items: the "Compared to ..." blocks, apart from `rows` so a page can offer them as a toggle.
     compare: Vec<CompareJson>,
+    /// Items: the look text of a live source (the items table's `description`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    description: Option<String>,
     /// Shops: the charm the prices use; the label MME shows beside it.
     #[serde(skip_serializing_if = "Option::is_none")]
     charm: Option<i32>,
@@ -469,6 +472,7 @@ fn empty(kind: &'static str, number: i32, header: HeaderJson) -> PaneJson {
         references: Vec::new(),
         lines: Vec::new(),
         compare: Vec::new(),
+        description: None,
         charm: None,
         charm_label: None,
         errors: Vec::new(),
@@ -536,6 +540,7 @@ fn item_pane(
         ctx.state.as_ref(),
     );
     let mut out = empty("items", number, structured::item::header(item));
+    out.description = item.description.clone();
     out.text = d.text;
     for r in &d.rows {
         if r.kind == ItemKind::Compared {

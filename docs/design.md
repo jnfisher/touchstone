@@ -64,7 +64,8 @@ load, rebuilds the `World` and swaps it in (`arc-swap`). There is no timer: the 
 the time, mostly to tables touchstone never reads, and each rebuild costs about a second of CPU. The adapter
 maps silvermere's normalised tables (items + item_abilities + ...) into the same `World`. Fields
 MME has and silvermere lacks (for example NMR's computed references) are listed in
-`docs/data-gaps.md`, not guessed.
+`docs/data-gaps.md`, not guessed. A live source also carries each item's look text as
+`Item.description` (not an MME field; used for item art, see `docs/ui-overhaul.md`).
 
 **Characters** are saved server-side as JSON files in the data directory, one per named
 character.
@@ -104,7 +105,8 @@ the UI fetches whole tables once and filters and sorts in the browser:
 - `GET /api/info`: data source, version, loaded-at, data_version.
 - `POST /api/reload`: read a live database again; `{reloaded, load_count, loaded_at, error}`
   (409 for a static `.mdb` source, 500 with the reason when the rebuild fails and the old data stays).
-- `GET /api/{items,monsters,spells,rooms,shops,classes,races,lairs}`: full tables.
+- `GET /api/{items,monsters,spells,rooms,shops,classes,races,lairs}`: full tables (`items` rows
+  carry `description`, `null` for an `.mdb`).
 - `GET /api/characters`, `GET/PUT/DELETE /api/characters/{name}`: saved characters as
   `<data_dir>/characters/<name>.json`, written atomically.
 - `POST /api/character/evaluate`: a character in, MME's Char-tab captions and numbers out

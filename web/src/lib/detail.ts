@@ -86,6 +86,8 @@ export interface Pane {
 	/** Monsters: the pane's list, line by line. */
 	lines?: PaneLine[];
 	compare: Compare[];
+	/** Items: the look text of a live source. */
+	description?: string;
 	charm?: number;
 	charm_label?: string;
 	errors: number[];
