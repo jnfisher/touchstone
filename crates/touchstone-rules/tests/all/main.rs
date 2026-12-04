@@ -7,6 +7,7 @@ mod ability_text;
 mod accuracy;
 mod acquire;
 mod attack;
+mod bosses;
 mod calculators;
 mod char_panel;
 mod character;

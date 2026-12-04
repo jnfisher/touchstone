@@ -8,6 +8,7 @@ pub mod ability_text;
 pub mod accuracy;
 pub mod acquire;
 pub mod attack;
+pub mod bosses;
 pub mod calculators;
 pub mod char_panel;
 pub mod character;

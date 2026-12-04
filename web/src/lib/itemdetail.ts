@@ -13,6 +13,30 @@ export function fmt(n: number): string {
 const ARMOUR = 0;
 const CONTAINER = 8;
 
+/** The Magical ability: on a weapon, its magic level, the most a monster may need for it to hit. */
+export const MAGICAL = 28;
+
+export function magicOf(it: ItemFacts): number {
+	let magic = 0;
+	for (const a of it.abilities) if (a.ability === MAGICAL) magic = a.value;
+	return magic;
+}
+
+/** A weapon's magic level leads its tiles: it decides which monsters the weapon can hit at all. */
+export function magicTile(it: ItemFacts): Tile {
+	const magic = magicOf(it);
+	return magic > 0
+		? {
+				id: 'magic',
+				label: 'Magic level',
+				value: `+${magic}`,
+				sub: `hits monsters needing up to +${magic}`,
+				hint: `Hits a monster whose Magical is ${magic} or less (with your Hit Magical added)`,
+				tone: 'positive'
+			}
+		: { id: 'magic', label: 'Magic level', value: 'None', sub: 'misses magical monsters' };
+}
+
 /** The numbers that define the item for its kind, at most six. */
 export function itemTiles(it: ItemFacts): Tile[] {
 	const tiles: Tile[] = [];
@@ -21,6 +45,7 @@ export function itemTiles(it: ItemFacts): Tile[] {
 	const w = it.weapon;
 	const d = it.damage;
 	if (w) {
+		tiles.push(magicTile(it));
 		if (d) {
 			tiles.push({
 				id: 'damage',

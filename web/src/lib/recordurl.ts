@@ -23,7 +23,7 @@ export function listPath(slug: SectionSlug, sel?: string | number): string {
 /**
  * Where a record is shown. A room's id is its "map/room" key; a key that stands for several rooms has no
  * address, and neither has anything on the Character and Compare pages, so those lead to the page itself.
- * A chest is a row of its list.
+ * A chest or a boss is a row of its list.
  */
 export function recordPath(slug: SectionSlug, id: string | number): string {
 	if (hasRecordPage(slug)) return `/${slug}/${id}`;
@@ -31,7 +31,7 @@ export function recordPath(slug: SectionSlug, id: string | number): string {
 		const at = parseRoomKey(String(id));
 		return at ? roomPath(at.map, at.room) : '/rooms';
 	}
-	if (slug === 'chests') return listPath('chests', id);
+	if (slug === 'chests' || slug === 'bosses') return listPath(slug, id);
 	return `/${slug}`;
 }
 

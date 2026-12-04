@@ -2,6 +2,7 @@
 
 mod api;
 pub mod art;
+pub mod bosses;
 pub mod calc;
 pub mod character;
 pub mod chests;

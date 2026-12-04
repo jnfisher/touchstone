@@ -26,7 +26,7 @@ function section(slug: SectionSlug, label?: string): NavItem {
 
 export const NAV_GROUPS: readonly NavGroup[] = [
 	{ id: 'gear', label: 'Gear', items: [section('weapons'), section('armour'), section('items'), section('chests')] },
-	{ id: 'world', label: 'World', items: [section('monsters'), section('shops'), section('rooms', 'Rooms and map')] },
+	{ id: 'world', label: 'World', items: [section('monsters'), section('bosses'), section('shops'), section('rooms', 'Rooms and map')] },
 	{ id: 'lore', label: 'Lore', items: [section('spells'), section('classes'), section('races')] },
 	{ id: 'you', label: 'You', items: [section('character', 'Characters'), section('compare')] },
 	{

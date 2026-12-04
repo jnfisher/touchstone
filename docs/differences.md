@@ -831,3 +831,29 @@ the item links of a detail pane, the Character tab's equipment slots and the row
 character: the damage line, abilities, casts, class limits and "Compared to" what is worn. The comparison is always
 with the header's active character, also in a planning tool that has borrowed another character.
 
+
+## Bosses tab (B-001)
+
+The tab (Bosses, next to Monsters) is a touchstone addition; MME has no such list. Its numbers are the Monsters
+table's own (AC, DR, hit points, the Magical ability, experience with its multiplier, regen time, drops), except
+three, which are touchstone's:
+
+- **Which monsters are bosses.** In the game, at least 500 experience, a game limit of 3 or less, and either a regen
+  time or a game limit of 1. A monster that only a summon spell brings (a boss's helper) is left out, and so is one
+  that does no damage.
+- **Area.** The part before the first comma of the nearest room name that fifteen or more rooms share ("Black
+  Fortress, Hallway" is in "Black Fortress"), found by walking the exits out from each room the boss spawns in, up
+  to 40 steps; the area most of its spawn rooms reach wins. A boss that a script summons is placed by the room the
+  script teleports the player to, else the rooms that run the script, followed back through the textblocks and
+  monsters that call it. With no area in reach the boss's own room name stands in; with no room at all it is "No
+  fixed room".
+- **Rough level** = `10 ln(damage) + 6.5 ln(hit points) - 59`, rounded, between 1 and 75. The game gives monsters
+  no level; the weights were set by eye so that the stock game's well-known bosses land where players meet them
+  (the Black Fortress in the high teens, Goru-Nezar in the thirties, the old dragons in the fifties). Damage is the
+  stored `AvgDmg` from data version 1.8, else MME's default-defender simulation (`CalculateMonsterAvgDmg`, 500 rounds,
+  a fresh generator per boss), which is what a live database needs. The level band is five levels wide (1-4, 5-9,
+  10-14...).
+
+The monster view's first tile is now the magic a weapon needs to hit the monster (its Magical ability), and the
+weapon view's first tile is the weapon's magic level; the monster's regen time moved from a tile of its own to a
+line under its experience, to keep six tiles.

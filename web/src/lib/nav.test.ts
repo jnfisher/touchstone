@@ -10,7 +10,7 @@ describe('navigation', () => {
 	it('groups the sections as the brief does', () => {
 		expect(NAV_GROUPS.map((g) => g.id)).toEqual(['gear', 'world', 'lore', 'you', 'tools']);
 		expect(hrefs('gear')).toEqual(['/weapons', '/armour', '/items', '/chests']);
-		expect(hrefs('world')).toEqual(['/monsters', '/shops', '/rooms']);
+		expect(hrefs('world')).toEqual(['/monsters', '/bosses', '/shops', '/rooms']);
 		expect(hrefs('lore')).toEqual(['/spells', '/classes', '/races']);
 		expect(hrefs('you')).toEqual(['/character', '/compare']);
 	});

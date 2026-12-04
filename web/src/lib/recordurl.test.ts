@@ -11,6 +11,7 @@ describe('record addresses', () => {
 		expect(recordPath('rooms', '17/278|17/2073-2096')).toBe('/rooms');
 		expect(recordPath('rooms', 224)).toBe('/rooms');
 		expect(recordPath('chests', 40)).toBe('/chests?sel=40');
+		expect(recordPath('bosses', 174)).toBe('/bosses?sel=174');
 		expect(recordPath('character', 1)).toBe('/character');
 		expect(recordPath('compare', 1)).toBe('/compare');
 	});
@@ -23,7 +24,7 @@ describe('record addresses', () => {
 	it('knows which sections have a record page', () => {
 		expect(hasRecordPage('items')).toBe(true);
 		expect(hasRecordPage('races')).toBe(true);
-		for (const slug of ['rooms', 'chests', 'compare', 'character', 'tools']) {
+		for (const slug of ['rooms', 'chests', 'bosses', 'compare', 'character', 'tools']) {
 			expect(hasRecordPage(slug), slug).toBe(false);
 		}
 	});
