@@ -4,9 +4,9 @@
 // below are written from those scripts (stock 1.11p data) and from Quicksilver's entry rules, which
 // rebuild the finished quests' rewards each time a character enters the realm.
 //
-// The character record also has 64 numbered quest flags (`qflags`, `qflags2`). No stock script sets
-// or tests one, and the scripts' `flag` clause changes nothing in 1.11p (Quicksilver keeps that), so
-// they stay clear unless a sysop or an edited realm sets them.
+// The character record also has 64 numbered quest flags (`qflags`, `qflags2`). Nothing in 1.11p sets
+// or reads them: the scripts' `flag` clause only checks that its number is 1 to 64 (in any realm's
+// scripts, edited or not), and no sysop command touches them. Only editing the record sets one.
 
 export interface QuestStage {
 	stage: number;
@@ -290,7 +290,7 @@ export function questRows(abilities: readonly { ability: number; value: number }
 		const note = line.stages.find((s) => s.stage === stage);
 		const state: QuestState = stage <= 0 ? 'not started' : stage >= (line.end ?? line.done) ? 'done' : 'in progress';
 		const current =
-			stage <= 0 ? 'Not started.' : (note?.text ?? `Stage ${stage}, which no stock script gives or tests (a sysop edit or an edited realm).`);
+			stage <= 0 ? 'Not started.' : (note?.text ?? `Stage ${stage}, which no stock script gives or tests (an edited record or an edited realm).`);
 		return { line, stage, state, rewarded: stage >= line.done, current };
 	});
 }

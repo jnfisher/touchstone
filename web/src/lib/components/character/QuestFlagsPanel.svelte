@@ -53,8 +53,8 @@
 
 	<h4 class={sub}>Quest flags 1 to 64 ({flagsSet} set)</h4>
 	<p class="text-muted-foreground mb-2 text-xs">
-		The record also holds 64 numbered quest flags. No stock 1.11p script sets or tests one, and the scripts' flag command changes
-		nothing in the game, so they stay clear unless a sysop or an edited realm sets them.
+		The record also holds 64 numbered quest flags. Nothing in the game sets or reads them: the scripts' flag command only
+		checks that its number is 1 to 64, and no sysop command touches them. A set flag here means the record itself was edited.
 	</p>
 	<div class="grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1" data-testid="quest-flag-grid">
 		{#each flags as f (f.flag)}
