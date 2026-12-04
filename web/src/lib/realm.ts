@@ -134,6 +134,8 @@ export interface RealmDetail {
 	spellbook: RealmSpell[];
 	active_spells: RealmActiveSpell[];
 	abilities: RealmAbility[];
+	/** The quest flags set, numbered 1 to 64; absent from a server older than this field. */
+	quest_flags?: number[];
 	comparison: RealmComparison[];
 	differs: number;
 	unmapped: RealmUnmapped[];

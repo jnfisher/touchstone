@@ -105,6 +105,8 @@ pub struct RealmCharacter {
     /// (ability code, value) of the character's own ability slots (running spell effects land here).
     pub abilities: Vec<(i32, i32)>,
     pub spells_cast: Vec<CastSpell>,
+    /// The 64 quest flags, flag 1 in bit 0 (`qflags` holds flags 1 to 32, `qflags2` 33 to 64).
+    pub quest_flags: u64,
 }
 
 /// Every character of one read.
@@ -201,7 +203,7 @@ pub(super) fn load(conn: &Connection) -> Result<Realm> {
          hpbonus, manabonus, randomhp, mabase, \
          avbonus, acbonus, dmgbonus, critbonus, drbonus, drpct, energyuse, shield, defmod, \
          healrate, manarate, roomlight, evil, lawful, lives, gang, map, room, lastdate, deathdate, \
-         cp, totalcp, weapon, readied, runic, platinum, gold, silver, copper \
+         cp, totalcp, weapon, readied, runic, platinum, gold, silver, copper, qflags, qflags2 \
          FROM characters ORDER BY id",
     )?;
     let mut rows = stmt.query([])?;
@@ -302,6 +304,9 @@ pub(super) fn load(conn: &Connection) -> Result<Realm> {
             spellbook: spellbook.remove(&id).unwrap_or_default(),
             abilities: abilities.remove(&id).unwrap_or_default(),
             spells_cast: cast.remove(&id).unwrap_or_default(),
+            // the columns hold unsigned 32-bit words; masking keeps a negative read from smearing
+            quest_flags: (l("qflags")? as u64 & 0xFFFF_FFFF)
+                | ((l("qflags2")? as u64 & 0xFFFF_FFFF) << 32),
         });
     }
     Ok(Realm { characters: out })
