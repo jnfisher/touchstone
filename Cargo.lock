@@ -635,9 +635,9 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.17"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pkg-config"
@@ -1078,7 +1078,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
 name = "touchstone"
-version = "0.7.3"
+version = "0.7.4"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -1103,7 +1103,7 @@ dependencies = [
 
 [[package]]
 name = "touchstone-data"
-version = "0.7.3"
+version = "0.7.4"
 dependencies = [
  "rusqlite",
  "serde_json",
@@ -1114,7 +1114,7 @@ dependencies = [
 
 [[package]]
 name = "touchstone-model"
-version = "0.7.3"
+version = "0.7.4"
 dependencies = [
  "serde",
  "serde_json",
@@ -1123,7 +1123,7 @@ dependencies = [
 
 [[package]]
 name = "touchstone-rules"
-version = "0.7.3"
+version = "0.7.4"
 dependencies = [
  "regex",
  "serde",
@@ -1135,7 +1135,7 @@ dependencies = [
 
 [[package]]
 name = "touchstone-vb6"
-version = "0.7.3"
+version = "0.7.4"
 dependencies = [
  "serde_json",
  "thiserror",

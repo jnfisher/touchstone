@@ -13,6 +13,8 @@
 	import { coinText, fullName, lastOnText, sheetGroups, storedOnly, unexplained, type RealmDetail } from '$lib/realm';
 	import { sheetTiles, wornSlots } from '$lib/sheet';
 	import DerivedPanel from './DerivedPanel.svelte';
+	import QuestFlagsPanel from './QuestFlagsPanel.svelte';
+	import { questRows } from '$lib/quests';
 	import SheetHeader from './SheetHeader.svelte';
 	import SheetPlanner from './SheetPlanner.svelte';
 	import SheetSection from './SheetSection.svelte';
@@ -40,6 +42,7 @@
 	const groups = $derived(sheetGroups(detail.comparison));
 	const stored = $derived(storedOnly(detail.game));
 	const odd = $derived(unexplained(detail.comparison));
+	const questsDone = $derived(questRows(detail.abilities).filter((r) => r.state === 'done').length);
 
 	async function openItem(n: number) {
 		const to = await pathForTarget({ table: 'items', number: n });
@@ -148,6 +151,13 @@
 			{/if}
 		</SheetSection>
 	{/if}
+
+	<SheetSection title="Quests and quest flags" testid="sheet-quest-flags">
+		{#snippet actions()}
+			<span class="text-muted-foreground text-xs" data-testid="quests-summary">{questsDone} done</span>
+		{/snippet}
+		<QuestFlagsPanel {detail} />
+	</SheetSection>
 
 	<div class="grid items-start gap-3 xl:grid-cols-2">
 		<SheetSection title="Inventory" testid="sheet-inventory" count={detail.inventory.length}>

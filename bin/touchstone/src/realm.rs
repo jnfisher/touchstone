@@ -662,6 +662,11 @@ pub fn compare(
 
 // ---------- the sheet ----------
 
+/// The quest flags a character has set, numbered 1 to 64 as the scripts' `flag` clause numbers them.
+pub fn quest_flags(bits: u64) -> Vec<u8> {
+    (1..=64u8).filter(|n| bits >> (n - 1) & 1 == 1).collect()
+}
+
 fn alignment_name(a: i16) -> &'static str {
     match a {
         1 => "good",
@@ -853,6 +858,7 @@ impl Sheet {
         detail.insert("spellbook".into(), json!(spellbook));
         detail.insert("active_spells".into(), json!(active));
         detail.insert("abilities".into(), json!(abilities));
+        detail.insert("quest_flags".into(), json!(quest_flags(rc.quest_flags)));
         detail.insert("comparison".into(), json!(comparison));
         detail.insert("differs".into(), json!(differs));
         detail.insert("unmapped".into(), json!(m.unmapped));

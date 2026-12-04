@@ -568,6 +568,27 @@ async fn a_character_in_a_world_without_its_class_still_lists_and_says_why_it_ha
 }
 
 #[tokio::test]
+async fn quest_flags_are_listed_by_number() {
+    // flags 1 to 32 are the bits of qflags and 33 to 64 the bits of qflags2, low bit first
+    let fx = crate::common::Fixture::new();
+    add_secret_character(&fx.writer, 1, "Alice");
+    fx.writer
+        .execute_batch(
+            "UPDATE characters SET qflags = 2147483653, qflags2 = 64 + 2147483648 WHERE id = 1;",
+        )
+        .unwrap();
+    fx.live.poll(&fx.state).unwrap();
+    let (_, d) = get(&fx.state, "/api/realm/characters/1").await;
+    assert_eq!(d["quest_flags"], serde_json::json!([1, 3, 32, 39, 64]));
+}
+
+#[test]
+fn no_quest_flags_is_an_empty_list() {
+    assert!(touchstone::realm::quest_flags(0).is_empty());
+    assert_eq!(touchstone::realm::quest_flags(u64::MAX).len(), 64);
+}
+
+#[tokio::test]
 async fn the_roster_follows_the_live_reload() {
     let fx = crate::common::Fixture::new();
     let (_, list) = get(&fx.state, "/api/realm/characters").await;
