@@ -1,5 +1,6 @@
 mod api;
 mod art;
+mod bosses;
 mod calc;
 mod character;
 mod chests;

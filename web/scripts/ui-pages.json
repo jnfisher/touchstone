@@ -47,6 +47,11 @@
       "wait": "chests-tab"
     },
     {
+      "name": "bosses",
+      "path": "/bosses",
+      "wait": "bosses-tab"
+    },
+    {
       "name": "monsters",
       "path": "/monsters",
       "wait": "filter-bar"

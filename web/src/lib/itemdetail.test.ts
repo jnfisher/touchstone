@@ -25,18 +25,23 @@ const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
 describe('item tiles', () => {
 	it("a weapon's tiles", () => {
 		const tiles = itemTiles(BLADE);
-		expect(ids(tiles)).toEqual(['damage', 'hit', 'speed', 'accuracy', 'weight']);
+		expect(ids(tiles)).toEqual(['magic', 'damage', 'hit', 'speed', 'accuracy', 'weight']);
+		expect(tiles[0]).toMatchObject({ label: 'Magic level', value: 'None', sub: 'misses magical monsters' });
 		expect(tiles.find((t) => t.id === 'damage')).toMatchObject({ value: '24', sub: '3.5 swings, 80% to hit' });
 		expect(tiles.find((t) => t.id === 'hit')).toMatchObject({ value: '4-12', sub: 'average 8' });
 		expect(tiles.find((t) => t.id === 'accuracy')?.sub).toBeUndefined();
 
 		const all = itemTiles(blade({ ac: 1, weapon: { ...BLADE.weapon!, bs_accuracy: 7 } }));
-		expect(ids(all)).toEqual(['damage', 'hit', 'speed', 'accuracy', 'defence', 'weight']);
+		// six at most: the weight gives way (it is in the properties too)
+		expect(ids(all)).toEqual(['magic', 'damage', 'hit', 'speed', 'accuracy', 'defence']);
 		expect(all.length).toBeLessThanOrEqual(6);
 		expect(all.find((t) => t.id === 'accuracy')?.sub).toBe('Backstab 7');
 
 		const bare = itemTiles(blade({ damage: null, accuracy: 0 }));
-		expect(ids(bare)).toEqual(['hit', 'speed', 'weight']);
+		expect(ids(bare)).toEqual(['magic', 'hit', 'speed', 'weight']);
+
+		const magical = itemTiles(blade({ abilities: [{ ability: 28, value: 2, name: 'Magical', text: 'Magical: 2' }] }));
+		expect(magical[0]).toMatchObject({ id: 'magic', value: '+2', sub: 'hits monsters needing up to +2', tone: 'positive' });
 		expect(bare.find((t) => t.id === 'hit')?.sub).toBeUndefined();
 	});
 

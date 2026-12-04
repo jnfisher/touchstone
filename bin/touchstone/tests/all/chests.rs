@@ -11,7 +11,7 @@ use touchstone::state::{Loaded, SourceInfo};
 use touchstone::{AppState, app};
 use tower::ServiceExt;
 
-fn stock_sqlite() -> std::path::PathBuf {
+pub(crate) fn stock_sqlite() -> std::path::PathBuf {
     if let Some(p) = std::env::var_os("TOUCHSTONE_STOCK_SQLITE") {
         return p.into();
     }

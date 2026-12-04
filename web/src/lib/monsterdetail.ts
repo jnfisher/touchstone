@@ -10,6 +10,30 @@ export function fmt(n: number): string {
 }
 
 const DODGE = 34;
+/** The Magical ability: on a monster, the magic level a weapon needs to hit it. */
+export const MAGICAL = 28;
+
+/** The magic level a weapon needs to hit the monster, 0 when any weapon does (the last slot counts). */
+export function magicOf(m: MonsterFacts): number {
+	let magic = 0;
+	for (const a of m.abilities) if (a.ability === MAGICAL) magic = a.value;
+	return magic;
+}
+
+/** The first tile: whether the reader's weapon can touch the monster at all comes before how hard it is. */
+export function magicTile(m: MonsterFacts): Tile {
+	const magic = magicOf(m);
+	return magic > 0
+		? {
+				id: 'magic',
+				label: 'Magic to hit',
+				value: `+${magic}`,
+				sub: `needs a +${magic} weapon`,
+				hint: `A weapon of magic level ${magic} or better hits it (your own Hit Magical counts toward it); fists and feet do nothing`,
+				tone: 'warning'
+			}
+		: { id: 'magic', label: 'Magic to hit', value: 'None', sub: 'any weapon hits' };
+}
 
 /** The Monsters list's Dodge cell reads the last dodge slot the same way. */
 export function dodgeOf(m: MonsterFacts): number {
@@ -36,7 +60,11 @@ function headlineDamage(m: MonsterFacts): Damage | undefined {
 }
 
 export function monsterTiles(m: MonsterFacts): Tile[] {
-	const tiles: Tile[] = [{ id: 'exp', label: 'Exp', value: fmt(m.exp) }];
+	// six tiles at most: the regen time rides on the experience it paces
+	const tiles: Tile[] = [
+		magicTile(m),
+		{ id: 'exp', label: 'Exp', value: fmt(m.exp), ...(m.regen_hours > 0 ? { sub: `respawns every ${m.regen_hours} h` } : {}) }
+	];
 	tiles.push({
 		id: 'hp',
 		label: 'Hit points',
@@ -68,7 +96,6 @@ export function monsterTiles(m: MonsterFacts): Tile[] {
 			...(d.versus === 'none' ? {} : { tone: 'violet' as const })
 		});
 	}
-	if (m.regen_hours > 0) tiles.push({ id: 'regen', label: 'Regen time', value: String(m.regen_hours), unit: 'h' });
 	return tiles;
 }
 

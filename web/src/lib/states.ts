@@ -42,6 +42,7 @@ export const RECORD_NOUN: Record<string, string> = {
 	armour: 'armour item',
 	spells: 'spell',
 	monsters: 'monster',
+	bosses: 'boss',
 	shops: 'shop',
 	items: 'item',
 	chests: 'chest',

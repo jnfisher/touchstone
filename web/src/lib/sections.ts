@@ -1,9 +1,10 @@
-/** The MME tabs, in order, with Chests (touchstone's own) beside Items. */
+/** The MME tabs, in order, with Bosses and Chests (touchstone's own) beside Monsters and Items. */
 export const SECTIONS = [
 	{ slug: 'weapons', label: 'Weapons' },
 	{ slug: 'armour', label: 'Armour' },
 	{ slug: 'spells', label: 'Spells' },
 	{ slug: 'monsters', label: 'Monsters' },
+	{ slug: 'bosses', label: 'Bosses' },
 	{ slug: 'shops', label: 'Shops' },
 	{ slug: 'items', label: 'Items' },
 	{ slug: 'chests', label: 'Chests' },

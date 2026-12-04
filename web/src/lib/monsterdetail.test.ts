@@ -62,9 +62,8 @@ function plainLine(section: PaneLine['section'], target: PaneLine['target'] = nu
 describe('monster detail', () => {
 	it('builds at most six tiles in order', () => {
 		const tiles = monsterTiles(monster({ hp: 120, hp_regen: 10, regen_hours: 2, damage: [NONE] }));
-		expect(ids(tiles)).toEqual(['exp', 'hp', 'defence', 'mr', 'damage', 'regen']);
-		const regen = tiles.find((t) => t.id === 'regen');
-		expect(regen).toMatchObject({ label: 'Regen time', value: '2', unit: 'h' });
+		expect(ids(tiles)).toEqual(['magic', 'exp', 'hp', 'defence', 'mr', 'damage']);
+		expect(tiles.find((t) => t.id === 'exp')).toMatchObject({ sub: 'respawns every 2 h' });
 		const hp = tiles.find((t) => t.id === 'hp');
 		expect(hp).toMatchObject({ value: '120', sub: '+10 every 18 rounds' });
 		const exp = monsterTiles(monster({ exp: 1250 })).find((t) => t.id === 'exp');
@@ -82,8 +81,15 @@ describe('monster detail', () => {
 		expect(ids(monsterTiles(monster({ damage: [] })))).not.toContain('damage');
 	});
 
-	it('leaves the regen tile out when the monster has no regen time', () => {
-		expect(ids(monsterTiles(monster({ regen_hours: 0 })))).not.toContain('regen');
+	it('leaves the respawn line out when the monster has no regen time', () => {
+		expect(monsterTiles(monster({ regen_hours: 0 })).find((t) => t.id === 'exp')?.sub).toBeUndefined();
+	});
+
+	it('leads with the magic a weapon needs to hit it', () => {
+		const magical = monster({ abilities: [{ ability: 28, value: 3, name: 'Magical', text: 'Magical: 3' }] });
+		const [first] = monsterTiles(magical);
+		expect(first).toMatchObject({ id: 'magic', label: 'Magic to hit', value: '+3', sub: 'needs a +3 weapon', tone: 'warning' });
+		expect(monsterTiles(monster({ abilities: [] }))[0]).toMatchObject({ id: 'magic', value: 'None', sub: 'any weapon hits' });
 	});
 
 	it('words a physical and a spell attack', () => {

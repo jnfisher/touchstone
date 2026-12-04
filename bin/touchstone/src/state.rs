@@ -43,6 +43,8 @@ pub struct Loaded {
     pub profile: Profile,
     /// MME's `LoadLairInfo` cache, built when a reference list first needs it.
     lair_cache: OnceLock<LairCache>,
+    /// The Bosses tab's list, worked out when the tab first asks (it simulates the bosses' damage).
+    bosses: OnceLock<Arc<crate::bosses::ListJson>>,
     /// The computed reachability of this load (a reload starts without one).
     pub reach: crate::reach::ReachSlot,
     /// The realm's characters of this load; `None` for a source that has none (an `.mdb`).
@@ -149,6 +151,7 @@ impl Loaded {
             tables,
             profile,
             lair_cache: OnceLock::new(),
+            bosses: OnceLock::new(),
             reach: crate::reach::ReachSlot::default(),
             realm: None,
             info: InfoJson {
@@ -168,6 +171,12 @@ impl Loaded {
     pub fn with_realm(mut self, realm: touchstone_data::silvermere::Realm) -> Self {
         self.realm = Some(crate::realm::RealmSlot::new(realm));
         self
+    }
+
+    /// The Bosses tab's list for this load.
+    pub fn bosses(&self) -> &Arc<crate::bosses::ListJson> {
+        self.bosses
+            .get_or_init(|| Arc::new(crate::bosses::list(&self.world, self.profile)))
     }
 
     /// The lair cache of this load.
