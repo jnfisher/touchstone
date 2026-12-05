@@ -1,22 +1,23 @@
 <script lang="ts">
 	// A realm character's quests: every quest line the game tracks, the stage this character holds in it and
-	// what that stage means, each line opening to its full list of stages; then the 64 numbered quest flags.
+	// what that stage means, each line opening to its full list of stages; then the quests that teach an
+	// ability, which the game records only as the ability itself.
 	import { Badge } from '$lib/components/ui/badge';
-	import { alignmentReward, flagCells, questRows, type QuestState } from '$lib/quests';
+	import { abilityQuestRows, alignmentReward, questRows, type AbilityQuestState, type QuestState } from '$lib/quests';
 	import type { RealmDetail } from '$lib/realm';
 
 	let { detail }: { detail: RealmDetail } = $props();
 
 	const rows = $derived(questRows(detail.abilities));
-	const flags = $derived(flagCells(detail.quest_flags));
-	const flagsSet = $derived(flags.filter((f) => f.set).length);
+	const learned = $derived(abilityQuestRows(detail.abilities, detail.identity.class, detail.identity.level));
 	const reward = $derived(alignmentReward(detail.identity.class));
 
 	const variant = (s: QuestState) => (s === 'done' ? 'positive' : s === 'in progress' ? 'info' : 'outline');
+	const learnedVariant = (s: AbilityQuestState) => (s === 'learned' ? 'positive' : s === 'can learn now' ? 'info' : 'outline');
 	const sub = 'text-muted-foreground mt-3 mb-1 text-[11px] font-medium tracking-wide uppercase';
 </script>
 
-<div data-testid="quest-flags">
+<div data-testid="realm-quests">
 	<p class="text-muted-foreground mb-2 text-xs">
 		The game keeps each quest's progress as a stage number in a "Quest type" ability. Open a quest for every stage it has; the
 		ones this character has reached are ticked.
@@ -51,19 +52,21 @@
 		{/each}
 	</div>
 
-	<h4 class={sub}>Quest flags 1 to 64 ({flagsSet} set)</h4>
+	<h4 class={sub}>Ability quests</h4>
 	<p class="text-muted-foreground mb-2 text-xs">
-		The record also holds 64 numbered quest flags. Nothing in the game sets or reads them: the scripts' flag command only
-		checks that its number is 1 to 64, and no sysop command touches them. A set flag here means the record itself was edited.
+		These quests teach an ability and leave no stage behind, so having the ability is the record that the quest was done.
 	</p>
-	<div class="grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1" data-testid="quest-flag-grid">
-		{#each flags as f (f.flag)}
-			<span
-				class="rounded border py-0.5 text-center text-xs tabular-nums {f.set ? 'border-primary bg-primary text-primary-foreground font-medium' : 'text-muted-foreground'}"
-				aria-label="Flag {f.flag}, {f.set ? 'set' : 'clear'}"
-				data-flag={f.flag}
-				data-set={f.set}>{f.flag}</span
-			>
+	<div class="divide-y" data-testid="ability-quests">
+		{#each learned as r (r.quest.ability)}
+			<details class="group py-1" data-testid="ability-quest-{r.quest.ability}" data-state={r.state}>
+				<summary class="flex cursor-pointer list-none flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
+					<span class="text-muted-foreground w-3 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
+					<span class="font-medium">{r.quest.title}</span>
+					<Badge variant={learnedVariant(r.state)}>{r.state}</Badge>
+					<span class="text-muted-foreground basis-full pl-5 text-xs" data-testid="ability-quest-{r.quest.ability}-note">{r.note}</span>
+				</summary>
+				<p class="text-muted-foreground pt-1 pb-2 pl-5 text-xs">{r.quest.summary}</p>
+			</details>
 		{/each}
 	</div>
 </div>
