@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alignmentReward, flagCells, QUEST_ABILITIES, QUEST_LINES, questRows } from './quests';
+import { ABILITY_QUESTS, abilityQuestRows, alignmentReward, QUEST_ABILITIES, QUEST_LINES, questRows } from './quests';
 
 describe('quest progress', () => {
 	it('covers the ten Quest type abilities once each', () => {
@@ -46,10 +46,37 @@ describe('quest progress', () => {
 		expect(alignmentReward(99)).toBeUndefined();
 	});
 
-	it('lays out all 64 flags, marking the set ones', () => {
-		const cells = flagCells([1, 39, 64]);
-		expect(cells).toHaveLength(64);
-		expect(cells.filter((c) => c.set).map((c) => c.flag)).toEqual([1, 39, 64]);
-		expect(flagCells(undefined).some((c) => c.set)).toBe(false);
+	it('covers Smash, Perfect Stealth and Meditate', () => {
+		// ABL_SMASH 32, ABL_PERFECTSTEALTH 186, ABL_MEDITATE 187 in the stock 1.11p ability table
+		expect(ABILITY_QUESTS.map((q) => q.ability)).toEqual([32, 186, 187]);
+	});
+
+	it('marks an ability quest learned from the ability alone, value 0 included', () => {
+		// stock text block 9029 gives Perfect Stealth with a value of 0; a Ninja (7) may hold it from level 20
+		const rows = abilityQuestRows([{ ability: 186, value: 0 }], 7, 30);
+		const of = (a: number) => rows.find((r) => r.quest.ability === a)!;
+		expect(of(186)).toMatchObject({ state: 'learned', gate: 20, note: 'Learned.' });
+		expect(of(32).state).toBe('not for this class');
+		expect(of(187).state).toBe('not for this class');
+	});
+
+	it('says when the class may learn it', () => {
+		// stock text block 2942: a Warrior (1) gets Smash from level 22
+		const of = (level: number) => abilityQuestRows([], 1, level).find((r) => r.quest.ability === 32)!;
+		expect(of(21)).toMatchObject({ state: 'not yet', gate: 22 });
+		expect(of(22)).toMatchObject({ state: 'can learn now', gate: 22 });
+	});
+
+	it('warns about handing the rune in too early', () => {
+		// stock text block 9046: Dhelvanen takes the rune at level 20 but a Paladin (3) learns Meditate at 27
+		const row = abilityQuestRows([], 3, 20).find((r) => r.quest.ability === 187)!;
+		expect(row.state).toBe('not yet');
+		expect(row.note).toMatch(/spends it without teaching Meditate/);
+	});
+
+	it('notes an ability the class may not keep at its level', () => {
+		const row = abilityQuestRows([{ ability: 32, value: 1 }], 12, 40).find((r) => r.quest.ability === 32)!;
+		expect(row.state).toBe('learned');
+		expect(row.note).toMatch(/removes it/);
 	});
 });

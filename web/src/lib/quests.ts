@@ -4,9 +4,9 @@
 // below are written from those scripts (stock 1.11p data) and from Quicksilver's entry rules, which
 // rebuild the finished quests' rewards each time a character enters the realm.
 //
-// The character record also has 64 numbered quest flags (`qflags`, `qflags2`). Nothing in 1.11p sets
-// or reads them: the scripts' `flag` clause only checks that its number is 1 to 64 (in any realm's
-// scripts, edited or not), and no sysop command touches them. Only editing the record sets one.
+// Three more quests leave no stage behind: they teach an ability (Smash, Perfect Stealth, Meditate), so
+// having the ability is the only mark that the quest was done. The record's 64 numbered quest flags
+// (`qflags`, `qflags2`) are not shown: nothing in 1.11p sets or reads them.
 
 export interface QuestStage {
 	stage: number;
@@ -295,8 +295,68 @@ export function questRows(abilities: readonly { ability: number; value: number }
 	});
 }
 
-/** The 64 quest flags, each with whether the character has it. */
-export function flagCells(set: readonly number[] | undefined): { flag: number; set: boolean }[] {
-	const on = new Set(set ?? []);
-	return Array.from({ length: 64 }, (_, i) => ({ flag: i + 1, set: on.has(i + 1) }));
+/** A quest whose reward is an ability; holding the ability is the record of having done it. */
+export interface AbilityQuest {
+	/** Ability code the quest gives. */
+	ability: number;
+	title: string;
+	summary: string;
+	/** Class number to the lowest level that class may learn and keep the ability at. */
+	gates: Readonly<Record<number, number>>;
+	/** A caution for a class that cannot learn it yet, when the quest has a trap. */
+	warning?: string;
+}
+
+// From the stock 1.11p text blocks of Aldreth, the dying master assassin and Dhelvanen. The class gates
+// are the scripts' own; the game also strips each ability on login and save from a class below its gate.
+export const ABILITY_QUESTS: readonly AbilityQuest[] = [
+	{
+		ability: 32,
+		title: 'Smash',
+		summary:
+			'Aldreth, Darkwood Tree, Small House (1/2305): ask about HEADS with 50 orc-heads for a quest token, then ask about RETURN with the token.',
+		gates: { 1: 22, 2: 20, 3: 25, 4: 27, 11: 27, 14: 22 }
+	},
+	{
+		ability: 186,
+		title: 'Perfect Stealth',
+		summary:
+			'Kill the master assassin in the Darkened Tunnels, Throne Room (15/416); she becomes a dying master assassin. Ask her about SECRET.',
+		gates: { 6: 25, 7: 20, 8: 20, 9: 25, 10: 25, 14: 20, 15: 27 }
+	},
+	{
+		ability: 187,
+		title: 'Meditate',
+		summary:
+			'Dhelvanen, Luxurious Room (7/1008): ask about REWARD with 50 black diamonds for a magical rune, then, at level 20 or more, ask about RETURN with the rune.',
+		gates: { 3: 27, 4: 23, 5: 20, 6: 23, 9: 27, 10: 23, 11: 23, 12: 20, 13: 20, 14: 27 },
+		warning: "Dhelvanen takes the rune from level 20 for any class, so handing it in before this class's level spends it without teaching Meditate."
+	}
+];
+
+export type AbilityQuestState = 'learned' | 'can learn now' | 'not yet' | 'not for this class';
+
+export interface AbilityQuestRow {
+	quest: AbilityQuest;
+	state: AbilityQuestState;
+	/** The level this character's class may learn it from; undefined when the class never can. */
+	gate?: number;
+	note: string;
+}
+
+/** Each ability quest with whether this character has learned it, or when its class may. */
+export function abilityQuestRows(abilities: readonly { ability: number; value: number }[], cls: number, level: number): AbilityQuestRow[] {
+	return ABILITY_QUESTS.map((quest): AbilityQuestRow => {
+		const gate = quest.gates[cls];
+		// Perfect Stealth is given with a value of 0, so only the code counts
+		if (abilities.some((a) => a.ability === quest.ability)) {
+			const kept = gate !== undefined && level >= gate;
+			const note = kept ? 'Learned.' : 'Learned, though the game removes it at the next login or save for this class and level.';
+			return { quest, state: 'learned', gate, note };
+		}
+		if (gate === undefined) return { quest, state: 'not for this class', gate, note: 'This class cannot learn it.' };
+		const when = `Not learned; this class can from level ${gate}.`;
+		if (level >= gate) return { quest, state: 'can learn now', gate, note: when };
+		return { quest, state: 'not yet', gate, note: quest.warning ? `${when} ${quest.warning}` : when };
+	});
 }
