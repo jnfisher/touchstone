@@ -16,10 +16,11 @@ pub use error::{Error, Result};
 pub use realm::{CastSpell, Realm, RealmCharacter, Slotted};
 
 /// Migration versions this build reads: silvermere's 1 and 2, Quicksilver's 9001
-/// (`content_version` on `world_import`), and two that only add tables the loader does not read:
-/// 3 (moderation: account sanctions, IP bans, realm closure) and 9002 (corpses). A database may
-/// hold any subset that includes versions 1 and 2; anything else is refused.
-pub const SUPPORTED_MIGRATIONS: &[i64] = &[1, 2, 3, 9001, 9002];
+/// (`content_version` on `world_import`), and ones that only add tables the loader does not read:
+/// 3 (moderation: account sanctions, IP bans, realm closure), 4 and 5 (MajorMUD Plus character
+/// descriptions and registries, silvermere 1.2.0 / Quicksilver 1.20.9) and 9002 (corpses). A
+/// database may hold any subset that includes versions 1 and 2; anything else is refused.
+pub const SUPPORTED_MIGRATIONS: &[i64] = &[1, 2, 3, 4, 5, 9001, 9002];
 
 /// A held read-only connection to a running server's database.
 #[derive(Debug)]

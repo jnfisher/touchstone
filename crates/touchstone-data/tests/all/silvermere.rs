@@ -786,17 +786,17 @@ fn data_version_changes_on_commit_only() {
 
 #[test]
 fn rejects_unknown_migration_version() {
-    let (_d, path, conn) = new_db(&[1, 2, 4]);
+    let (_d, path, conn) = new_db(&[1, 2, 6]);
     drop(conn);
     let err = silvermere::open(&path).unwrap_err();
     let Error::UnsupportedMigrations { found, supported } = &err else {
         panic!("wrong error: {err}");
     };
-    assert_eq!(found, &[1, 2, 4]);
+    assert_eq!(found, &[1, 2, 6]);
     assert_eq!(supported, silvermere::SUPPORTED_MIGRATIONS);
     let msg = err.to_string();
     assert!(
-        msg.contains("[1, 2, 4]") && msg.contains("[1, 2, 3, 9001, 9002]"),
+        msg.contains("[1, 2, 6]") && msg.contains("[1, 2, 3, 4, 5, 9001, 9002]"),
         "{msg}"
     );
 }
@@ -806,6 +806,15 @@ fn rejects_unknown_migration_version() {
 #[test]
 fn accepts_moderation_and_corpse_migrations() {
     let (_d, path, conn) = new_db(&[1, 2, 3, 9001, 9002]);
+    drop(conn);
+    silvermere::open(&path).unwrap();
+}
+
+// Quicksilver 1.20.9 (silvermere 1.2.0, 2026-12-14) adds 4 and 5: MajorMUD Plus character
+// descriptions and registries, new tables only.
+#[test]
+fn accepts_majormud_plus_migrations() {
+    let (_d, path, conn) = new_db(&[1, 2, 3, 4, 5, 9001, 9002]);
     drop(conn);
     silvermere::open(&path).unwrap();
 }
