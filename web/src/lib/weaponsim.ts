@@ -38,11 +38,14 @@ export interface WeaponSimForm {
 	candidates: number;
 	seed: number;
 	pinned: number[];
+	/** The character's bless spells left out of the run. */
+	skipBuffs: number[];
 }
 
 export const ROUND_CHOICES = [1000, 5000, 20000] as const;
 export const CANDIDATE_CHOICES = [10, 25, 50] as const;
 export const MAX_PINNED = 20;
+export const MAX_SKIPPED = 20;
 
 export const WEAPON_SIM_DEFAULTS: WeaponSimForm = {
 	ignoreLevel: false,
@@ -54,7 +57,8 @@ export const WEAPON_SIM_DEFAULTS: WeaponSimForm = {
 	rounds: 5000,
 	candidates: 25,
 	seed: 1,
-	pinned: []
+	pinned: [],
+	skipBuffs: []
 };
 
 /** A box's whole number, 0 for anything else; negative only where the server takes one (dodge). */
@@ -97,7 +101,8 @@ export function weaponSimRequest(form: WeaponSimForm, character: object) {
 		rounds: form.rounds,
 		candidates: form.candidates,
 		seed: form.seed,
-		pinned: form.pinned.slice(0, MAX_PINNED)
+		pinned: form.pinned.slice(0, MAX_PINNED),
+		skip_buffs: form.skipBuffs.slice(0, MAX_SKIPPED)
 	};
 }
 
@@ -179,6 +184,22 @@ export interface WeaponSimResult {
 	equipped_weapon: number;
 	level: number;
 	elapsed_ms: number;
+	/** The character's buffs (its bless spells) and whether each counted. */
+	buffs: SimBuff[];
+	/** The off-hand item (a shield) the ranking left out, so every weapon is scored on its own. */
+	off_hand: { number: number; name: string } | null;
+}
+
+export interface SimBuff {
+	number: number;
+	name: string;
+	counted: boolean;
+}
+
+/** The form with one buff switched on or off. */
+export function toggleBuff(skip: number[], spell: number, on: boolean): number[] {
+	const rest = skip.filter((n) => n !== spell);
+	return on ? rest : [...rest, spell];
 }
 
 // ---------- reading a row ----------

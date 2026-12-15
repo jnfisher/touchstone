@@ -4,6 +4,10 @@
 //! the character may wield is first scored with `CalculateAttack`, which is cheap; only the best
 //! few by each attack are then rolled round by round (`touchstone_rules::weapon_sim`). The
 //! response carries both figures, so the list can be checked against the Weapons tab.
+//!
+//! The ranking is the weapons' own damage: the off-hand item (a shield) is taken off for every
+//! weapon, so a two-handed weapon is not marked down for the shield it would displace. The
+//! character's buffs (its bless spells) count, less any the request leaves out.
 
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
@@ -18,6 +22,7 @@ use touchstone_rules::attack::{
     AttackDamage, AttackEnv, AttackRequest, calc_stab_opener, calculate_attack,
 };
 use touchstone_rules::character::AttackTypeMud;
+use touchstone_rules::equip::OFF_HAND_SLOT;
 use touchstone_rules::pipeline::CharacterState;
 use touchstone_rules::stats::{compute_avg_level_max_stats, get_class_stealth, get_race_stealth};
 use touchstone_rules::weapon_sim::{
@@ -35,6 +40,7 @@ use crate::usable::{self, Allow, Verdict, level_req};
 pub const MAX_ROUNDS: u32 = 50_000;
 pub const MAX_CANDIDATES: usize = 60;
 pub const MAX_PINNED: usize = 20;
+pub const MAX_SKIPPED: usize = 20;
 /// The rounds-to-kill figures get about this many rounds of dice per attack, so a tough target
 /// costs no more than a soft one: fewer fights when each is long.
 const FIGHT_BUDGET: f64 = 6_000.0;
@@ -87,6 +93,69 @@ pub struct WeaponSimReq {
     /// Weapons simulated whatever their score (ones the user wants to compare).
     #[serde(default)]
     pub pinned: Vec<i32>,
+    /// Bless spells of the character left out of this run.
+    #[serde(default)]
+    pub skip_buffs: Vec<i32>,
+}
+
+/// One of the character's buffs (a spell in its bless slots).
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct BuffJson {
+    pub number: i32,
+    pub name: String,
+    /// False when the request left it out.
+    pub counted: bool,
+}
+
+/// The item taken out of the off-hand for the ranking.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct OffHandJson {
+    pub number: i32,
+    pub name: String,
+}
+
+/// The character the ranking judges: `dto` without its off-hand item and without the buffs the
+/// request skips, with the buffs and the item that were there.
+#[must_use]
+pub fn for_ranking(
+    world: &World,
+    dto: &CharacterDto,
+    skip_buffs: &[i32],
+) -> (CharacterDto, Vec<BuffJson>, Option<OffHandJson>) {
+    let mut out = dto.clone();
+    let name = |n: i32| world.get_spell(n).and_then(|s| s.name.clone());
+    let mut buffs: Vec<BuffJson> = Vec::new();
+    for &n in &out.bless {
+        if n <= 0 || buffs.iter().any(|b| b.number == n) {
+            continue;
+        }
+        let counted = !skip_buffs.contains(&n);
+        buffs.push(BuffJson {
+            number: n,
+            name: name(n).unwrap_or_else(|| format!("spell #{n}")),
+            counted,
+        });
+    }
+    // a spell in two slots is one buff, on or off in both
+    for slot in &mut out.bless {
+        if skip_buffs.contains(slot) {
+            *slot = 0;
+        }
+    }
+    let off_hand = out
+        .equipped
+        .get_mut(OFF_HAND_SLOT)
+        .filter(|n| **n > 0)
+        .map(|slot| {
+            let n = std::mem::take(slot);
+            OffHandJson {
+                number: n,
+                name: world
+                    .get_item(n)
+                    .map_or_else(|| format!("item #{n}"), |i| i.name.clone()),
+            }
+        });
+    (out, buffs, off_hand)
 }
 
 /// One attack with one weapon: MME's figures and the simulated ones.
@@ -216,6 +285,10 @@ pub struct WeaponSimJson {
     pub level: i32,
     /// Server time for the whole request, milliseconds.
     pub elapsed_ms: f64,
+    /// The character's buffs and whether each counted.
+    pub buffs: Vec<BuffJson>,
+    /// The off-hand item left out of the ranking.
+    pub off_hand: Option<OffHandJson>,
 }
 
 /// MME's score of one weapon, kept until the shortlist is known.
@@ -289,6 +362,9 @@ pub fn run(
     }
     if req.pinned.len() > MAX_PINNED {
         return Err(bad(format!("at most {MAX_PINNED} pinned weapons")));
+    }
+    if req.skip_buffs.len() > MAX_SKIPPED {
+        return Err(bad(format!("at most {MAX_SKIPPED} skipped buffs")));
     }
     let t = req.target;
     if [t.ac, t.dr, t.bs_defense, t.hp]
@@ -489,6 +565,8 @@ pub fn run(
         equipped_weapon,
         level: ch.level,
         elapsed_ms: started.elapsed().as_secs_f64() * 1000.0,
+        buffs: Vec::new(),
+        off_hand: None,
     })
 }
 
@@ -500,8 +578,12 @@ pub async fn route(State(app): State<Arc<AppState>>, Body(req): Body<WeaponSimRe
         let _turn = GATE
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let (ch, st) = refresh(profile, &loaded.world, &req.character, hide)?;
-        run(profile, &loaded.world, &req, &ch, &st)
+        let (dto, buffs, off_hand) = for_ranking(&loaded.world, &req.character, &req.skip_buffs);
+        let (ch, st) = refresh(profile, &loaded.world, &dto, hide)?;
+        let mut out = run(profile, &loaded.world, &req, &ch, &st)?;
+        out.buffs = buffs;
+        out.off_hand = off_hand;
+        Ok::<_, (axum::http::StatusCode, String)>(out)
     })
     .await
     .map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))??;

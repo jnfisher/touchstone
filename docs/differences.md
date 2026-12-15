@@ -788,6 +788,14 @@ Tools > Weapon Simulator is a touchstone addition; MME has no such window. What 
   global filter's minimum item level is not applied. "Ignore level" tests a weapon at the higher of the character's
   level and the weapon's minimum level, so a maximum-level rule still applies; the damage is still calculated with the
   character's current level and stats. Weapons kept only because a restriction is ignored are greyed and say why.
+- **Each weapon's own damage.** The off-hand item (a shield) is taken off the character for the whole run, so every
+  weapon, one-handed or two-handed, is scored without it. MME's `CalculateAttack` takes the off-hand's bonuses off only
+  for a two-handed weapon, which marks two-handed weapons down by whatever the shield adds; the ranking is meant to
+  compare the weapons, not the weapon-and-shield pairs. The page names the item it left out. (In 1.11p a two-handed
+  weapon has no combat bonus of its own: it only rules out a shield and a backstab.)
+- **Buffs** are the character's bless spells (the Character tab's slots), applied as MME applies them: their stat
+  bonuses, and under Quicksilver their Alter Energy Usage (speed). The page lists them with a switch each; a switched-off
+  spell is left out of the run (`skip_buffs`). Buffs the character has on in the game are not read.
 
 ## Gear planner (G-001)
 

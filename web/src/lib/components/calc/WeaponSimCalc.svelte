@@ -26,6 +26,7 @@
 		rowNote,
 		signedPct,
 		targetFromMonster,
+		toggleBuff,
 		versusEquipped,
 		viewMode,
 		viewRows,
@@ -33,6 +34,7 @@
 		weaponSimColumns,
 		weaponSimRequest,
 		type ModeKey,
+		type SimBuff,
 		type SimMode,
 		type SimView,
 		type WeaponSimForm,
@@ -87,6 +89,21 @@
 		200
 	);
 	const result = $derived(charBody ? calc.result : undefined);
+	// The last run's buffs, kept while the next one runs so the switches do not blink.
+	let buffs = $state.raw<SimBuff[]>([]);
+	let offHand = $state.raw<{ number: number; name: string } | null>(null);
+	$effect(() => {
+		if (!result) return;
+		buffs = result.buffs ?? [];
+		offHand = result.off_hand ?? null;
+	});
+	// Another character's spells are not this one's to skip.
+	$effect(() => {
+		void current.doc.name;
+		untrack(() => {
+			if (form.skipBuffs.length) form.skipBuffs = [];
+		});
+	});
 
 	// A character whose class and race cannot backstab has nothing to show in that view.
 	$effect(() => {
@@ -319,6 +336,40 @@
 						{/each}
 					</div>
 				</div>
+			</div>
+			<div class="flex flex-col gap-1.5" data-testid="wsim-buffs">
+				<span class={labelCls}>Buffs</span>
+				{#if buffs.length}
+					<div class="flex flex-wrap gap-x-4 gap-y-1">
+						{#each buffs as b (b.number)}
+							<label class={check}>
+								<Hint text="Count {b.name} in the damage; untick to see the weapons without it">
+									{#snippet children(props)}
+										<Checkbox
+											{...props}
+											checked={!form.skipBuffs.includes(b.number)}
+											onCheckedChange={(on) => (form.skipBuffs = toggleBuff(form.skipBuffs, b.number, on === true))}
+											data-testid="wsim-buff-{b.number}"
+										/>
+									{/snippet}
+								</Hint>
+								{b.name}
+							</label>
+						{/each}
+					</div>
+				{:else}
+					<p class="text-muted-foreground text-xs">
+						None. The character's bless spells on the Character tab count here, such as speed or frenzy.
+					</p>
+				{/if}
+				<p class="text-muted-foreground text-xs" data-testid="wsim-off-hand">
+					{#if offHand}
+						Ranked on each weapon's own damage: {offHand.name} in the off-hand is left out for every weapon, so
+						two-handed weapons are not marked down for it.
+					{:else}
+						Ranked on each weapon's own damage; an off-hand item would be left out.
+					{/if}
+				</p>
 			</div>
 		</section>
 
