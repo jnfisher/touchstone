@@ -8,7 +8,7 @@ use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use touchstone::state::{Loaded, SourceInfo};
 use touchstone::{AppState, app};
-use touchstone_model::{AbilitySlot, Info, World, WorldParts};
+use touchstone_model::{AbilitySlot, Info, Spell, World, WorldParts};
 use tower::ServiceExt;
 
 use crate::calc::{class, item, race, weapon};
@@ -21,6 +21,62 @@ const RARE: i32 = 104;
 const GONE: i32 = 105;
 const ORPHAN: i32 = 106;
 const THIEF: i32 = 2;
+const SHIELD: i32 = 9;
+/// A bless spell: +6 max damage (ability 4) for 10 rounds.
+const FOCUS: i32 = 50;
+
+/// An off-hand shield that adds accuracy (ability 22) and max damage (ability 4).
+fn shield() -> touchstone_model::Item {
+    let mut s = item(SHIELD, "spiked shield", 5, 1);
+    s.worn = 12;
+    s.accy = 15;
+    s.abilities[0] = AbilitySlot {
+        ability: 22,
+        value: 20,
+    };
+    s.abilities[1] = AbilitySlot {
+        ability: 4,
+        value: 5,
+    };
+    s
+}
+
+fn focus() -> Spell {
+    let mut abilities = [AbilitySlot::default(); 10];
+    abilities[0] = AbilitySlot {
+        ability: 4,
+        value: 6,
+    };
+    Spell {
+        number: FOCUS,
+        name: Some("battle focus".into()),
+        short: Some("focu".into()),
+        req_level: 1,
+        energy_cost: 0,
+        mana_cost: 5,
+        min_base: 25,
+        max_base: 25,
+        diff: 0,
+        type_of_resists: 0,
+        targets: 1,
+        dur: 10,
+        att_type: 4,
+        magery: 0,
+        magery_lvl: 0,
+        cap: 0,
+        max_inc_lvls: 0,
+        max_inc: 0,
+        min_inc_lvls: 0,
+        min_inc: 0,
+        dur_inc_lvls: 0,
+        dur_inc: 0,
+        abilities,
+        learnable: true,
+        learned_from: None,
+        casted_by: None,
+        classes: None,
+    }
+}
 
 fn test_app() -> axum::Router {
     let mut rare = weapon(RARE, "rare blade", (5, 12, 1200, 0), &[]);
@@ -41,7 +97,7 @@ fn test_app() -> axum::Router {
         value: 0,
     };
     let mut items = vec![
-        item(9, "iron ring", 5, 1),
+        shield(),
         // 116: backstab accuracy, 135: minimum level, 98: evil only
         weapon(SWORD, "short sword", (4, 10, 1000, 0), &[(116, 10)]),
         weapon(LONG, "long sword", (6, 16, 1500, 0), &[(135, 20)]),
@@ -74,7 +130,7 @@ fn test_app() -> axum::Router {
         },
         items,
         monsters: vec![],
-        spells: vec![],
+        spells: vec![focus()],
         rooms: vec![],
         shops: vec![],
         classes: vec![fighter, thief],
@@ -312,4 +368,56 @@ async fn requests_outside_the_limits_are_refused() {
     nobody["class"] = Value::Null;
     let (status, _) = post(json!({ "character": nobody })).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+/// The figures one row's normal attack gets: (damage a round, hit chance, max damage).
+fn attack_of(v: &Value, number: i32) -> (i64, i64, i64) {
+    let a = &row(v, number)["attack"];
+    (
+        a["expected"].as_i64().unwrap(),
+        a["hit"].as_i64().unwrap(),
+        a["max_dmg"].as_i64().unwrap(),
+    )
+}
+
+#[tokio::test]
+async fn the_off_hand_item_is_left_out_of_every_weapons_score() {
+    let bare = run(json!({})).await;
+    assert!(bare["off_hand"].is_null());
+    let mut ch = character(THIEF);
+    ch["equipped"][15] = json!(SHIELD);
+    let hard = json!({ "ac": 150 });
+    let v = run(json!({ "character": ch, "ignore_level": true, "target": hard })).await;
+    assert_eq!(
+        v["off_hand"],
+        json!({ "number": SHIELD, "name": "spiked shield" })
+    );
+    let bare = run(json!({ "ignore_level": true, "target": hard })).await;
+    // the ranking is the weapon's own damage: one-handed and two-handed alike lose the shield
+    for n in [SWORD, LONG, AXE] {
+        assert_eq!(attack_of(&v, n), attack_of(&bare, n), "weapon {n}");
+    }
+}
+
+#[tokio::test]
+async fn buffs_count_and_can_be_left_out() {
+    let mut ch = character(THIEF);
+    ch["bless"] = json!([FOCUS, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    let hard = json!({ "ac": 150 });
+    let on = run(json!({ "character": ch.clone(), "target": hard })).await;
+    assert_eq!(
+        on["buffs"],
+        json!([{ "number": FOCUS, "name": "battle focus", "counted": true }])
+    );
+    let off = run(json!({ "character": ch, "skip_buffs": [FOCUS], "target": hard })).await;
+    assert_eq!(off["buffs"][0]["counted"], false);
+    let none = run(json!({ "target": hard })).await;
+    assert_eq!(none["buffs"], json!([]));
+    // skipping the buff is the character without it; counting it adds its max damage
+    assert_eq!(attack_of(&off, SWORD), attack_of(&none, SWORD));
+    assert_eq!(
+        attack_of(&on, SWORD).2,
+        attack_of(&off, SWORD).2 + 6,
+        "{on}"
+    );
 }

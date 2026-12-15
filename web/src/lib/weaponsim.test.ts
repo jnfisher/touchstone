@@ -10,6 +10,7 @@ import {
 	signedPct,
 	targetFromMonster,
 	targetOf,
+	toggleBuff,
 	versusEquipped,
 	viewMode,
 	viewRows,
@@ -73,6 +74,8 @@ const result = (rows: WeaponSimRow[], o: Partial<WeaponSimResult> = {}): WeaponS
 	equipped_weapon: rows.find((r) => r.equipped)?.number ?? 0,
 	level: 25,
 	elapsed_ms: 20,
+	buffs: [],
+	off_hand: null,
 	...o
 });
 
@@ -90,8 +93,20 @@ describe('request', () => {
 			rounds: 5000,
 			candidates: 25,
 			seed: 1,
-			pinned: []
+			pinned: [],
+			skip_buffs: []
 		});
+	});
+
+	it('sends the buffs switched off', () => {
+		expect(weaponSimRequest(form({ skipBuffs: [345, 801] }), {}).skip_buffs).toEqual([345, 801]);
+	});
+
+	it('switches a buff off and back on', () => {
+		const off = toggleBuff([], 345, false);
+		expect(off).toEqual([345]);
+		expect(toggleBuff(off, 345, false)).toEqual([345]);
+		expect(toggleBuff(off, 345, true)).toEqual([]);
 	});
 
 	it('reads the target boxes as whole numbers within what the server takes', () => {
